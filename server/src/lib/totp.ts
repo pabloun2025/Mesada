@@ -66,7 +66,7 @@ export function verifyTotp(secret: string, code: string, ms = Date.now()): numbe
   return null;
 }
 
-export function otpauthUri(secret: string, account: string, issuer = 'DiploP') {
+export function otpauthUri(secret: string, account: string, issuer = 'Junior Inc.') {
   const label = encodeURIComponent(`${issuer}:${account}`);
   return `otpauth://totp/${label}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
 }

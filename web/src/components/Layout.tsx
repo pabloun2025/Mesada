@@ -1,3 +1,4 @@
+import { Wordmark } from './Brand';
 import { useState, useSyncExternalStore, type ReactNode } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -23,7 +24,7 @@ function useTheme() {
     setDark(next);
     document.documentElement.classList.toggle('dark', next);
     localStorage.setItem('mesada:theme', next ? 'dark' : 'light');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next ? '#15213d' : '#cde5f8');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', next ? '#17163a' : '#e7e5fa');
   };
   return { dark, toggle };
 }
@@ -179,8 +180,7 @@ export function Layout() {
       {/* Raíl lateral (escritorio) */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-[var(--line)] bg-[var(--card)] px-4 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:flex">
         <div className="mb-8 flex items-center gap-2.5 px-2">
-          <img src="/brand/logo.png" alt="DiploP" width={120} height={58} className="h-12 w-auto dark:hidden" />
-          <img src="/brand/logo-white.png" alt="DiploP" width={120} height={58} className="hidden h-12 w-auto dark:block" />
+          <Wordmark className="text-[1.65rem]" />
           <p className="mt-3 self-end text-sm muted">{family.name}</p>
         </div>
         <nav className="flex flex-1 flex-col gap-1" aria-label="Principal">
@@ -215,8 +215,9 @@ export function Layout() {
         {/* En móvil, la cabecera es la franja azul de la marca; en escritorio, una barra neutra. */}
         <header className="brand-header sticky top-0 z-30 flex items-center gap-0.5 px-[max(0.75rem,env(safe-area-inset-left))] pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 min-[360px]:gap-1.5 min-[360px]:px-4 lg:justify-end lg:border-b lg:border-[var(--line)] lg:bg-[var(--bg)]/85 lg:px-8 lg:pt-[max(0.625rem,env(safe-area-inset-top))] lg:pb-2.5 lg:backdrop-blur-md">
           <div className="flex min-w-0 flex-1 items-center gap-2 min-[360px]:gap-3 lg:hidden">
-            <img src="/brand/logo.png" alt="DiploP" width={84} height={40} className="h-8 w-auto shrink-0 min-[360px]:h-9 dark:hidden" />
-            <img src="/brand/logo-white.png" alt="DiploP" width={84} height={40} className="hidden h-8 w-auto shrink-0 min-[360px]:h-9 dark:block" />
+            {/* En pantallas estrechas el osito hace de logotipo para que quepa el nombre. */}
+            <img src="/favicon.png" alt="Junior Inc." width={36} height={36} className="size-9 shrink-0 rounded-xl min-[400px]:hidden" />
+            <Wordmark className="shrink-0 text-xl max-[399px]:hidden" />
             <div className="min-w-0 border-[var(--line)] leading-tight min-[360px]:border-l min-[360px]:pl-3">
               <p className="truncate font-display font-extrabold"><span className="max-[359px]:hidden">Hola, </span>{user.display_name}</p>
               <p className="truncate text-xs text-[var(--fg-3)] max-[399px]:hidden">{family.name}</p>

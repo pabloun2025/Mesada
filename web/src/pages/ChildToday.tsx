@@ -104,8 +104,8 @@ export default function ChildToday() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      {/* Franja de marca: el osito de DiploP se asoma por el borde inferior, como en el banner. */}
-      <section className="relative mb-6 flex flex-col items-center gap-5 overflow-hidden rounded-[var(--radius-panel)] bg-[#0b5a97] p-6 pb-28 text-white shadow-[0_18px_40px_-24px_rgb(11_90_151/0.9)] [--card:#0b5a97] [--chip:#1b6bab] [--line:#2c79b5] [--fg:#fff] [--fg-3:#cfe1f3] sm:flex-row sm:items-center sm:gap-8 sm:pr-48 sm:pb-6">
+      {/* Franja de marca: el osito Junior se asoma por el borde inferior, como en el banner. */}
+      <section className="relative mb-6 flex flex-col items-center gap-5 overflow-hidden rounded-[var(--radius-panel)] brand-field p-6 pb-28 text-white shadow-[0_18px_40px_-24px_rgb(28_26_71/0.9)] [--card:#2a2670] [--chip:#36318a] [--line:#4a44a3] [--fg:#fff] [--fg-3:#d3d1f2] sm:flex-row sm:items-center sm:gap-8 sm:pr-48 sm:pb-6">
         <img src="/brand/peek.png" alt="" width={230} height={113} className="pointer-events-none absolute right-2 bottom-0 w-44 [mask-image:linear-gradient(to_right,transparent,black_22%,black_85%,transparent)] sm:w-52" />
         <WeekRing points={p?.week.points ?? 0} goal={p?.week.goal ?? 0} cents={p?.week.cents ?? 0} />
         <div className="text-center sm:text-left">

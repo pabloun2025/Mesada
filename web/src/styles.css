@@ -15,23 +15,23 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Sistema de diseño de DiploP (marca: logotipo marino y amarillo, campo azul, osito)
-  Marino (estructura) · Azul DiploP (acento e interacción; token «tangerine» por compatibilidad)
-  Sol (acción principal y puntos) · Hoja (euros y aprobado) · Cielo (foco e información)
+  Sistema de diseño de Junior Inc. (marca: índigo noche, oro de Junior, osito CEO)
+  Índigo (estructura) · Violeta (acento e interacción; token «tangerine» por compatibilidad)
+  Oro (acción principal y puntos) · Hoja (euros e ingresos) · Cielo (foco e información)
 */
 @theme {
   --font-display: 'Bricolage Grotesque Variable', ui-sans-serif, system-ui, sans-serif;
   --font-sans: 'Mesada Digits', 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
 
-  --color-ink: #142a5c;
-  --color-ink-2: #3b4b70;
-  --color-ink-3: #4f5f7d;
-  --color-paper: #eaf3fc;
+  --color-ink: #1c1a47;
+  --color-ink-2: #3d3b6b;
+  --color-ink-3: #57557f;
+  --color-paper: #f3f2fb;
   --color-surface: #ffffff;
-  --color-line: #cfe0f0;
-  --color-tangerine: #1d5fae;
-  --color-tangerine-deep: #154a8c;
-  --color-tangerine-soft: #dcebfa;
+  --color-line: #dddbf0;
+  --color-tangerine: #4b44c4;
+  --color-tangerine-deep: #3a34a0;
+  --color-tangerine-soft: #e6e4fa;
   --color-leaf: #1e9e6a;
   --color-leaf-deep: #137a50;
   --color-leaf-soft: #e3f6ec;
@@ -46,15 +46,15 @@
   --color-sun-soft: #fff3cc;
   --color-sun-deep: #e3a200;
   --color-sun-ink: #6e4a00;
-  --color-brand: #1d5fae;
-  --color-brand-deep: #123f7e;
+  --color-brand: #4b44c4;
+  --color-brand-deep: #2a2670;
 
   --radius-tile: 0.875rem;
   --radius-card: 1.25rem;
   --radius-panel: 1.75rem;
 
-  --shadow-lift: 0 1px 0 rgb(23 42 84 / 0.04), 0 8px 24px -12px rgb(23 42 84 / 0.18);
-  --shadow-press: 0 1px 0 rgb(23 42 84 / 0.06);
+  --shadow-lift: 0 1px 0 rgb(28 26 71 / 0.04), 0 8px 24px -12px rgb(28 26 71 / 0.2);
+  --shadow-press: 0 1px 0 rgb(28 26 71 / 0.06);
 
   --ease-snap: cubic-bezier(0.2, 0.9, 0.3, 1.2);
 }
@@ -67,24 +67,24 @@
   --fg-2: var(--color-ink-2);
   --fg-3: var(--color-ink-3);
   --line: var(--color-line);
-  --chip: #e2edf8;
-  /* Estilo «cielo»: degradado azul claro de fondo (solo en claro). */
-  --bg-image: linear-gradient(180deg, #cde5f8 0%, #e4f0fb 34%, #f1f7fd 100%);
+  --chip: #ebe9f7;
+  /* Fondo claro con un velo lavanda arriba (solo en claro). */
+  --bg-image: linear-gradient(180deg, #e7e5fa 0%, #f3f2fb 30%, #f7f6fd 100%);
 }
 
 .dark {
   color-scheme: dark;
-  --bg: #0c1428;
-  --card: #15213d;
-  --fg: #eef2fb;
-  --fg-2: #c3cce0;
-  --fg-3: #8d9abb;
-  --line: #24314f;
-  --chip: #1d2a4a;
+  --bg: #17163a;
+  --card: #222152;
+  --fg: #f6f4ff;
+  --fg-2: #d3d1f2;
+  --fg-3: #a9a7d6;
+  --line: #34336b;
+  --chip: #2b2a5e;
   --bg-image: none;
-  /* El azul de marca se aclara en oscuro para que se lea sobre las tarjetas. */
-  --color-tangerine: #6b9fe8;
-  --color-tangerine-deep: #9cc0f5;
+  /* El violeta de marca se aclara en oscuro para que se lea sobre las tarjetas. */
+  --color-tangerine: #9d98ff;
+  --color-tangerine-deep: #c4c1ff;
   --color-berry-deep: #ff9dbf;
   --color-leaf-text: #7fe0b2;
 }
@@ -158,20 +158,20 @@
     border-color: var(--color-sky);
     box-shadow: 0 0 0 3px rgb(79 141 247 / 0.2);
   }
-  /* Campo azul de la marca, con el degradado de las ilustraciones. */
+  /* Campo índigo de la marca: noche con un brillo violeta arriba a la izquierda. */
   .brand-field {
-    background: radial-gradient(120% 90% at 0% 0%, #3d8bd0 0%, transparent 55%), linear-gradient(160deg, #1f63ad 0%, #154d93 55%, #0f3c78 100%);
+    background: radial-gradient(120% 90% at 0% 0%, #4a43b8 0%, transparent 55%), linear-gradient(160deg, #2a2670 0%, #211e5c 55%, #17163a 100%);
     color: #fff;
   }
-  /* Cabecera del móvil: cristal celeste sobre el cielo (claro) o azul noche (oscuro); el logotipo ya trae la marca. */
+  /* Cabecera del móvil: cristal lavanda (claro) o índigo noche (oscuro). */
   .brand-header {
-    background: rgb(205 229 248 / 0.9);
-    border-bottom: 1px solid rgb(20 42 92 / 0.08);
+    background: rgb(231 229 250 / 0.9);
+    border-bottom: 1px solid rgb(28 26 71 / 0.08);
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
   }
   .dark .brand-header {
-    background: rgb(21 33 61 / 0.94);
+    background: rgb(23 22 58 / 0.94);
     border-bottom-color: var(--line);
   }
   .muted {
@@ -256,8 +256,8 @@
 }
 .acct-money {
   color: #fff;
-  background: linear-gradient(150deg, #2a70c4 0%, #1d5fae 38%, #123f7e 78%, #142a5c 100%);
-  box-shadow: 0 18px 30px -18px rgb(18 63 126 / 0.8);
+  background: linear-gradient(150deg, #5a53d6 0%, #4b44c4 38%, #2a2670 78%, #1c1a47 100%);
+  box-shadow: 0 18px 30px -18px rgb(42 38 112 / 0.8);
 }
 .acct-pts {
   color: var(--color-ink);

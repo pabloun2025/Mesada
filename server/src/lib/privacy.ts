@@ -49,7 +49,7 @@ function omit(table: string, rows: Record<string, unknown>[]) {
 /** Ruta de la foto dentro del ZIP (el nombre original lleva un UUID, no datos personales). */
 const zipPhoto = (rel: string) => `fotos/${path.basename(rel)}`;
 
-const README = (famName: string, currency: string) => `DiploP · descarga de los datos de la familia «${famName}»
+const README = (famName: string, currency: string) => `Junior Inc. · descarga de los datos de la familia «${famName}»
 Generada el ${new Date().toISOString().slice(0, 10)}.
 
 Qué hay aquí

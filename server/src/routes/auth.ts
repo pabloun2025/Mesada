@@ -124,7 +124,7 @@ export default async function authRoutes(app: FastifyInstance) {
       throw unauthorized('Usuario o contraseña incorrectos');
     }
     failures.delete(body.username.toLowerCase());
-    if (u.blocked_at) throw forbidden('Esta familia está bloqueada. Contacta con quien administra DiploP.');
+    if (u.blocked_at) throw forbidden('Esta familia está bloqueada. Contacta con quien administra Junior Inc..');
     await getPool().query('UPDATE users SET last_login_at = now() WHERE id = $1', [u.id]);
     const s = await createSession(getPool(), u.id, req.headers['user-agent']);
     setSessionCookie(reply, s.token, s.expires);

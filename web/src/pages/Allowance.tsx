@@ -142,7 +142,7 @@ function KidPanel({ child: k, wallet: w, pending, onSheet }: { child: User; wall
 /** Tarjeta del resumen de arriba. La destacada («Pendiente de pagar») va en marino con los rayos del sol. */
 function Tile({ label, value, note, hero, wide }: { label: string; value: React.ReactNode; note: React.ReactNode; hero?: boolean; wide?: boolean }) {
   return (
-    <div className={`relative isolate overflow-hidden rounded-[var(--radius-card)] px-[1.125rem] py-4 ${hero ? 'bg-[linear-gradient(150deg,#1d5fae,#142a5c)] text-white shadow-[0_18px_30px_-18px_rgb(18_63_126/0.8)] max-[1099px]:col-span-2' : `card ${wide ? 'max-[1099px]:col-span-2' : ''}`}`}>
+    <div className={`relative isolate overflow-hidden rounded-[var(--radius-card)] px-[1.125rem] py-4 ${hero ? 'bg-[linear-gradient(150deg,#4b44c4,#1c1a47)] text-white shadow-[0_18px_30px_-18px_rgb(42_38_112/0.8)] max-[1099px]:col-span-2' : `card ${wide ? 'max-[1099px]:col-span-2' : ''}`}`}>
       {hero ? (
         <svg aria-hidden viewBox="0 0 150 150" className="absolute -top-1.5 -right-1.5 -z-10 size-28 -scale-y-100 opacity-90" stroke="#ffb800" strokeOpacity="0.35" strokeWidth="3" strokeLinecap="round">
           {RAYS.map((r) => { const [x1, y1, x2, y2] = r.split(' '); return <line key={r} x1={x1} y1={y1} x2={x2} y2={y2} />; })}

@@ -15,7 +15,7 @@ for (const n of names) {
     path: path.join(ROOT, `docs/manual/${n}.pdf`), format: 'A4', printBackground: true, preferCSSPageSize: true,
     displayHeaderFooter: manual,
     headerTemplate: '<span></span>',
-    footerTemplate: '<div style="width:100%;font:9px sans-serif;color:#3b4b70;text-align:center;padding-top:6px">DiploP · Manual para padres · página <span class="pageNumber"></span> de <span class="totalPages"></span></div>',
+    footerTemplate: '<div style="width:100%;font:9px sans-serif;color:#3b4b70;text-align:center;padding-top:6px">Junior Inc. · Manual para padres · página <span class="pageNumber"></span> de <span class="totalPages"></span></div>',
   });
   console.log('PDF', n);
 }

@@ -55,23 +55,23 @@ window.__go = (u) => new Promise((res) => {
 
 const CARD = (kind) => `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
 @font-face{font-family:Brico;src:url(/__brico.woff2);font-weight:200 800}
-html,body{margin:0;height:100%;overflow:hidden;background:#d9eafa}
-#root{position:absolute;left:0;top:0;width:${VW}px;height:${VH}px;transform:scale(${SCALE});transform-origin:0 0;overflow:hidden}
-.bg{position:absolute;inset:0;overflow:hidden}
-.bg img{position:absolute;left:0;width:100%;top:0;animation:kb 6s ease-out forwards;transform-origin:50% 80%}
-@keyframes kb{from{transform:scale(1)}to{transform:scale(1.07)}}
-.t{position:absolute;left:0;right:0;text-align:center;font-family:Brico,sans-serif;color:#142a5c}
-.fade{position:absolute;inset:0;background:#fff;animation:f 0.6s ease-out forwards;pointer-events:none}
+html,body{margin:0;height:100%;overflow:hidden;background:#17163a}
+#root{position:absolute;left:0;top:0;width:${VW}px;height:${VH}px;transform:scale(${SCALE});transform-origin:0 0;overflow:hidden;color:#fff;font-family:Brico,sans-serif;
+  background:radial-gradient(120% 70% at 0% 0%,#4a43b8 0%,transparent 55%),linear-gradient(160deg,#2a2670 0%,#211e5c 55%,#17163a 100%)}
+.wm{position:absolute;left:0;right:0;top:34%;text-align:center;font-weight:800;font-size:64px;letter-spacing:-.035em;animation:up .8s .1s both}
+.wm i{font-style:normal;color:#ffb800}
+.t{position:absolute;left:28px;right:28px;text-align:center;top:calc(34% + 92px);font-weight:700;font-size:25px;line-height:1.2;color:#e9e7ff;animation:up .8s .4s both}
+.bear{position:absolute;left:50%;top:calc(34% - 170px);width:140px;height:140px;margin-left:-70px;border-radius:28px;transform:rotate(-5deg);box-shadow:0 20px 40px -16px rgba(0,0,0,.7);animation:pop .7s both}
+.u{position:absolute;left:0;right:0;top:calc(34% + 190px);text-align:center;animation:up .8s .7s both}
+.u span{display:inline-block;background:#ffb800;color:#1c1a47;font-weight:800;font-size:23px;border-radius:99px;padding:12px 26px}
+.fade{position:absolute;inset:0;background:#17163a;animation:f 0.6s ease-out forwards;pointer-events:none}
 @keyframes f{from{opacity:1}to{opacity:0}}
-${kind === 'outro' ? `
-.bg{background:linear-gradient(#bcdcf8,#dcecfb 30%,#eaf3fc)}
-.bg img{top:auto;bottom:0;height:auto;width:100%;animation:none;-webkit-mask-image:linear-gradient(transparent 46%,#000 48.2%)}  /* la imagen se muestra desde el logotipo hacia abajo: por encima quedaban las manos de la foto de familia */
-.t.a{top:34px;font-weight:800;font-size:31px;line-height:1.12;animation:up .8s .2s both}
-.t.u{top:122px;animation:up .8s .6s both}
-.t.u span{display:inline-block;background:#142a5c;color:#fff;font-weight:800;font-size:25px;border-radius:99px;padding:12px 26px;box-shadow:0 10px 24px -10px rgba(20,42,92,.6)}
-@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}` : ''}
-</style></head><body><div id="root"><div class="bg"><img src="/__tall.webp" alt=""></div>
-${kind === 'outro' ? '<div class="t a">Tareas, puntos y mesada<br>para toda la familia</div><div class="t u"><span>mesada.veryfacil.org</span></div>' : ''}
+@keyframes up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes pop{from{opacity:0;transform:scale(.6) rotate(-12deg)}to{opacity:1;transform:rotate(-5deg)}}
+</style></head><body><div id="root"><img class="bear" src="/brand/mascot.png" alt="">
+<div class="wm">Junior <i>Inc.</i></div>
+<div class="t">${kind === 'outro' ? 'Tareas, puntos y paga<br>para adolescentes' : 'Haz tus tareas, cobra y<br>aprende a llevar tu dinero'}</div>
+${kind === 'outro' ? '<div class="u"><span>mesada.veryfacil.org</span></div>' : ''}
 <div class="fade"></div></div></body></html>`;
 
 /** Rutas falsas del escenario y las tarjetas (mismo origen que la app). */
@@ -88,7 +88,6 @@ async function routes(ctx) {
     delete headers['x-frame-options'];
     await r.fulfill({ response: res, headers });
   });
-  await ctx.route(BASE + '/__tall.webp', (r) => r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(path.join(BRAND, 'hero-sky-tall.webp')) }));
 }
 
 const ctxOpts = (extra = {}) => ({

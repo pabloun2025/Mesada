@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Check, ClipboardList, Coins, Flame, Gift, Landmark, PiggyBank, ShieldCheck, Star, Target, Wallet } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { buttonClass } from '../components/ui';
-import { HeroImage } from './AuthShell';
+import { BrandHero, MadeBy, Wordmark } from '../components/Brand';
 import { LegalLinks } from '../components/LegalLinks';
 
 const STEPS = [
@@ -45,21 +45,20 @@ function Card({ icon: Icon, title, children }: { icon: typeof Check; title: stri
   );
 }
 
-/** Página pública de bienvenida: qué es DiploP, antes de entrar o crear la familia. */
+/** Página pública de bienvenida: qué es Junior Inc., antes de entrar o crear la familia. */
 export function Welcome({ canRegister }: { canRegister: boolean }) {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-[max(1rem,env(safe-area-inset-left))] pt-[max(0.75rem,env(safe-area-inset-top))] pb-3">
-        <img src="/brand/logo.png" alt="DiploP" width={120} height={48} className="h-9 w-auto dark:hidden" />
-        <img src="/brand/logo-white.png" alt="DiploP" width={120} height={48} className="hidden h-9 w-auto dark:block" />
+        <Wordmark className="text-2xl" />
         <Cta canRegister={canRegister} where="top" />
       </header>
 
-      <HeroImage className="md:rounded-[var(--radius-panel)] md:max-w-5xl md:mx-auto" />
+      <BrandHero className="md:mx-auto md:max-w-5xl md:rounded-[var(--radius-panel)]" />
 
       <main className="mx-auto max-w-5xl px-4 pb-12">
         <section className="py-8 text-center md:py-12">
-          <h1 className="mx-auto max-w-2xl text-3xl font-extrabold sm:text-4xl">Tareas de casa, puntos y mesada para toda la familia</h1>
+          <h2 className="mx-auto max-w-2xl text-3xl font-extrabold sm:text-4xl">Tareas de casa, puntos y paga en una sola app</h2>
           <p className="mx-auto mt-3 max-w-xl text-lg muted">Los hijos ganan puntos haciendo tareas, los padres las validan y los puntos se convierten en dinero o en premios.</p>
         </section>
 
@@ -88,7 +87,7 @@ export function Welcome({ canRegister }: { canRegister: boolean }) {
           </section>
         </div>
 
-        <section className="mt-12 rounded-[var(--radius-panel)] bg-[#0b5a97] p-6 text-center text-white">
+        <section className="mt-12 rounded-[var(--radius-panel)] brand-field p-6 text-center text-white">
           <Target size={28} className="mx-auto mb-2 text-sun" aria-hidden />
           <h2 className="text-2xl font-extrabold">Empieza hoy con tu familia</h2>
           <p className="mx-auto mt-1.5 mb-5 max-w-md text-white/85">En unos minutos tienes las primeras tareas repartidas.</p>
@@ -97,7 +96,7 @@ export function Welcome({ canRegister }: { canRegister: boolean }) {
       </main>
       <footer className="mx-auto max-w-5xl px-4 pb-10 text-center">
         <LegalLinks className="justify-center" />
-        <p className="mt-1 text-sm muted">DiploP · Tareas de casa, puntos y mesada para toda la familia</p>
+        <MadeBy className="mt-1" />
       </footer>
     </div>
   );

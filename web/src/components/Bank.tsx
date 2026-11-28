@@ -52,7 +52,7 @@ export function AccountCard({ tone, title, number, children, foot }: { tone: 'mo
       {money ? <Rays color="#ffb800" opacity={0.25} /> : <Rays color="#fff" opacity={0.5} />}
       {money ? <GoldCoins size={70} className="pointer-events-none absolute right-3 bottom-3 opacity-90" /> : null}
       <div className="flex items-center justify-between text-sm font-bold">
-        <span className="flex items-center gap-2"><Landmark size={18} aria-hidden /> DiploP · {title}</span>
+        <span className="flex items-center gap-2"><Landmark size={18} aria-hidden /> Junior Inc. · {title}</span>
         <Nfc size={22} aria-hidden className="opacity-80" />
       </div>
       <p className="num mt-3 text-sm font-medium tracking-[0.14em]" aria-label={`Número de cuenta ${number}`}>{number}</p>
@@ -205,8 +205,8 @@ export function BalanceTrend({ history }: { history: BalanceHistory }) {
           aria-label={`Saldo de las últimas 8 semanas: de ${euros(history.start_cents)} a ${euros(values[values.length - 1] ?? 0)}`}>
           <defs>
             <linearGradient id="trend-fill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#1d5fae" stopOpacity=".22" />
-              <stop offset="1" stopColor="#1d5fae" stopOpacity="0" />
+              <stop offset="0" stopColor="#4b44c4" stopOpacity=".22" />
+              <stop offset="1" stopColor="#4b44c4" stopOpacity="0" />
             </linearGradient>
           </defs>
           <path d={`${line} L${last[0]} ${H} L${pts[0][0]} ${H} Z`} fill="url(#trend-fill)" />

@@ -58,7 +58,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
         <Button variant="secondary" onClick={() => navigator.clipboard.writeText(text).then(() => toast('Códigos copiados'))}><Copy size={18} /> Copiar</Button>
         <Button variant="secondary" onClick={() => {
           const a = document.createElement('a');
-          a.href = URL.createObjectURL(new Blob([`Códigos de recuperación de DiploP\n\n${text}\n`], { type: 'text/plain' }));
+          a.href = URL.createObjectURL(new Blob([`Códigos de recuperación de Junior Inc.\n\n${text}\n`], { type: 'text/plain' }));
           a.download = 'diplop-codigos-recuperacion.txt';
           a.click();
         }}>Descargar</Button>
