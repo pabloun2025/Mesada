@@ -66,7 +66,8 @@ try {
     await go('/mesada');
     await cap('Y entonces…', 'Mesada en euros, sin líos');
     await pause(3300);
-    await app.getByText('Mi tiempo de pantalla').first().scrollIntoViewIfNeeded({ timeout: 5000 });
+    await go('/pantalla');
+    await app.getByRole('heading', { name: 'Mi pantalla' }).first().waitFor({ timeout: 5000 });
     await cap('Y además…', 'Minutos de pantalla 🎮 que se ganan');
     await pause(3400);
   }, { state: kidState }));

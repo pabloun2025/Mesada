@@ -141,7 +141,7 @@ try {
     await cerrar.click();
     await cap(step(6), 'Cierra la semana: los puntos pasan a euros');
     await pause(2600);
-    await app.getByRole('button', { name: 'Convertir puntos en euros' }).click();
+    await app.getByRole('button', { name: 'Convertir puntos en dinero' }).click();
     await pause(2600);
     await cap(step(6), 'Anota el pago cuando se lo entregues');
     const pagar = app.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true });
@@ -188,11 +188,11 @@ try {
   }, { state: adultState, start: '/ajustes' }));
   clips.push(await recordClip(browser, 't6', async ({ app, cap, pause }) => {
     await cap(step(7), 'Tu hijo ve cuánto le queda');
-    await app.getByText('Mi tiempo de pantalla').first().scrollIntoViewIfNeeded();
+    await app.getByRole('heading', { name: 'Mi pantalla' }).first().waitFor();
     await pause(2200);
     await cap(step(7), 'Se recarga cada lunes');
     await pause(3800);
-  }, { state: kidState, start: '/mesada' }));
+  }, { state: kidState, start: '/pantalla' }));
 
   clips.push(await recordClip(browser, 't7', null, { card: { kind: 'outro', seconds: 4.2 } }));
   execFileSync('node', [path.join(ROOT, 'e2e/media/musica.mjs'), '150', path.join(OUT_DIR, 'fondo-largo.m4a')], { stdio: 'inherit' });

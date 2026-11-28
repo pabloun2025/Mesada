@@ -195,10 +195,36 @@ export function Disclosure({ title, summary, defaultOpen = false, children }: { 
   );
 }
 
+/**
+ * Devuelve el foco al botón que abrió un diálogo. El navegador solo lo hace al cerrar con Escape;
+ * al cerrar con un botón, al guardar o al desmontar el diálogo, el foco se perdía al principio de la página.
+ * Llamarlo antes del efecto que hace showModal(), para leer el foco cuando aún está en el botón.
+ */
+let lastOpener: HTMLElement | null = null;
+export function useReturnFocus(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    // Si un diálogo se abre justo al cerrarse otro (hoja de pago → recibo), el foco está en <body>:
+    // hereda el botón que abrió el anterior.
+    const now = document.activeElement;
+    const back = now instanceof HTMLElement && now !== document.body ? now : lastOpener?.isConnected ? lastOpener : null;
+    return () => {
+      lastOpener = back;
+      requestAnimationFrame(() => {
+        const now = document.activeElement;
+        if (back?.isConnected && (!now || now === document.body || !now.isConnected)) back.focus();
+      });
+    };
+  }, [active]);
+}
+
 /* ---------- Hoja modal (abajo en móvil, centrada en escritorio) ---------- */
 
 export function Sheet({ open, onClose, title, subtitle, children, footer }: { open: boolean; onClose: () => void; title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const subtitleId = useId();
+  useReturnFocus(open);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -208,6 +234,8 @@ export function Sheet({ open, onClose, title, subtitle, children, footer }: { op
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       className="m-0 mt-auto max-h-[92dvh] w-full max-w-none bg-transparent p-0 backdrop:bg-[#0c1428]/55 backdrop:backdrop-blur-[2px] sm:m-auto sm:max-w-lg"
@@ -217,8 +245,8 @@ export function Sheet({ open, onClose, title, subtitle, children, footer }: { op
           <div aria-hidden className="mx-auto mt-2.5 h-[5px] w-10 shrink-0 rounded-full bg-[var(--line)] sm:hidden" />
           <div className="flex items-center justify-between gap-3 px-5 pt-3 pb-3 sm:pt-5">
             <div className="min-w-0">
-              <h2 className="text-xl font-bold">{title}</h2>
-              {subtitle ? <p className="text-sm text-[var(--fg-2)]">{subtitle}</p> : null}
+              <h2 id={titleId} className="text-xl font-bold">{title}</h2>
+              {subtitle ? <p id={subtitleId} className="text-sm text-[var(--fg-2)]">{subtitle}</p> : null}
             </div>
             <IconButton label="Cerrar" onClick={onClose} className="bg-[var(--chip)]"><X size={20} /></IconButton>
           </div>
