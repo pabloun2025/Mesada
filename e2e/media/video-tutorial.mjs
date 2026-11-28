@@ -188,11 +188,11 @@ try {
   }, { state: adultState, start: '/ajustes' }));
   clips.push(await recordClip(browser, 't6', async ({ app, cap, pause }) => {
     await cap(step(7), 'Tu hijo ve cuánto le queda');
-    await app.getByText('Mi tiempo de pantalla').first().scrollIntoViewIfNeeded();
+    await app.getByRole('heading', { name: 'Mi pantalla' }).first().waitFor();
     await pause(2200);
     await cap(step(7), 'Se recarga cada lunes');
     await pause(3800);
-  }, { state: kidState, start: '/mesada' }));
+  }, { state: kidState, start: '/pantalla' }));
 
   clips.push(await recordClip(browser, 't7', null, { card: { kind: 'outro', seconds: 4.2 } }));
   execFileSync('node', [path.join(ROOT, 'e2e/media/musica.mjs'), '150', path.join(OUT_DIR, 'fondo-largo.m4a')], { stdio: 'inherit' });

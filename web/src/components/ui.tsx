@@ -195,34 +195,41 @@ export function Disclosure({ title, summary, defaultOpen = false, children }: { 
   );
 }
 
+/**
+ * Devuelve el foco al botón que abrió un diálogo. El navegador solo lo hace al cerrar con Escape;
+ * al cerrar con un botón, al guardar o al desmontar el diálogo, el foco se perdía al principio de la página.
+ * Llamarlo antes del efecto que hace showModal(), para leer el foco cuando aún está en el botón.
+ */
+let lastOpener: HTMLElement | null = null;
+export function useReturnFocus(active: boolean) {
+  useEffect(() => {
+    if (!active) return;
+    // Si un diálogo se abre justo al cerrarse otro (hoja de pago → recibo), el foco está en <body>:
+    // hereda el botón que abrió el anterior.
+    const now = document.activeElement;
+    const back = now instanceof HTMLElement && now !== document.body ? now : lastOpener?.isConnected ? lastOpener : null;
+    return () => {
+      lastOpener = back;
+      requestAnimationFrame(() => {
+        const now = document.activeElement;
+        if (back?.isConnected && (!now || now === document.body || !now.isConnected)) back.focus();
+      });
+    };
+  }, [active]);
+}
+
 /* ---------- Hoja modal (abajo en móvil, centrada en escritorio) ---------- */
 
 export function Sheet({ open, onClose, title, subtitle, children, footer }: { open: boolean; onClose: () => void; title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
   const titleId = useId();
   const subtitleId = useId();
+  useReturnFocus(open);
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) {
-      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-      d.showModal();
-    }
+    if (open && !d.open) d.showModal();
     if (!open && d.open) d.close();
-  }, [open]);
-  // Al cerrar con «Cerrar», al guardar o al desmontar la hoja, el navegador no devuelve el foco
-  // (solo lo hace con Escape): se devuelve al botón que la abrió para no perder el sitio.
-  useEffect(() => {
-    if (!open) return;
-    return () => {
-      const back = opener.current;
-      opener.current = null;
-      requestAnimationFrame(() => {
-        const active = document.activeElement;
-        if (back?.isConnected && (!active || active === document.body || !active.isConnected)) back.focus();
-      });
-    };
   }, [open]);
   return (
     <dialog

@@ -694,6 +694,8 @@ test.describe.serial('Familia completa', () => {
     await d.getByRole('button', { name: 'Pagar 5,00 €' }).click();
     await expect(adult.getByRole('dialog', { name: 'Recibo: Pago registrado' })).toContainText('Transferencia');
     await adult.getByRole('dialog', { name: 'Recibo: Pago registrado' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    // Tras la hoja de pago y el recibo, el foco vuelve a «Pagar».
+    await expect(card.getByRole('button', { name: 'Pagar', exact: true })).toBeFocused();
     expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending).toBe(before - 500);
 
     // El aviso del hijo (campana) dice quién, cuánto, cómo y cuánto le queda

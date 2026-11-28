@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Check, Clock, Share2, X } from 'lucide-react';
-import { Avatar, Button } from './ui';
+import { Avatar, Button, useReturnFocus } from './ui';
 import { GoldCoins } from './Coins';
 
 export interface ReceiptData {
@@ -50,6 +50,7 @@ export function ReceiptProvider({ children }: { children: ReactNode }) {
 function ReceiptView({ r, onClose }: { r: ReceiptData; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [note, setNote] = useState('');
+  useReturnFocus(true);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
