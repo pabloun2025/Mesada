@@ -141,7 +141,7 @@ try {
     await cerrar.click();
     await cap(step(6), 'Cierra la semana: los puntos pasan a euros');
     await pause(2600);
-    await app.getByRole('button', { name: 'Convertir puntos en euros' }).click();
+    await app.getByRole('button', { name: 'Convertir puntos en dinero' }).click();
     await pause(2600);
     await cap(step(6), 'Anota el pago cuando se lo entregues');
     const pagar = app.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true });

@@ -247,7 +247,7 @@ try {
     await A.goto(BASE + '/mesada'); await shot(A, '33-mesada-adulto');
     await A.getByRole('button', { name: 'Cerrar semana' }).click();
     await shot(A, '34-cerrar-semana');
-    await A.getByRole('button', { name: 'Convertir puntos en euros' }).click();
+    await A.getByRole('button', { name: 'Convertir puntos en dinero' }).click();
     await sleep(900);
     await shot(A, '35-mesada-convertida');
     await A.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true }).click();
