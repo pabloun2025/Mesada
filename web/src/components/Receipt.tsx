@@ -32,7 +32,7 @@ const fmtWhen = (d: Date) => ({
 /** Texto plano del recibo, para compartir o copiar. */
 export function receiptText(r: ReceiptData) {
   const w = fmtWhen(r.at);
-  const lines = [`DiploP · ${r.title}`, r.amount, `${w.day}, ${w.time}`, ...r.rows.map((x) => `${x.label}: ${x.value}`), r.total ? `${r.total.label}: ${r.total.value}` : '', `Ref. ${r.ref}`];
+  const lines = [`Junior Inc. · ${r.title}`, r.amount, `${w.day}, ${w.time}`, ...r.rows.map((x) => `${x.label}: ${x.value}`), r.total ? `${r.total.label}: ${r.total.value}` : '', `Ref. ${r.ref}`];
   return lines.filter(Boolean).join('\n');
 }
 
@@ -76,7 +76,7 @@ function ReceiptView({ r, onClose }: { r: ReceiptData; onClose: () => void }) {
       ref={ref}
       onClose={onClose}
       aria-label={`Recibo: ${r.title}`}
-      className="receipt-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-[linear-gradient(180deg,#1d5fae_0,#123f7e_55%,#142a5c_100%)] p-0 text-white"
+      className="receipt-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-[linear-gradient(180deg,#4b44c4_0,#2a2670_55%,#1c1a47_100%)] p-0 text-white"
     >
       <div className="mx-auto flex min-h-full w-full max-w-md flex-col px-4 pb-6">
         <div className="relative flex items-center justify-center py-4">
@@ -86,7 +86,7 @@ function ReceiptView({ r, onClose }: { r: ReceiptData; onClose: () => void }) {
           </button>
         </div>
 
-        <div className="drop-shadow-[0_22px_20px_rgb(20_42_92/0.25)]">
+        <div className="drop-shadow-[0_22px_20px_rgb(28_26_71/0.25)]">
           <article className="receipt-paper relative">
             {r.coins ?? r.amount.includes('€') ? <GoldCoins size={58} className="pointer-events-none absolute top-3 right-3" /> : null}
             <div className="relative mx-auto flex size-[68px] items-center justify-center rounded-full bg-leaf-soft text-leaf-deep before:absolute before:-inset-[7px] before:rounded-full before:border-2 before:border-leaf-soft before:content-['']">
@@ -123,7 +123,7 @@ function ReceiptView({ r, onClose }: { r: ReceiptData; onClose: () => void }) {
             ) : null}
             <div aria-hidden className="mt-5 flex h-[30px] justify-center gap-0.5 opacity-55">
               {[2, 1, 3, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 1, 3, 2, 4, 1, 2, 1, 3, 1, 2, 3, 1, 2, 1, 4, 2, 1, 3, 1, 2, 1].map((n, i) => (
-                <i key={i} className="block bg-[#142a5c]" style={{ width: n }} />
+                <i key={i} className="block bg-[#1c1a47]" style={{ width: n }} />
               ))}
             </div>
           </article>

@@ -2,12 +2,12 @@
 
 _Versión 2026-11-24 · Última actualización: 24 de noviembre de 2026_
 
-Estas condiciones regulan el uso de DiploP, un servicio que ofrece **el responsable de DiploP**. Al crear tu familia marcas la casilla y las aceptas, junto con la [Política de privacidad](/privacidad).
+Estas condiciones regulan el uso de Junior Inc., un servicio que ofrece **el responsable de DiploP**. Al crear tu familia marcas la casilla y las aceptas, junto con la [Política de privacidad](/privacidad).
 
 ## Quién puede usarla
 
 - **Crear una familia** solo pueden hacerlo personas **mayores de 18 años** que tengan la patria potestad o la tutela de los menores que añadan.
-- **Los hijos** usan DiploP con el usuario y el PIN que les da un adulto, y bajo su supervisión. Los hijos no se registran por su cuenta.
+- **Los hijos** usan Junior Inc. con el usuario y el PIN que les da un adulto, y bajo su supervisión. Los hijos no se registran por su cuenta.
 - Los adultos y parientes que se unen con una invitación aceptan también estas condiciones. Solo la cuenta principal de la familia (la que la creó) invita y quita adultos y parientes; los parientes (abuelos, tíos y otros) pueden ver el progreso de los niños y animarles, pero no gestionar nada.
 
 ## Qué te corresponde a ti
@@ -20,7 +20,7 @@ Estas condiciones regulan el uso de DiploP, un servicio que ofrece **el responsa
 
 ## El dinero y los puntos son de juguete
 
-Los puntos, los euros de la mesada, el «banco», los préstamos y los intereses son un **registro educativo**. La familia decide qué valen y si se pagan en la vida real. DiploP no paga, no cobra y no custodia dinero.
+Los puntos, los euros de la mesada, el «banco», los préstamos y los intereses son un **registro educativo**. La familia decide qué valen y si se pagan en la vida real. Junior Inc. no paga, no cobra y no custodia dinero.
 
 ## Avisos por correo y WhatsApp
 
@@ -38,7 +38,7 @@ Puedes **descargar** todos los datos de la familia y **borrarla** (o borrar a un
 
 ## Sin garantías ni responsabilidad por daños indirectos
 
-DiploP se ofrece **tal cual**. No garantizamos que no haya fallos ni cortes. En la medida que permite la ley, no respondemos de pérdidas indirectas ni de lo que ocurra por compartir tus claves. Esto no limita tus derechos como consumidor.
+Junior Inc. se ofrece **tal cual**. No garantizamos que no haya fallos ni cortes. En la medida que permite la ley, no respondemos de pérdidas indirectas ni de lo que ocurra por compartir tus claves. Esto no limita tus derechos como consumidor.
 
 ## Ley aplicable
 

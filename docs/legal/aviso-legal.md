@@ -4,13 +4,13 @@ _Versión 2026-11-24 · Última actualización: 24 de noviembre de 2026_
 
 ## Quién está detrás
 
-Este sitio, **mesada.veryfacil.org**, y la aplicación **DiploP** pertenecen y los gestiona **el responsable de DiploP**. Es un proyecto personal para familias, **sin publicidad, sin venta de datos y sin ánimo de lucro**.
+Este sitio, **mesada.veryfacil.org**, y la aplicación **Junior Inc.** pertenecen y los gestiona **el responsable de DiploP**. Es un proyecto personal para familias, **sin publicidad, sin venta de datos y sin ánimo de lucro**.
 
 Contacto para cualquier asunto: **privacidad@veryfacil.org**.
 
-## Qué es DiploP
+## Qué es Junior Inc.
 
-Una herramienta para que las familias organicen tareas, puntos y mesada. **No es un servicio financiero ni bancario.** Las cuentas, los saldos, los préstamos y el interés que verás son un **registro de juguete** para educar en el manejo del dinero: DiploP no mueve dinero real ni guarda datos bancarios o de tarjetas.
+Una herramienta para que las familias organicen tareas, puntos y mesada. **No es un servicio financiero ni bancario.** Las cuentas, los saldos, los préstamos y el interés que verás son un **registro de juguete** para educar en el manejo del dinero: Junior Inc. no mueve dinero real ni guarda datos bancarios o de tarjetas.
 
 ## Uso del sitio
 
@@ -18,7 +18,7 @@ Al usar el sitio te comprometes a hacerlo de buena fe y de acuerdo con la ley y 
 
 ## Propiedad intelectual
 
-El código de DiploP es público en su repositorio, con la licencia que allí se indica. El nombre, el logotipo, el osito y las ilustraciones de DiploP son del responsable de DiploP; no se pueden usar fuera de la aplicación sin permiso. Los datos que metes (nombres, tareas, fotos) siguen siendo **tuyos**.
+El código de Junior Inc. es público en su repositorio, con la licencia que allí se indica. El nombre, el logotipo, el osito y las ilustraciones de Junior Inc. son del responsable de DiploP; no se pueden usar fuera de la aplicación sin permiso. Los datos que metes (nombres, tareas, fotos) siguen siendo **tuyos**.
 
 ## Responsabilidad
 
@@ -26,7 +26,7 @@ Nos esforzamos para que el servicio funcione, pero se ofrece **tal cual**, sin g
 
 ## Protección de datos
 
-Cómo tratamos los datos personales, y en especial los de los menores, lo explica la [Política de privacidad](/privacidad). DiploP usa solo cookies técnicas.
+Cómo tratamos los datos personales, y en especial los de los menores, lo explica la [Política de privacidad](/privacidad). Junior Inc. usa solo cookies técnicas.
 
 ## Ley y tribunales
 

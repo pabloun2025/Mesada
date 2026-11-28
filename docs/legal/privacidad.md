@@ -2,7 +2,7 @@
 
 _Versión 2026-11-24 · Última actualización: 24 de noviembre de 2026_
 
-DiploP es una aplicación para que las familias reparta tareas, puntos y mesada. Aquí te contamos, con frases cortas, qué datos guardamos, para qué, cuánto tiempo, dónde y cómo ejercer tus derechos.
+Junior Inc. es una aplicación para que las familias reparta tareas, puntos y mesada. Aquí te contamos, con frases cortas, qué datos guardamos, para qué, cuánto tiempo, dónde y cómo ejercer tus derechos.
 
 ## Quién es el responsable
 
@@ -10,7 +10,7 @@ El responsable del tratamiento es **el responsable de DiploP** (el titular del s
 
 ## Los menores y el consentimiento
 
-DiploP guarda datos de niños y niñas. Por eso:
+Junior Inc. guarda datos de niños y niñas. Por eso:
 
 - **Solo un adulto crea la familia.** Los hijos no se registran por su cuenta: el adulto les crea el usuario y el PIN.
 - **El adulto da el consentimiento por ellos.** Al marcar la casilla de la creación de la familia, declaras que eres mayor de edad y que tienes la patria potestad o la tutela de los menores que añadas, y aceptas esta política en tu nombre y en el suyo.
@@ -49,7 +49,7 @@ DiploP guarda datos de niños y niñas. Por eso:
 
 ## Cuánto tiempo los guardamos
 
-- **Mientras la familia use DiploP.** No borramos nada por inactividad: si dejas de usarla, borra tu familia desde Ajustes.
+- **Mientras la familia use Junior Inc..** No borramos nada por inactividad: si dejas de usarla, borra tu familia desde Ajustes.
 - **Fotos de retos de pantalla:** 7 días después de validar el reto o levantar el bloqueo.
 - **Fotos de evidencia:** 7 días después de validar la tarea. Si el hijo desmarca la tarea o sube otra foto, la anterior se borra en el momento.
 - **Cuando borras** un hijo o la familia, los datos y las fotos se eliminan **al momento** del servidor y de la base de datos.
@@ -65,17 +65,17 @@ DiploP guarda datos de niños y niñas. Por eso:
 No cedemos tus datos a nadie para sus propios fines. Usamos estos proveedores, que actúan por nuestra cuenta como encargados del tratamiento:
 
 - **Oracle Cloud Infrastructure:** el servidor donde funcionan la aplicación y la base de datos, y donde se guardan las fotos.
-- **Cloudflare:** el tráfico entre tu dispositivo y DiploP pasa por Cloudflare (DNS y túnel seguro). También guarda **copias de seguridad cifradas** en su almacenamiento R2; el contenido va cifrado antes de salir del servidor y solo el responsable tiene la clave.
+- **Cloudflare:** el tráfico entre tu dispositivo y Junior Inc. pasa por Cloudflare (DNS y túnel seguro). También guarda **copias de seguridad cifradas** en su almacenamiento R2; el contenido va cifrado antes de salir del servidor y solo el responsable tiene la clave.
 - **Resend:** envía los correos (recuperación de contraseña, invitaciones y avisos).
 - **WhatsApp (Meta):** si activas los avisos por WhatsApp, el mensaje sale de un número del responsable a través de WhatsApp.
 
 Algunos de estos proveedores tienen sede o servicios fuera de la Unión Europea. En ese caso se apoyan en garantías adecuadas, como las cláusulas contractuales tipo de la Comisión Europea o el Marco de Privacidad de Datos UE–EE. UU.
 
-DiploP **no carga** fuentes, scripts, analítica ni publicidad de terceros.
+Junior Inc. **no carga** fuentes, scripts, analítica ni publicidad de terceros.
 
 ## Cookies y almacenamiento en tu dispositivo
 
-DiploP usa **solo cookies técnicas**, imprescindibles para que funcione. Por eso **no mostramos un aviso de cookies**: la ley no lo exige para las cookies técnicas.
+Junior Inc. usa **solo cookies técnicas**, imprescindibles para que funcione. Por eso **no mostramos un aviso de cookies**: la ley no lo exige para las cookies técnicas.
 
 - `mesada_session`: mantiene tu sesión iniciada. Dura 30 días o hasta que cierres sesión.
 - `mesada_admin_device`: solo para quien administra la instalación; recuerda un dispositivo de confianza 90 días.

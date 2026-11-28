@@ -1200,7 +1200,7 @@ test.describe.serial('Familia completa', () => {
       const ctx = await browser.newContext({ viewport: { width: w, height: 760 }, deviceScaleFactor: 2, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
       const p = await ctx.newPage();
       await p.goto('/'); // dispositivo nuevo: se ve la bienvenida
-      await expect(p.getByRole('heading', { level: 1, name: /Tareas de casa, puntos y mesada/ })).toBeVisible();
+      await expect(p.getByRole('heading', { level: 1, name: /Haz tus tareas, cobra/ })).toBeVisible();
       await expect(p.getByRole('heading', { name: 'Cómo funciona' })).toBeVisible();
       await expect(p.getByRole('heading', { name: 'Para padres' })).toBeVisible();
       await expect(p.getByRole('heading', { name: 'Para hijos' })).toBeVisible();
@@ -1219,9 +1219,10 @@ test.describe.serial('Familia completa', () => {
     const d = await newAdultPage(browser);
     await d.goto('/bienvenida');
     await expect(d.getByRole('heading', { name: 'Cómo funciona' })).toBeVisible();
-    await expect(d.locator('picture source')).toHaveAttribute('srcset', '/brand/hero-sky-wide.webp');
+    await expect(d.getByRole('img', { name: 'Junior Inc.' }).first()).toBeVisible();
+    await expect(d.getByRole('img', { name: /osito Junior/ })).toBeVisible();
     await expect(d.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://mesada.veryfacil.org/brand/og-image.jpg');
-    await expect(d.locator('meta[property="og:title"]')).toHaveAttribute('content', 'DiploP');
+    await expect(d.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Junior Inc.');
     await expect(d.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
     await d.screenshot({ path: `${SHOTS}/46-bienvenida-escritorio.png`, fullPage: true });
     await d.context().close();
@@ -2352,7 +2353,7 @@ test.describe.serial('Familia completa', () => {
       await dlg.getByLabel('Tu contraseña').fill('contrasena-eva-1');
       await go.click();
       // Vuelve a la bienvenida, sin sesión, y no queda nada.
-      await expect(p.getByRole('heading', { level: 1, name: /Tareas de casa, puntos y mesada/ })).toBeVisible();
+      await expect(p.getByRole('heading', { level: 1, name: /Haz tus tareas, cobra/ })).toBeVisible();
       expect(sql(`SELECT count(*) FROM families WHERE id = '${famId}'`)).toBe('0');
       for (const t of ['users', 'tasks', 'task_instances', 'points_ledger', 'audit_log', 'notification_outbox', 'sessions']) {
         const col = t === 'sessions' ? `user_id IN (SELECT id FROM users WHERE family_id = '${famId}')` : `family_id = '${famId}'`;
@@ -2603,7 +2604,7 @@ test.describe.serial('Familia completa', () => {
     const res = await adult.request.get('/manifest.webmanifest');
     expect(res.ok()).toBe(true);
     const m = await res.json();
-    expect(m).toMatchObject({ name: expect.stringContaining('DiploP'), display: 'standalone', lang: 'es-ES' });
+    expect(m).toMatchObject({ name: expect.stringContaining('Junior Inc.'), display: 'standalone', lang: 'es-ES' });
     expect(m.icons.some((i: any) => i.sizes === '512x512')).toBe(true);
     expect((await adult.request.get('/sw.js')).ok()).toBe(true);
   });

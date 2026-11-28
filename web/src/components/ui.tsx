@@ -302,12 +302,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 
 /* ---------- Estados ---------- */
 
-/** Estado vacío. Con `mascot`, aparece el osito de DiploP en lugar del icono (momentos de «todo hecho» o bienvenida). */
+/** Estado vacío. Con `mascot`, aparece el osito Junior en lugar del icono (momentos de «todo hecho» o bienvenida). */
 export function Empty({ icon, title, children, mascot }: { icon: ReactNode; title: string; children?: ReactNode; mascot?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
       {mascot ? (
-        <img src="/brand/mascot.png" alt="" width={88} height={88} className="mb-1 size-22 -rotate-3 drop-shadow-[0_10px_18px_rgb(20_42_92/0.25)]" />
+        <img src="/brand/mascot.png" alt="" width={88} height={88} className="mb-1 size-22 -rotate-3 drop-shadow-[0_10px_18px_rgb(28_26_71/0.25)]" />
       ) : (
         <div className="mb-1 flex size-14 items-center justify-center rounded-2xl bg-[var(--chip)] text-2xl text-[var(--fg-3)]">{icon}</div>
       )}

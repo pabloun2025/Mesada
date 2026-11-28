@@ -217,7 +217,7 @@ export default async function notificationRoutes(app: FastifyInstance) {
           userId: user.id,
           to: user.email,
           event: 'password_reset',
-          subject: 'Cambia tu contraseña de DiploP',
+          subject: 'Cambia tu contraseña de Junior Inc.',
           body: `Hola, ${user.display_name}. Alguien ha pedido cambiar tu contraseña. Si no has sido tú, ignora este correo. El enlace caduca en 30 minutos.`,
           link: absoluteLink(`/restablecer?token=${token}`) ?? `/restablecer?token=${token}`,
           dedupeKey: `reset:${r.id}`,
@@ -281,7 +281,7 @@ export default async function notificationRoutes(app: FastifyInstance) {
         familyId: u.familyId,
         to: b.email,
         event: 'invitation',
-        subject: `${whoText(u.displayName, u.relationship, u.relationshipLabel)} te invita a ${fam.name} en DiploP`,
+        subject: `${whoText(u.displayName, u.relationship, u.relationshipLabel)} te invita a ${fam.name} en Junior Inc.`,
         body: relative
           ? `Hola, ${b.displayName}. ${u.displayName} te invita a ver cómo van las tareas y la mesada de ${fam.name} y a animar a los niños con felicitaciones y aportes a sus metas de ahorro. Crea tu usuario con el enlace; caduca en 7 días.`
           : `Hola, ${b.displayName}. ${u.displayName} te invita a gestionar las tareas y la mesada de ${fam.name}. Crea tu usuario con el enlace; caduca en 7 días.`,

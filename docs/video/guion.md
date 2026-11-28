@@ -4,7 +4,7 @@ Dos vídeos verticales (9:16, 1080 x 1920, MP4 H.264), sin voz. Se graban con la
 
 | Vídeo | Duración | Uso |
 |---|---|---|
-| `presentacion.mp4` | unos 28 s | Para compartir: qué es DiploP y por qué mola |
+| `presentacion.mp4` | unos 28 s | Para compartir: qué es Junior Inc. y por qué mola |
 | `tutorial.mp4` | unos 1 min 50 s | Paso a paso: de crear la familia a la mesada y la pantalla |
 
 ## Presentación (~28 s)
@@ -13,7 +13,7 @@ Hilo: el hijo marca, el padre valida y salen puntos, euros y pantalla.
 
 | Tiempo | Imagen | Rótulo |
 |---|---|---|
-| 0:00 – 0:03 | Tarjeta de marca: familia, logo DiploP y «Mi mesada» | (sin rótulo) |
+| 0:00 – 0:03 | Tarjeta de marca: el osito Junior, el logotipo Junior Inc. y el lema | (sin rótulo) |
 | 0:03 – 0:10 | Móvil de Nora: marca «Poner el lavavajillas» como hecha | Paso 1 · Tu hijo marca la tarea como hecha |
 | 0:10 – 0:17 | Móvil de Marta: pulsa «Aprobar» en Validar | Paso 2 · Tú la validas con un toque |
 | 0:17 – 0:21 | Inicio de Nora: tarjeta «Mi mesada» (★ 120 → 6,00 €) y anillo de la semana en 120 | Y entonces… · Gana puntos ⭐ que valen euros |

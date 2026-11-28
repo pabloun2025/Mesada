@@ -278,3 +278,9 @@ Al pasar de pausa a activa, cada hijo asignado recibe el aviso «¡Toca «…»!
 ## D74 · Avisos más alegres, con emoticono (24/11)
 
 Cada tipo de aviso tiene su emoticono en el catálogo (`events.ts`: 🎉 aprobada, 🏃 toca tarea, ⏳ pantalla, 💸 pago, 🏅 insignia…) y `notify` lo pone delante del título si no empieza ya por uno; un aviso concreto puede elegir otro (`emoji`, p. ej. 📉 al restar puntos o 😕 si una comprobación no se cumplió). Los textos para los hijos animan en lugar de solo informar («¡Casi está! Dale otra vuelta 💪», «¡Todavía estás a tiempo, tú puedes!»). Las pruebas comprueban el texto con `toContain`, no el título exacto.
+
+## D75 · La app pasa a llamarse Junior Inc.; DiploP queda como autor (28/11)
+
+El público son adolescentes: «DiploP» no decía qué hace la app. La app se llama **Junior Inc.** (la familia como empresa y el hijo como socio junior: tareas con su pago, capital, ahorro). **DiploP** (de «DiploPanchis») firma como autor: «Junior Inc. · fundada por DiploP», y en los textos legales el titular sigue siendo «el responsable de DiploP». El cambio de nombre no altera el fondo de los textos legales, así que no sube `LEGAL_VERSION`.
+
+Imagen: índigo noche (`#1c1a47`, oscuro `#17163a`), violeta de acento (`#4b44c4`), oro para puntos y acción principal, verde solo para dinero que entra. El logotipo es texto (`Wordmark` en `components/Brand.tsx`) y la portada está hecha con código (`BrandHero`): no hay textos dentro de imágenes. El osito se queda y se llama **Junior**; su sudadera lleva una «J» (retoque provisional de las imágenes hasta tener un dibujo nuevo). La foto de familia de la portada se retiró. El dominio sigue siendo mesada.veryfacil.org y el código interno conserva los nombres (`mesada:theme`, tablas, rutas).

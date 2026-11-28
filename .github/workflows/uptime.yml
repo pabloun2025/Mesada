@@ -35,5 +35,5 @@ jobs:
             echo "Intento $i: HTTP ${code:-sin respuesta}"
             sleep 20
           done
-          echo "::error title=DiploP no responde::GET /api/health no ha dado 200 en tres intentos (último: HTTP ${code:-sin respuesta})"
+          echo "::error title=Junior Inc. no responde::GET /api/health no ha dado 200 en tres intentos (último: HTTP ${code:-sin respuesta})"
           exit 1

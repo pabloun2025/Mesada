@@ -32,7 +32,7 @@ export async function scheduleReminders(db: Db, familyId: string, now = new Date
         userId: r.user_id,
         event: 'task_reminder',
         title: r.n === 1 ? '¡Solo te queda 1 tarea de hoy!' : `¡Te quedan ${r.n} tareas de hoy!`,
-        body: 'Cuando las termines, márcalas en DiploP y suma puntos 🚀',
+        body: 'Cuando las termines, márcalas en Junior Inc. y suma puntos 🚀',
         link: '/',
         dedupeKey: `reminder:${r.user_id}:${today}`,
       });
