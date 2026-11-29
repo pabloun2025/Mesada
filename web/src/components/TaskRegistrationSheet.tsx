@@ -6,21 +6,25 @@ import { useInvalidateAll } from '../lib/hooks';
 import type { Instance, User } from '../lib/types';
 import { Button, Field, Sheet, useToast } from './ui';
 
-export function TaskRegistrationSheet({ today, children, onClose }: { today: string; children: User[]; onClose: () => void }) {
+/**
+ * Un adulto registra como hecha una tarea de un hijo.
+ * Con `forChild` (desde la ficha del hijo) solo salen sus tareas y ya va elegido.
+ */
+export function TaskRegistrationSheet({ today, children, forChild, onClose }: { today: string; children: User[]; forChild?: User; onClose: () => void }) {
   const formId = useId();
   const [day, setDay] = useState(today);
   const [instanceId, setInstanceId] = useState('');
-  const [selectedChild, setSelectedChild] = useState('');
+  const [selectedChild, setSelectedChild] = useState(forChild?.id ?? '');
   const [time, setTime] = useState('');
   const [note, setNote] = useState('');
   const toast = useToast();
   const invalidate = useInvalidateAll();
   const query = useQuery({
-    queryKey: ['instances', 'register', day],
-    queryFn: () => api<{ instances: Instance[] }>(`/instances?from=${day}&registration=1`),
+    queryKey: ['instances', 'register', day, forChild?.id ?? null],
+    queryFn: () => api<{ instances: Instance[] }>(`/instances?from=${day}&registration=1${forChild ? `&userId=${forChild.id}` : ''}`),
     enabled: !!day && day <= today,
   });
-  const tasks = (query.data?.instances ?? []).filter((i) => i.registration_children?.length && (i.max_per_day == null || i.done_count < i.max_per_day));
+  const tasks = (query.data?.instances ?? []).filter((i) => (forChild ? i.registration_children?.includes(forChild.id) : i.registration_children?.length) && (i.max_per_day == null || i.done_count < i.max_per_day));
   const submitted = (query.data?.instances ?? []).filter((i) => i.status === 'submitted');
   const task = tasks.find((i) => i.id === instanceId);
   const eligible = children.filter((child) => task?.registration_children?.includes(child.id));
@@ -40,14 +44,14 @@ export function TaskRegistrationSheet({ today, children, onClose }: { today: str
 
   function chooseTask(id: string) {
     setInstanceId(id);
-    setSelectedChild('');
+    setSelectedChild(forChild?.id ?? '');
     setTime('');
     setNote('');
     save.reset();
   }
 
   return (
-    <Sheet open onClose={onClose} title="Registrar tarea hecha" footer={
+    <Sheet open onClose={onClose} title={forChild ? `Marcar tarea hecha · ${forChild.display_name}` : 'Registrar tarea hecha'} footer={
       <Button type="submit" form={formId} className="w-full" loading={save.isPending} disabled={!task || !child || (!!(task.deadline_time || task.promotion) && !time) || (task.requires_photo && !note.trim())}>Registrar tarea</Button>
     }>
       <form id={formId} className="space-y-4" onSubmit={(event) => {
@@ -60,10 +64,10 @@ export function TaskRegistrationSheet({ today, children, onClose }: { today: str
           {tasks.length ? <Field label="Tarea">{(id) => (
             <select id={id} className="field" value={task?.id ?? ''} onChange={(event) => chooseTask(event.target.value)} required>
               <option value="">Elige una tarea</option>
-              {tasks.map((i) => <option key={i.id} value={i.id}>{i.title}{i.assignee_name ? ` · ${i.assignee_name}` : ' · Compartida'}{i.repeat_no > 1 ? ` · ${i.repeat_no}.ª vez` : ''}</option>)}
+              {tasks.map((i) => <option key={i.id} value={i.id}>{i.title}{forChild ? (i.assignee_id ? '' : ' · Compartida') : i.assignee_name ? ` · ${i.assignee_name}` : ' · Compartida'}{i.repeat_no > 1 ? ` · ${i.repeat_no}.ª vez` : ''}</option>)}
             </select>
           )}</Field> : null}
-          {task && task.assignee_id === null ? <Field label="Quién la hizo">{(id) => (
+          {task && task.assignee_id === null && !forChild ? <Field label="Quién la hizo">{(id) => (
             <select id={id} className="field" value={selectedChild} onChange={(event) => setSelectedChild(event.target.value)} required>
               <option value="">Elige un hijo</option>
               {eligible.map((value) => <option key={value.id} value={value.id}>{value.display_name}</option>)}

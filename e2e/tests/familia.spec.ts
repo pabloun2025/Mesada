@@ -2460,6 +2460,34 @@ test.describe.serial('Familia completa', () => {
     await ctx.close();
   });
 
+  test('ficha del hijo en el Panel: el adulto marca una de sus tareas como hecha', async ({ browser }) => {
+    const member = await api(adult, 'post', '/members', { role: 'child', displayName: 'Bruno', username: 'bruno.ficha', password: '5432' });
+    expect(member.status).toBe(200);
+    const brunoId = member.body.member.id;
+    const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+    expect((await api(adult, 'post', '/tasks', { title: 'Sacar la basura de Bruno', points: 25, recurrence: 'daily', startDate: today, assignees: [brunoId] })).status).toBe(200);
+    const ctx = await browser.newContext({ serviceWorkers: 'block', viewport: { width: 375, height: 812 }, locale: 'es-ES', timezoneId: 'Europe/Madrid' });
+    try {
+      const ap = await ctx.newPage();
+      await login(ap, ADULT.user, ADULT.pass);
+      await ap.getByRole('article').filter({ hasText: 'Bruno' }).getByRole('button', { name: 'Marcar tarea hecha' }).click();
+      const dialog = ap.getByRole('dialog', { name: 'Marcar tarea hecha · Bruno' });
+      await expect(dialog).toBeVisible();
+      // Solo salen las tareas de Bruno y ya va elegido.
+      const select = dialog.getByLabel('Tarea', { exact: true });
+      await expect(select.locator('option')).toHaveText(['Elige una tarea', 'Sacar la basura de Bruno']);
+      await select.selectOption({ label: 'Sacar la basura de Bruno' });
+      await expect(dialog.getByText('La hizo Bruno')).toBeVisible();
+      await dialog.getByRole('button', { name: 'Registrar tarea' }).click();
+      await expect(dialog).toBeHidden();
+      await expect(ap.getByText('Tarea registrada para Bruno')).toBeVisible();
+      const inst = (await api(adult, 'get', `/instances?userId=${brunoId}`)).body.instances.find((i: any) => i.title === 'Sacar la basura de Bruno');
+      expect(inst.status).toBe('approved');
+    } finally {
+      await ctx.close();
+    }
+  });
+
   test('gasto compartido: el hijo ve el reparto, los puntos convertidos y lo que queda pendiente', async ({ browser }) => {
     expect((await api(adult, 'patch', '/family', { ratePoints: 100, rateCents: 500, capCents: 300, settlementPeriod: 'week', bankExchangeEnabled: true })).status).toBe(200);
     const member = await api(adult, 'post', '/members', { role: 'child', displayName: 'Celia', username: 'celia.cine', password: '4321' });
