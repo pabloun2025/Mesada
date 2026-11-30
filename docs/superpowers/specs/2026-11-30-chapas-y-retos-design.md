@@ -35,7 +35,6 @@ La opción 3: un álbum personal más un reto semanal compartido.
 
 - Rankings fuera de la familia.
 - Restar puntos o chapas como castigo.
-- Diseñar chapas a mano. El catálogo es fijo, y el adulto solo pone premios y elige retos.
 
 ## Lo que no puede pasar
 
@@ -60,6 +59,15 @@ Las claves actuales se conservan, para no tocar los datos.
 `first_task` y `first_reward` siguen como chapas sueltas, sin grados.
 
 Las chapas que dependen de tareas (todas menos Ahorrador y `first_reward`) se retiran con la regla D55.
+
+## Chapas propias
+
+El adulto también puede crear sus propias chapas, con su premio. Ejemplo de la familia: «10 salidas a tiempo seguidas = el juego F27».
+
+- Se elige el nombre, una tarea, qué se cuenta («veces seguidas a tiempo» o «veces hecha»), cuántas y el premio.
+- «Seguidas a tiempo» solo vale para tareas con hora límite; una tarde reinicia la cuenta.
+- Cada hijo asignado a la tarea la puede ganar una vez. Se retira con D55, como las demás.
+- Quitar la chapa no quita lo que ya se ganó.
 
 ## Premios
 

@@ -204,6 +204,59 @@ Más dos sueltas, con `tier: null`:
 - [ ] **Step 4:** `npx vitest run test/badges.test.ts && npm run typecheck && npm test`. Esperado: PASA.
 - [ ] **Step 5:** commit «Premios en las chapas: se conceden al ganarlas y se anulan al retirarlas».
 
+### Task 2b: Chapas propias (la crea el adulto, con su premio)
+
+Ejemplo que pidió la familia: «10 salidas a tiempo seguidas = el juego F27».
+
+**Files:**
+- Modify: `server/migrations/024_badges_challenges.sql`
+- Create: `server/src/lib/custom-badges.ts`
+- Modify: `server/src/routes/badges.ts`, `server/src/lib/gamification.ts` (`evaluateBadges`, `revokeBadgesFrom`, `progressFor` vía `insights.ts`)
+- Test: `server/test/custom-badges.test.ts`
+
+**Interfaces:**
+- **Consumes:** `grantPrize`, `voidBadgePrize`, `PrizeInput` y la tabla `badge_prizes` (Tarea 2).
+- **Produces:**
+  - `type CustomBadge = { id: string; title: string; taskId: string; taskTitle: string; rule: 'ontime_run'|'done_count'; goal: number; prize: PrizeView|null; archivedAt: string|null }`.
+  - Clave en `user_badges` y en `badge_prizes`: `custom:{id}`. El premio se guarda en `badge_prizes`, como el de cualquier chapa.
+  - `customBadgeValue(db, userId, badge): Promise<number>`.
+  - Rutas (solo adultos):
+    - `GET /api/custom-badges`: `{ badges: CustomBadge[] }`;
+    - `POST /api/custom-badges`: `{ title (1..40), taskId, rule, goal (1..365), prize: PrizeInput|null }`;
+    - `PATCH /api/custom-badges/:id`: los mismos campos, opcionales;
+    - `DELETE /api/custom-badges/:id`: la archiva (`archived_at`). Quien ya la ganó la conserva, con su premio.
+
+**Migración:** `CREATE TABLE custom_badges (id uuid PK DEFAULT gen_random_uuid(), family_id uuid REFERENCES families ON DELETE CASCADE, title text NOT NULL, task_id uuid NOT NULL REFERENCES tasks ON DELETE CASCADE, rule text NOT NULL CHECK (rule IN ('ontime_run','done_count')), goal int NOT NULL CHECK (goal BETWEEN 1 AND 365), created_by uuid, created_at timestamptz DEFAULT now(), archived_at timestamptz)`.
+
+**Reglas:**
+- **`ontime_run`:** las tareas aprobadas de esa tarea y ese hijo con `on_time IS NOT NULL`, de la más reciente a la más antigua por `completed_at`. Se cuentan hasta la primera tarde.
+  - La tarea debe tener hora límite (`due_time` o `due_time_weekend`). Si no, 400 `task_without_due_time`, con el mensaje «Esa tarea no tiene hora límite. Ponle una para contar las veces a tiempo».
+- **`done_count`:** las tareas aprobadas de esa tarea y ese hijo.
+- **Para quién:** cuenta para cada hijo asignado a la tarea. Cada hijo la gana una vez.
+- **Al ganarla:** como cualquier chapa de la Tarea 2:
+  - concesión con el título «Chapa {título}»;
+  - aviso al hijo «🏅 Chapa {título}. Premio: {premio}.»;
+  - aviso a los adultos si el premio es de texto o del catálogo.
+- **Se retira con D55,** como las demás chapas de tareas.
+- **En el álbum:** una fila más con la chapa sin grado (borde de oro) y «{valor} de {meta} seguidas a tiempo», o «{valor} de {meta} veces».
+
+- [ ] **Step 1: Escribe los tests que fallan:**
+  - `it('10 salidas a tiempo seguidas dan el juego')`:
+    - crea la tarea diaria «Salir de casa a tiempo» con `dueTime: '08:00'` para Lucía;
+    - crea la chapa «Salir a tiempo», `ontime_run`, meta 10, con el premio `{kind:'text', text:'Juego F27'}`;
+    - 9 a tiempo y 1 tarde no dan la chapa, y el valor queda en 0;
+    - 10 a tiempo más dan `user_badges` con `custom:{id}`;
+    - `GET /api/bonus-grants` (adulto) trae `{ kind:'text', label que contiene 'Juego F27', task_title:'Chapa Salir a tiempo', source:'badge' }`;
+    - hay un aviso para Lucía y otro para mamá.
+  - `it('una chapa a tiempo pide tarea con hora límite')`: 400 `task_without_due_time`.
+  - `it('archivar no quita lo ganado')`: tras el `DELETE`, la chapa de Lucía y su concesión siguen. `GET /api/custom-badges` ya no la lista.
+  - `it('desmarcar la décima retira la chapa y el premio')`: la concesión queda `voided_at` y llega el aviso de retirada.
+  - `it('un hijo no puede crear chapas')`: 403.
+- [ ] **Step 2:** `npx vitest run test/custom-badges.test.ts`. Esperado: FALLA.
+- [ ] **Step 3:** implementa la migración, `custom-badges.ts`, las rutas y el paso extra en `evaluateBadges`/`revokeBadgesFrom`: las chapas propias de la familia sin archivar cuya tarea sea la de la instancia. Añade las chapas propias a `progressFor`.
+- [ ] **Step 4:** `npx vitest run test/custom-badges.test.ts && npm run typecheck && npm test`. Esperado: PASA.
+- [ ] **Step 5:** commit «Chapas propias: el adulto elige tarea, meta y premio».
+
 ### Task 3: Reto de la semana
 
 **Files:**
@@ -317,7 +370,7 @@ Más dos sueltas, con `tier: null`:
 ### Task 5: Pantallas del adulto (premios, reto y Panel)
 
 **Files:**
-- Create: `web/src/components/BadgeAdmin.tsx`, con `BadgePrizesList`, `ChallengeEditor` y `BadgeTable`.
+- Create: `web/src/components/BadgeAdmin.tsx`, con `CustomBadgeEditor`, `BadgePrizesList`, `ChallengeEditor` y `BadgeTable`.
 - Modify: `web/src/pages/Rewards.tsx`: para adultos, una sección «Chapas y retos» con el editor del reto, la lista de premios y la tabla de quién tiene qué. Ningún cambio para hijos.
 - Modify: `server/src/routes/insights.ts` (`/api/dashboard`): cada `kid` añade `badges: { total: number; oro: number }`.
 - Modify: `web/src/pages/ParentDashboard.tsx`: en la tarjeta del hijo, «{total} chapas · {oro} de oro», o «Sin chapas todavía».
@@ -328,12 +381,18 @@ Más dos sueltas, con `tier: null`:
   - Opciones: «Sin premio», «Puntos», «Minutos de pantalla», «Texto» y «Del catálogo».
   - Reutiliza los campos del editor de bono de tareas si existen como componente. Si no, haz uno pequeño en `BadgeAdmin.tsx` con los mismos campos.
   - Guarda con `PUT /api/badge-prizes/:badge` y muestra el aviso «Premio guardado».
+- **`CustomBadgeEditor`** (sección «Chapas propias», encima de la lista de premios):
+  - botón «Crear chapa»;
+  - campos: «Nombre de la chapa» (ejemplo: «Salir a tiempo»), «Tarea», «Cuenta» («Veces seguidas a tiempo» o «Veces hecha»), «Cuántas» y «Premio al ganarla»;
+  - con «Veces seguidas a tiempo», el selector «Tarea» solo lista tareas con hora límite;
+  - cada chapa creada en una fila con su regla y su premio, más «Editar» y «Quitar».
 - **`ChallengeEditor`:** «Reto de esta semana», o el botón «Poner reto» si no hay, y «Reto de la semana que viene».
   - Cada uno con selector de reto, número (si el tipo lo usa), premio y casilla «Repetir cada semana».
   - Botones «Guardar reto» y «Quitar reto».
 - **`BadgeTable`:** una fila por familia de chapas y una columna por hijo, con el grado más alto ganado o «sin chapa».
 
 - [ ] **Step 1:** prueba E2E «chapas: el adulto pone premio y reto»:
+  - en «Chapas propias», crea «Salir a tiempo» con una tarea con hora límite, «Veces seguidas a tiempo», 10 y el premio de texto «Juego F27»; la fila muestra «10 seguidas a tiempo» y «Juego F27»;
   - en `/premios`, en la sección «Chapas y retos», pone «Minutos de pantalla» 15 a «Constancia · Bronce» y guarda;
   - aparece «Premio guardado»;
   - pone el reto «N tareas a la primera», 3, sin premio, y guarda;
