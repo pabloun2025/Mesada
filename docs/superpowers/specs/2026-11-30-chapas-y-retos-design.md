@@ -92,20 +92,73 @@ Cómo funciona:
 
 ## Pantallas
 
-- **Hijo · Mi progreso:**
-  - arriba, la tarjeta del reto con el progreso de los dos;
-  - después, el álbum: chapas grandes estilo pin, con el color del grado, el premio debajo si lo hay y la barra hacia el siguiente grado;
-  - abajo, la vitrina del hermano.
-- **Hijo · Hoy:** una tira pequeña del reto, que lleva a Mi progreso.
-- **Adulto · Premios:** una nueva pestaña «Chapas y retos» para:
-  - poner premio a cada grado;
-  - elegir el reto de la semana;
-  - ver qué tiene cada hijo.
-- **Panel:** en la tarjeta de cada hijo, el número de chapas.
-- **Avisos:** «¡Chapa de plata: Puntualidad! Premio: 30 min de pantalla» y «Reto ganado».
+Una sola palabra en toda la app: «chapa». Ni «pin» ni «insignia» (la sección «Insignias» de Mi progreso pasa a llamarse «Chapas»). Se usa el nombre del hermano, nunca «tu hermano».
+
+### Hijo · Mi progreso
+
+```
+┌ Reto de la semana ─────────────────────┐
+│ Todas tus tareas a tiempo 5 días       │
+│ Premio: 30 min de pantalla             │
+│ Tú      ●●●○○  3 de 5 días             │
+│ Pablo   ●●●●○  4 de 5 días             │
+│ Acaba el domingo a las 23:59.          │
+└────────────────────────────────────────┘
+Chapas  9 de 20
+[Puntualidad ●plata]  [Racha ●bronce]  [Semana perfecta ○]
+  Te faltan 3 tareas a tiempo para la de oro.
+  Premio del oro: elegir la cena del sábado.
+Chapas de Pablo
+  Oro 1 · Plata 3 · Bronce 5
+  Retos ganados: Pablo 3 · Tú 2 (últimas 6 semanas)
+```
+
+- **Chapa ganada:** a todo color, con el grado y la fecha («Plata · 12/11»).
+- **Chapa bloqueada:** en gris, con lo que falta, contado en tareas, días o euros: «Te faltan 3 tareas a tiempo para la de plata.»
+- **Premio:** solo sale si el adulto lo puso. Sin premio no se escribe nada.
+- **Sin ninguna chapa todavía:** «Aún no tienes chapas. La primera llega con tu primera tarea aprobada.»
+
+### Hijo · Hoy
+
+Una línea que lleva a Mi progreso: «Reto: 3 de 5 días a tiempo. Pablo va por 4.»
+
+### Adulto · Premios › Chapas y retos
+
+- **Lista de chapas por grado,** cada una con su regla y un campo «Premio al ganarla». Por defecto, «Sin premio».
+- **«Reto de la semana que viene»:**
+  - selector de reto y su número;
+  - el premio;
+  - la casilla «Repetir cada semana».
+- **Tabla de quién tiene qué,** con un hijo por columna.
+
+### Panel
+
+En la tarjeta de cada hijo: «9 chapas · 2 de oro».
+
+## Textos de la interfaz (repasados con unslop)
+
+Avisos (con emoticono, según D74):
+
+- «🏅 Chapa de plata en Puntualidad. Premio: 30 min de pantalla.»
+- Sin premio, el aviso acaba en la chapa: «🏅 Chapa de oro en Racha.»
+- «🏆 Has ganado el reto de la semana: 5 días a tiempo. Premio: elegir la cena del sábado.»
+- Al perder el reto: «Esta semana llegaste a 3 de 5 días. El lunes empieza un reto nuevo.»
+  - No se nombra al hermano.
+  - No se dice «has perdido».
+- Al retirar una chapa porque se desmarcó la tarea: «Se ha retirado la chapa de bronce en Puntualidad porque se desmarcó la tarea «Poner la mesa».»
+- Al adulto, cuando un premio es de texto o del catálogo: «Lucía ha ganado la chapa de plata en Puntualidad. Premio por cumplir: elegir la cena del sábado.» Sale en Validar.
+
+Reglas de escritura para este trabajo:
+
+- **Lo que falta, contado:** «Te faltan 3 tareas a tiempo», nunca «¡Ya casi lo tienes!» (unslop 27).
+- **Frases enteras, sin flechas ni abreviaturas:** «3 de 5 días», no «3/5 d» (unslop 33).
+- **Ni raya (—) ni guion como separador:** se usa punto o coma. Para un dato que falta, «sin dato» (unslop 13).
+- **Sin «¡Increíble!» ni «¡Enhorabuena, campeón!»:** con el grado y el premio basta (unslop 20 y 22).
+- **Voz activa y el nombre de quien actúa:** «Mamá ha cambiado el premio», no «El premio ha sido cambiado» (unslop 29).
+- **Encabezados en minúscula inicial:** «Reto de la semana», no «Reto De La Semana» (unslop 17).
 
 ## Lo que decide quien lo construya
 
 - Los iconos y el dibujo de las chapas, con la marca de Junior Inc.
 - Cómo mostrar «a la primera» con los datos que ya hay (p. ej. `reviewed_count` o el historial de revisión).
-- Los textos finales.
+- Los textos que no aparecen arriba, con las mismas reglas.
