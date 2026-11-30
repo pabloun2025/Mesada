@@ -285,7 +285,7 @@ Más dos sueltas, con `tier: null`:
   - Colores en tokens nuevos de `styles.css`, `--bronce`, `--plata` y `--oro`, con variante oscura.
   - Bloqueada: un círculo liso con un trazo fino de la línea y el icono en el texto apagado, sin borde dentado ni copia en gris.
   - El texto que acompaña cumple el contraste 4.5:1.
-  - Iconos por familia: Constancia `ListChecks`, Racha `Flame`, Puntualidad `AlarmClock`, Semana perfecta `CalendarCheck`, A la primera `Target`, Objetivo semanal `Flag`, Ahorrador `PiggyBank`, Primera tarea `Sparkle` no (es un tic de IA), sino `Footprints`, Primera recompensa `Gift`.
+  - Iconos por familia: Constancia `ListChecks`, Racha `Flame`, Puntualidad `AlarmClock`, Semana perfecta `CalendarCheck`, A la primera `Target`, Objetivo semanal `Flag`, Ahorrador `PiggyBank`, Primera tarea `Footprints`, Primera recompensa `Gift`.
 - **`BadgeAlbum`:** una fila por familia.
   - Si ya ganó el grado más alto, la chapa más alta ganada, a color, con «Plata, 12 de noviembre».
   - Si no, el siguiente grado en gris, con la barra y «Te faltan {threshold-value} {unit} para la de {grado}».
