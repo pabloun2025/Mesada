@@ -41,6 +41,39 @@
 - **Proporción, no volumen:** ningún reto puede depender del total de tareas o de puntos.
 - **Datos:** nada de datos personales en registros. Migración nueva, `server/migrations/024_badges_challenges.sql`.
 
+## Dirección visual (skill unslop, `.claude/skills/unslop`)
+
+Auditoría de la pantalla actual (`ChildProgress.tsx`): poca *slop*, así que es una pasada de pulido. Se conservan la marca, el color índigo y las tipografías.
+
+Señales que hay que quitar en las pantallas que toca este plan:
+- emoticonos como icono de cada insignia (`b.icon`);
+- «¡Conseguido!» con exclamación;
+- «—» cuando falta el objetivo;
+- «pts» abreviado y «9/20»;
+- pesos 800 en todas las cifras (`font-extrabold`);
+- la insignia bloqueada como copia en gris al 45 %, sin decir qué falta.
+
+Dirección:
+- **Producto:** la app de la familia para tareas, puntos y paga, para hijos de 12 y 15 años y sus padres.
+- **Carácter:** justo, claro, con un punto de juego.
+- **Mundo:** el fajín de los scouts y el corcho del cuarto, con chapas de metal esmaltado prendidas.
+- **Momento:** las chapas. Son lo único con color rico de la pantalla: metal con brillo suave, esmalte del color de la familia y el borde del grado. Se dibujan en código (SVG), sin imágenes generadas. Todo lo demás queda sobrio: superficies de la app, un acento índigo y texto en tres niveles.
+- **Firma:** el borde dentado (como el de una chapa de botella) que solo lleva una chapa ganada. Se usa solo en las chapas: ni en botones ni en tarjetas.
+
+Reglas para las Tareas 4 y 5:
+- **Sin emoticonos en la interfaz.** Los iconos son de lucide, de 18 px con trazo de 1,5, del color del texto. Los avisos (D74) conservan 🏅 y 🏆: van fuera de la interfaz.
+- **Pesos 400, 500 y 600 como máximo** en todo lo nuevo. La jerarquía sale del tamaño y del color. Cifras con `tabular-nums`.
+- **Sin punto final** en títulos, etiquetas, botones y pies cortos («Te faltan 3 tareas a tiempo para la de plata»). Los avisos de varias frases sí lo llevan.
+- **Ni exclamaciones ni mayúsculas con espaciado.**
+- **«de» en lugar de la barra:** «3 de 5 días», «9 de 20».
+- **Espaciado en múltiplos de 4,** con la misma altura en todas las filas de una lista.
+- **Radios anidados:** el radio interior es el exterior menos el relleno.
+- **Movimiento:**
+  - nada en bucle ni con `animate-pulse`, y ningún `transition-all`;
+  - al ganar una chapa nueva, al abrir Mi progreso, un solo giro corto de la chapa (`transform`, 400 ms), con `prefers-reduced-motion` respetado.
+- **El progreso del reto, contado:** puntos rellenos si la meta es de 7 o menos; con meta mayor, una barra de progreso.
+- **Prueba de plantilla:** si se cambia «Junior Inc.» por otra app y la pantalla sigue valiendo, falta empujar la chapa y los textos.
+
 ## Review Focus
 
 1. **Desmarcar la tarea que dio una chapa con premio.** Se anulan la chapa y el premio, y se devuelven los puntos o minutos. Volver a marcarla no da el premio dos veces. Lo pinea el test «retirar chapa con premio» (Tarea 2).
@@ -245,15 +278,22 @@ Más dos sueltas, con `tier: null`:
 - Test: `server/test/challenges.test.ts` (vitrina) y `e2e/tests/familia.spec.ts`.
 
 **Diseño:**
-- **`BadgePin`:** una chapa redonda de unos 72 px con borde metálico según el grado. Colores en tokens nuevos de `styles.css`, `--bronce`, `--plata` y `--oro`, con variante oscura. El icono de la familia va en el centro. Comprueba el contraste 4.5:1 del texto que acompaña.
+- **`BadgePin`:** una chapa en SVG de unos 72 px, según «Dirección visual»:
+  - borde dentado y metálico según el grado, con un degradado suave dentro del mismo metal;
+  - esmalte del color de la familia;
+  - el icono de lucide de la familia en el centro.
+  - Colores en tokens nuevos de `styles.css`, `--bronce`, `--plata` y `--oro`, con variante oscura.
+  - Bloqueada: un círculo liso con un trazo fino de la línea y el icono en el texto apagado, sin borde dentado ni copia en gris.
+  - El texto que acompaña cumple el contraste 4.5:1.
+  - Iconos por familia: Constancia `ListChecks`, Racha `Flame`, Puntualidad `AlarmClock`, Semana perfecta `CalendarCheck`, A la primera `Target`, Objetivo semanal `Flag`, Ahorrador `PiggyBank`, Primera tarea `Sparkle` no (es un tic de IA), sino `Footprints`, Primera recompensa `Gift`.
 - **`BadgeAlbum`:** una fila por familia.
-  - Si ya ganó el grado más alto, la chapa más alta ganada, a color, con «Plata · 12/11».
-  - Si no, el siguiente grado en gris, con la barra y «Te faltan {threshold-value} {unit} para la de {grado}.».
+  - Si ya ganó el grado más alto, la chapa más alta ganada, a color, con «Plata, 12 de noviembre».
+  - Si no, el siguiente grado en gris, con la barra y «Te faltan {threshold-value} {unit} para la de {grado}».
   - Debajo, «Premio de la de {grado}: {label}», solo si hay premio.
 - **`ChallengeCard`:** «Reto de la semana», el texto del reto y «Premio: …», solo si hay premio.
   - Una fila por hijo con puntos rellenos y «{value} de {goal} {unit}». El propio hijo va primero, como «Tú».
   - Si no cuenta: «Esta semana no cuenta para ti: no tienes tareas con hora límite.»
-  - Pie: «Acaba el domingo a las 23:59.»
+  - Pie: «Acaba el domingo a las 23:59»
 - **`ChallengeStrip`:** «Reto: {value} de {goal} {unit}.» más «{Hermano} va por {n}.» si hay vitrina. Enlaza a `/progreso`.
 - **`Showcase`:** «Chapas de {nombre}», con «Oro {n} · Plata {n} · Bronce {n}», más «Retos ganados: {nombre} {n} · Tú {n} (últimas 6 semanas)».
 - **Sin ninguna chapa:** «Aún no tienes chapas. La primera llega con tu primera tarea aprobada.»
