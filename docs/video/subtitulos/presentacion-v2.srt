@@ -8,13 +8,13 @@ Cuando cada tarea se apunta en un sitio
 distinto, es fácil perder la cuenta.
 
 3
-00:00:08,353 --> 00:00:12,684
-Con Mesada, toda la familia tiene un
-sitio para organizar las tareas de casa
+00:00:08,353 --> 00:00:12,599
+Con Junior Inc., toda la familia tiene
+un sitio para organizar las tareas de
 
 4
-00:00:12,904 --> 00:00:14,141
-y seguir la paga.
+00:00:12,819 --> 00:00:14,419
+casa y seguir la paga.
 
 5
 00:00:16,053 --> 00:00:20,640
@@ -50,6 +50,6 @@ Crea tu familia, añade una primera
 tarea y probad juntos el recorrido
 
 12
-00:00:44,147 --> 00:00:45,917
-completo. Empieza en Mesada.
+00:00:44,147 --> 00:00:46,301
+completo. Empieza en Junior Inc..
 
