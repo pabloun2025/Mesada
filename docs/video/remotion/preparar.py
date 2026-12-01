@@ -106,7 +106,7 @@ def main():
     for directory in ("voz", "grabaciones", "marca"):
         (OUTPUT / directory).mkdir(parents=True, exist_ok=True)
     brand = HERE.parents[2] / "web" / "public" / "brand"
-    for file in ("logo.png", "hero-sky-wide.webp", "hero-sky-tall.webp"):
+    for file in ("logo.png",):
         shutil.copyfile(brand / file, OUTPUT / "marca" / file)
 
     timing = HERE / "tiempos.json"
