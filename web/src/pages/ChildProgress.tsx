@@ -1,12 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { Flame, Trophy } from 'lucide-react';
 import { api } from '../lib/api';
-import { fmtDate, relative } from '../lib/format';
+import { relative } from '../lib/format';
 import { describeAction } from '../lib/activity';
 import { useSession } from '../lib/session';
-import type { Progress } from '../lib/types';
+import type { ChallengeData, Progress, Showcase as ShowcaseData } from '../lib/types';
 import { Avatar, Loading, PageHeader, SectionTitle } from '../components/ui';
 import { Bar } from '../components/Ring';
+import { BadgeAlbum, ChallengeCard, Showcase } from '../components/Badges';
 import { StatsChart } from '../components/StatsChart';
 
 export default function ChildProgress() {
@@ -15,8 +16,11 @@ export default function ChildProgress() {
   // Solo lo que ha hecho él: nunca lo que los adultos hacen sobre sus hermanos.
   const mine = useQuery({ queryKey: ['activity', 'mine'], queryFn: () => api<{ entries: any[] }>('/activity') });
   const board = useQuery({ queryKey: ['leaderboard'], queryFn: () => api('/leaderboard'), enabled: family.leaderboard_enabled });
+  const challenge = useQuery({ queryKey: ['challenge'], queryFn: () => api<ChallengeData>('/challenge') });
+  const showcase = useQuery({ queryKey: ['showcase'], queryFn: () => api<ShowcaseData>('/badges/showcase'), enabled: family.leaderboard_enabled });
   if (isLoading || !p) return <Loading />;
   const earned = p.badges.filter((b) => b.awardedAt).length;
+  const goalMet = p.week.goal > 0 && p.week.points >= p.week.goal;
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -37,29 +41,33 @@ export default function ChildProgress() {
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-bold muted">Objetivo de la semana</p>
-              <p className="num mt-1 text-3xl font-extrabold">{p.week.points} <span className="text-lg muted">/ {p.week.goal || '—'} pts</span></p>
+              <p className="num mt-1 text-3xl font-extrabold">{p.week.points} <span className="text-lg muted">{p.week.goal ? `de ${p.week.goal} puntos` : 'puntos'}</span></p>
             </div>
-            {p.week.goal > 0 && p.week.points >= p.week.goal ? <span className="rounded-full bg-leaf-soft px-3 py-1 font-bold text-leaf-deep dark:bg-leaf/20 dark:text-[#7fe0b2]">¡Conseguido!</span> : null}
+            {goalMet ? <span className="rounded-full bg-leaf-soft px-3 py-1 text-sm font-semibold text-leaf-deep dark:bg-leaf/20 dark:text-[#7fe0b2]">Conseguido</span> : null}
           </div>
           <div className="mt-3"><Bar value={p.week.points} max={p.week.goal || 1} tone="leaf" /></div>
           <p className="mt-2 text-sm muted">
-            Este {p.period.type === 'week' ? 'periodo' : 'mes'}: {p.period.earnedPoints} pts conseguidos, {p.period.waitingPoints} esperando validación{p.period.missedPoints ? `, ${p.period.missedPoints} perdidos` : ''}.
+            Este {p.period.type === 'week' ? 'periodo' : 'mes'}: {p.period.earnedPoints} puntos conseguidos, {p.period.waitingPoints} esperando validación{p.period.missedPoints ? `, ${p.period.missedPoints} perdidos` : ''}.
           </p>
         </section>
       </div>
 
+      {challenge.data?.current ? (
+        <div className="mt-8"><ChallengeCard data={challenge.data} userId={user.id} /></div>
+      ) : null}
+
       <section className="mt-8">
-        <SectionTitle>Insignias <span className="num ml-1 text-base muted">{earned}/{p.badges.length}</span></SectionTitle>
-        <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
-          {p.badges.map((b) => (
-            <li key={b.key} className={`card flex flex-col items-center p-4 text-center ${b.awardedAt ? '' : 'opacity-45 grayscale'}`}>
-              <span className="text-3xl" aria-hidden>{b.icon}</span>
-              <span className="mt-2 font-bold leading-tight">{b.title}</span>
-              <span className="mt-1 text-xs muted">{b.awardedAt ? fmtDate(b.awardedAt) : b.description}</span>
-            </li>
-          ))}
-        </ul>
+        <SectionTitle>Chapas <span className="num ml-1 text-base font-normal muted">{earned} de {p.badges.length}</span></SectionTitle>
+        {earned === 0 ? <p className="mb-3 text-sm muted">Aún no tienes chapas. La primera llega con tu primera tarea aprobada.</p> : null}
+        <BadgeAlbum badges={p.badges} />
       </section>
+
+      {showcase.data?.enabled && showcase.data.siblings.length ? (
+        <section className="mt-8">
+          <SectionTitle>Vitrina</SectionTitle>
+          <Showcase data={showcase.data} />
+        </section>
+      ) : null}
 
       <section className="mt-8">
         <SectionTitle>Tus últimas semanas</SectionTitle>

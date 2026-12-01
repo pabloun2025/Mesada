@@ -15,6 +15,7 @@ import { familyToday, getFamily } from '../lib/family.js';
 import { ensureInstancesThrottled, regenerateTask } from '../lib/instances.js';
 import { completeInstance, registerInstance, reviewInstance, unmarkInstance } from '../lib/task-actions.js';
 import { checkInstance } from '../lib/check-tasks.js';
+import { skipInstance } from '../lib/skip.js';
 import { bonusView, bonusLabel, BONUS_COLUMNS } from '../lib/bonus.js';
 import { deadlineAt, deadlineTime, holidaysBetween, reducedPoints } from '../lib/deadline.js';
 import { addDays, isValidDate, todayIn } from '../lib/dates.js';
@@ -114,7 +115,7 @@ async function validateAssignees(familyId: string, ids: string[], db: Db = getPo
 export const INSTANCE_SELECT = `
   SELECT i.id, i.task_id, i.assignee_id, i.due_date, i.status, i.points, i.completed_by, i.completed_at, i.child_note,
          (i.photo_path IS NOT NULL) AS has_photo, (i.photo_deleted_at IS NOT NULL) AS photo_deleted, i.reviewed_at, i.review_note,
-         i.deadline_at, i.on_time, i.check_met, (i.reviewed_by IS NOT NULL) AS adult_reviewed, i.review_outcome, i.penalty_points, i.penalty_screen, i.repeat_no, t.repeatable, t.max_per_day, t.cooldown_days,
+         i.deadline_at, i.on_time, i.check_met, i.is_extra, (i.reviewed_by IS NOT NULL) AS adult_reviewed, i.review_outcome, i.penalty_points, i.penalty_screen, i.repeat_no, t.repeatable, t.max_per_day, t.cooldown_days,
          (SELECT count(*)::int FROM task_instances x WHERE x.task_id = i.task_id AND x.due_date = i.due_date AND x.status IN ('submitted','approved') AND x.assignee_id IS NOT DISTINCT FROM i.assignee_id) AS done_count,
          t.title, t.icon, t.description, t.difficulty, t.recurrence, t.assignment_mode, t.requires_approval, t.requires_photo, t.due_time,
          t.due_time_weekend, t.late_percent, t.points AS task_points, t.check_mode, t.penalty_minutes, t.success_minutes,
@@ -375,6 +376,9 @@ export default async function taskRoutes(app: FastifyInstance) {
         late_points: reducedPoints(r.task_points, r.late_percent),
         blocked_until: blockedUntil,
         can_unmark: canUnmark(u, r, fam.timezone, today),
+        // Un adulto puede marcar «No aplica» (o deshacerlo) en una tarea normal sin hacer de hoy o de antes.
+        can_skip: u.role !== 'child' && !r.check_mode && !r.is_extra && r.recurrence !== 'as_needed' && r.due_date <= today
+          && ['pending', 'expired', 'rejected', 'skipped'].includes(r.status),
       };
     });
     return { today, instances };
@@ -384,8 +388,16 @@ export default async function taskRoutes(app: FastifyInstance) {
   app.post('/api/instances/:id/check', async (req) => {
     const u = requireAdult(req);
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
-    const b = z.object({ met: z.boolean() }).parse(req.body);
-    return checkInstance(u, id, b.met);
+    const b = z.union([z.object({ met: z.boolean() }), z.object({ notApplicable: z.literal(true) })]).parse(req.body);
+    return checkInstance(u, id, 'met' in b ? b.met : 'na');
+  });
+
+  // «No aplica» en una tarea normal de un día (o deshacerlo). Solo adultos y solo si aún no está hecha.
+  app.post('/api/instances/:id/skip', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const b = z.object({ skip: z.boolean() }).parse(req.body);
+    return skipInstance(u, id, b.skip);
   });
 
   app.post('/api/instances/:id/register', async (req) => {

@@ -297,7 +297,7 @@ test.describe.serial('Familia completa', () => {
 
   test('el adulto crea una tarea diaria y la asigna a un hijo', async () => {
     await adult.goto('/tareas');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByRole('radio', { name: '🍽️' }).click();
     await d.getByLabel('Nombre de la tarea').fill(TASK);
@@ -357,7 +357,7 @@ test.describe.serial('Familia completa', () => {
 
   test('el hijo canjea una recompensa y el adulto la aprueba', async () => {
     await adult.goto('/premios');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByLabel('Recompensa').fill(REWARD);
     await d.getByLabel('Cuesta (puntos)').fill('10');
@@ -567,7 +567,7 @@ test.describe.serial('Familia completa', () => {
     const CAMA = 'Tender la cama';
     const weekend = ['Sat', 'Sun'].includes(new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: 'Europe/Madrid' }).format(new Date()));
     await adult.goto('/tareas');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByLabel('Nombre de la tarea').fill(CAMA);
     await d.getByRole('button', { name: KID.name }).click();
@@ -610,7 +610,7 @@ test.describe.serial('Familia completa', () => {
   test('tarea que marca un adulto: «No cumplida» resta minutos y el hijo no puede reportarla', async () => {
     const COCHE = 'Estar en el coche a la hora';
     await adult.goto('/tareas');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByLabel('Nombre de la tarea').fill(COCHE);
     await d.getByRole('button', { name: KID.name }).click();
@@ -977,7 +977,7 @@ test.describe.serial('Familia completa', () => {
 
   test('«Cuando haga falta»: la hace el primero y no cuenta como fallo si nadie la hace', async ({ browser }) => {
     await adult.goto('/tareas');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByLabel('Nombre de la tarea').fill('Sacar la basura');
     await d.getByRole('radio', { name: 'Cuando haga falta' }).click();
@@ -1072,7 +1072,7 @@ test.describe.serial('Familia completa', () => {
 
   test('repetir en el día: «Hecha 1 de 2 hoy» y, al llegar al máximo, ya no se puede', async () => {
     await adult.goto('/tareas');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByLabel('Nombre de la tarea').fill('Pasear al perro');
     await d.getByRole('button', { name: KID.name }).click();
@@ -1099,7 +1099,7 @@ test.describe.serial('Familia completa', () => {
 
   test('«Cuando haga falta» con espera: sale en gris con «Vuelve mañana» y no se puede marcar', async () => {
     await adult.goto('/tareas');
-    await adult.getByRole('button', { name: 'Nueva' }).click();
+    await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
     await d.getByLabel('Nombre de la tarea').fill('Descargar el lavavajillas');
     await d.getByRole('radio', { name: 'Cuando haga falta' }).click();
@@ -2626,6 +2626,40 @@ test.describe.serial('Familia completa', () => {
       await p.context().close();
       await n.context().close();
     }
+  });
+
+  test('chapas y reto: el adulto crea una chapa con premio y un reto, el hijo los ve en su progreso', async () => {
+    await adult.goto('/premios');
+    await adult.getByRole('button', { name: 'Nueva chapa' }).click();
+    const sheet = adult.getByRole('dialog', { name: 'Nueva chapa' });
+    await sheet.getByLabel('Nombre de la chapa').fill('Lavavajillas');
+    await sheet.getByLabel('Tarea', { exact: true }).selectOption({ label: TASK });
+    await sheet.getByRole('radio', { name: 'Hechas, en total' }).click();
+    await sheet.getByLabel('Cuántas veces').fill('10');
+    await sheet.getByRole('radio', { name: 'Otra cosa' }).click();
+    await sheet.getByLabel('Qué gana').fill('Juego F27');
+    await sheet.getByRole('button', { name: 'Guardar' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(adult.getByText('10 veces en «Poner el lavavajillas». Premio: Juego F27')).toBeVisible();
+
+    await adult.getByRole('button', { name: 'Poner reto' }).first().click();
+    const reto = adult.getByRole('dialog', { name: 'Reto de esta semana' });
+    await reto.getByLabel('Reto', { exact: true }).selectOption({ label: 'Tareas a la primera' });
+    await reto.getByLabel('Meta').fill('3');
+    await reto.getByRole('radio', { name: 'Puntos' }).click();
+    await reto.getByRole('button', { name: 'Guardar reto' }).click();
+    await expect(adult.getByText('Reto guardado')).toBeVisible();
+    await expect(adult.getByText('3 tareas a la primera')).toBeVisible();
+
+    await kid.goto('/progreso');
+    const card = kid.getByRole('region', { name: 'Reto de la semana' });
+    await expect(card).toContainText('3 tareas a la primera');
+    await expect(card).toContainText('Premio: +20 puntos extra');
+    await expect(card).toContainText('Tú');
+    await expect(kid.getByText('Lavavajillas', { exact: true })).toBeVisible();
+    await expect(kid.getByText('Premio: Juego F27')).toBeVisible();
+    await kid.goto('/');
+    await expect(kid.getByRole('link', { name: /Reto:/ })).toBeVisible();
   });
 
   test('la app es instalable (manifest y service worker)', async () => {

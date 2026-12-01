@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Check, ChevronDown, CircleCheckBig, Gift, RotateCcw, X } from 'lucide-react';
+import { Ban, Check, ChevronDown, CircleCheckBig, Gift, RotateCcw, X } from 'lucide-react';
 import { api, post } from '../lib/api';
 import { addDays, fmtDate, relative } from '../lib/format';
 import { useDecideRedemption, useInvalidateAll } from '../lib/hooks';
@@ -20,17 +20,17 @@ function CheckTasks({ today }: { today: string }) {
     queryFn: () => api<{ instances: Instance[] }>(`/instances?from=${addDays(today, -7)}&to=${today}`),
   });
   const mark = useMutation({
-    mutationFn: (v: { id: string; met: boolean }) => post(`/instances/${v.id}/check`, { met: v.met }),
+    mutationFn: (v: { id: string; met: boolean | 'na' }) => post(`/instances/${v.id}/check`, v.met === 'na' ? { notApplicable: true } : { met: v.met }),
     onSuccess: (r) => {
-      toast(r.duplicate ? 'Ya estaba marcada así' : r.met ? 'Marcada como cumplida' : r.penaltyApplied ? `No cumplida: −${r.penaltyApplied} min de pantalla` : 'No cumplida');
+      toast(r.duplicate ? 'Ya estaba marcada así' : r.na ? 'No aplica: ese día no cuenta' : r.met ? 'Marcada como cumplida' : r.penaltyApplied ? `No cumplida: −${r.penaltyApplied} min de pantalla` : 'No cumplida');
       invalidate();
     },
     onError: (e: Error) => toast(e.message, 'error'),
   });
   const checks = (list.data?.instances ?? []).filter((i) => i.check_mode && i.assignee_id);
   // Por comprobar solo queda lo que falta decidir; lo ya marcado pasa al historial, donde se puede cambiar.
-  const items = checks.filter((i) => i.check_met === null).sort((a, b) => b.due_date.localeCompare(a.due_date));
-  const done = checks.filter((i) => i.check_met !== null).sort((a, b) => b.due_date.localeCompare(a.due_date));
+  const items = checks.filter((i) => i.check_met === null && i.status !== 'skipped').sort((a, b) => b.due_date.localeCompare(a.due_date));
+  const done = checks.filter((i) => i.check_met !== null || i.status === 'skipped').sort((a, b) => b.due_date.localeCompare(a.due_date));
   if (!items.length && !done.length) return null;
   return (
     <section className="mb-8">
@@ -57,6 +57,10 @@ function CheckTasks({ today }: { today: string }) {
                 aria-label={`Cumplida: «${i.title}» de ${i.assignee_name}`}>
                 <Check size={16} /> Cumplida
               </Button>
+              <Button variant="ghost" className="w-full" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ id: i.id, met: 'na' })}
+                aria-label={`No aplica ese día: «${i.title}» de ${i.assignee_name}`}>
+                <Ban size={16} aria-hidden /> No aplica ese día
+              </Button>
             </div>
             {i.points > 0 || i.success_minutes > 0 ? (
               <p className="mt-2 text-sm muted">Si se cumple: {[i.points > 0 ? `+${i.points} puntos` : '', i.success_minutes ? `+${i.success_minutes} min de pantalla` : ''].filter(Boolean).join(' · ')}</p>
@@ -78,13 +82,29 @@ function CheckTasks({ today }: { today: string }) {
                   <p className="font-bold">{i.title}</p>
                   <p className="flex flex-wrap items-center gap-1.5 text-sm muted">
                     {i.assignee_name} · {i.due_date === today ? 'hoy' : fmtDate(i.due_date, { weekday: 'long', day: 'numeric' })}
-                    {i.check_met ? <Badge tone="leaf">Cumplida</Badge> : <Badge tone="berry">No cumplida</Badge>}
+                    {i.status === 'skipped' ? <Badge tone="muted">No aplica</Badge> : i.check_met ? <Badge tone="leaf">Cumplida</Badge> : <Badge tone="berry">No cumplida</Badge>}
                   </p>
                 </div>
-                <Button variant="secondary" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ id: i.id, met: !i.check_met })}
-                  aria-label={`Cambiar a ${i.check_met ? 'no cumplida' : 'cumplida'}: «${i.title}» de ${i.assignee_name}`}>
-                  <RotateCcw size={16} aria-hidden /> {i.check_met ? 'Cambiar a no cumplida' : 'Cambiar a cumplida'}
-                </Button>
+                {i.status === 'skipped' ? (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ id: i.id, met: true })} aria-label={`Cambiar a cumplida: «${i.title}» de ${i.assignee_name}`}>
+                      <Check size={16} aria-hidden /> Cumplida
+                    </Button>
+                    <Button variant="secondary" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ id: i.id, met: false })} aria-label={`Cambiar a no cumplida: «${i.title}» de ${i.assignee_name}`}>
+                      <X size={16} aria-hidden /> No cumplida
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    <Button variant="secondary" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ id: i.id, met: !i.check_met })}
+                      aria-label={`Cambiar a ${i.check_met ? 'no cumplida' : 'cumplida'}: «${i.title}» de ${i.assignee_name}`}>
+                      <RotateCcw size={16} aria-hidden /> {i.check_met ? 'Cambiar a no cumplida' : 'Cambiar a cumplida'}
+                    </Button>
+                    <Button variant="ghost" size="sm" disabled={mark.isPending} onClick={() => mark.mutate({ id: i.id, met: 'na' })} aria-label={`No aplica ese día: «${i.title}» de ${i.assignee_name}`}>
+                      <Ban size={16} aria-hidden /> No aplica
+                    </Button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

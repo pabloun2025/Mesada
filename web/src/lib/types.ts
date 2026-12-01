@@ -52,13 +52,15 @@ export interface Family {
   bank_savings_rate_percent: number;
 }
 
-export type InstanceStatus = 'pending' | 'submitted' | 'approved' | 'rejected' | 'expired' | 'declined';
+export type InstanceStatus = 'pending' | 'submitted' | 'approved' | 'rejected' | 'expired' | 'declined' | 'skipped';
 export type ReviewOutcome = 'approved' | 'partial' | 'returned' | 'declined' | 'penalized';
 
 export interface Instance {
   id: string;
   /** El hijo puede desmarcarla (la marcó él, nadie la ha validado y, si no pedía validación, sigue siendo el mismo día). */
   can_unmark?: boolean;
+  /** Un adulto puede marcarla como «No aplica» o deshacerlo. */
+  can_skip?: boolean;
   task_id: string;
   assignee_id: string | null;
   due_date: string;
@@ -254,7 +256,7 @@ export interface Progress {
     start: string; end: string; type: 'week' | 'month';
     maxPoints: number; earnedPoints: number; missedPoints: number; waitingPoints: number; maxCents: number; earnedCents: number;
   };
-  badges: { key: string; title: string; description: string; icon: string; awardedAt: string | null }[];
+  badges: Badge[];
 }
 
 export type ScreenCategory = 'videojuegos' | 'tele' | 'tablet' | 'movil' | 'ordenador' | 'otro';
@@ -558,3 +560,32 @@ export interface ScreenState {
   /** Hora local en el momento de recibirlo (para la cuenta atrás sin depender del reloj del móvil). */
   _recv?: number;
 }
+
+export type BadgeTier = 'bronce' | 'plata' | 'oro';
+export interface PrizeView { kind: 'points' | 'screen' | 'text' | 'reward'; label: string }
+export interface Badge {
+  key: string;
+  family: string;
+  title: string;
+  icon: string;
+  tier: BadgeTier | null;
+  threshold: number;
+  value: number;
+  unit: string;
+  description: string;
+  awardedAt: string | null;
+  prize: PrizeView | null;
+}
+
+export type ChallengeKind = 'ontime_days' | 'perfect_week' | 'streak' | 'weekly_goal' | 'first_try';
+export interface Challenge {
+  id: string; weekStart: string; kind: ChallengeKind; goal: number; title: string; unit: string;
+  prize: PrizeView | null;
+  /** Solo para adultos. */
+  prizeInput?: { kind: PrizeView['kind']; points?: number; minutes?: number; text?: string; rewardId?: string } | null;
+  repeat?: boolean;
+}
+export interface ChallengeKid { id: string; display_name: string; avatar: string | null; color: string | null; value: number; goal: number; counts: boolean }
+export interface ChallengeData { current: Challenge | null; next: Challenge | null; kids: ChallengeKid[]; history: { week_start: string; title: string; winners: string[] | null }[] }
+export interface ShowcaseSibling { id: string; display_name: string; avatar: string | null; color: string | null; oro: number; plata: number; bronce: number; wins: number }
+export interface Showcase { enabled: boolean; siblings: ShowcaseSibling[]; myWins: number }

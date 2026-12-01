@@ -4,6 +4,7 @@ import { getPool, many, migrate } from './lib/db.js';
 import { ensureInstances } from './lib/instances.js';
 import { processOutbox } from './lib/notify/worker.js';
 import { runWeeklyBank } from './lib/savings.js';
+import { closeChallenges } from './lib/challenges.js';
 import { maybeNightlyCleanup } from './lib/cleanup.js';
 import { runScreenExpiry, runScreenPlans } from './lib/screen.js';
 import { runScreenDebts, runScreenSessions } from './lib/screen-sessions.js';
@@ -20,6 +21,8 @@ async function tick() {
       await ensureInstances(getPool(), f.id);
       // Trabajo del lunes: interés del ahorro y cuotas de préstamos (idempotente, se repite sin riesgo).
       await runWeeklyBank(getPool(), f.id);
+      // Cierre del reto de la semana pasada: resultados, premios y avisos (idempotente).
+      await closeChallenges(getPool(), f.id);
       // Pantalla: primero caduca lo vencido y luego se carga el plan de la semana (idempotente por hijo y semana).
       await runScreenExpiry(getPool(), f.id);
       await runScreenPlans(getPool(), f.id);

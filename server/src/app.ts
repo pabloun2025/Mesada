@@ -26,6 +26,7 @@ import screenSessionRoutes from './routes/screen-sessions.js';
 import payoutRoutes from './routes/payouts.js';
 import holidayRoutes from './routes/holidays.js';
 import bonusRoutes from './routes/bonus.js';
+import badgeRoutes from './routes/badges.js';
 import bankRoutes from './routes/bank.js';
 import extraRoutes from './routes/extras.js';
 import privacyRoutes from './routes/privacy.js';
@@ -117,6 +118,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(payoutRoutes);
   await app.register(holidayRoutes);
   await app.register(bonusRoutes);
+  await app.register(badgeRoutes);
   await app.register(bankRoutes);
   await app.register(extraRoutes);
   await app.register(privacyRoutes);

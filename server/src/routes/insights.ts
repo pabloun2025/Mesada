@@ -6,13 +6,10 @@ import { forbidden, notFound } from '../lib/errors.js';
 import { familyToday, getFamily, pointsToCents, type Family } from '../lib/family.js';
 import { addDays, addMonthsStart, periodBounds, startOfWeek } from '../lib/dates.js';
 import { ensureInstancesThrottled } from '../lib/instances.js';
-import { BADGES, badgeText, computeStreak, levelFor, lifetimePoints, pointsEarnedBetween } from '../lib/gamification.js';
+import { ALL_BADGE_KEYS, assigned, badgeDescription, badgeInfo, badgeLabel, badgeStats, computeStreak, COUNTED, levelFor, lifetimePoints, pointsEarnedBetween } from '../lib/gamification.js';
 import { walletSummary } from '../lib/money.js';
-
-const ASSIGNED = `(i.assignee_id = $U OR i.completed_by = $U OR (i.assignee_id IS NULL AND EXISTS (SELECT 1 FROM task_assignees a WHERE a.task_id = i.task_id AND a.user_id = $U)))`;
-/** Lo que cuenta para el % cumplido y el «hoy»: ni los trabajos extra, ni las repeticiones, ni las de «cuando haga falta» aún sin hacer. */
-const COUNTED = `NOT i.is_extra AND i.repeat_no = 1 AND NOT (i.status = 'pending' AND EXISTS (SELECT 1 FROM tasks tn WHERE tn.id = i.task_id AND tn.recurrence = 'as_needed'))`;
-const assigned = (param: string) => ASSIGNED.replaceAll('$U', param);
+import { familyPrizes } from '../lib/badge-prizes.js';
+import { customBadgeValue, customKey, customUnit, type CustomRule } from '../lib/custom-badges.js';
 
 export async function progressFor(fam: Family, userId: string) {
   const db = getPool();
@@ -20,10 +17,10 @@ export async function progressFor(fam: Family, userId: string) {
   const user = await one(db, 'SELECT id, display_name, avatar, color, weekly_goal_points FROM users WHERE id = $1', [userId]);
   const weekStart = startOfWeek(today);
   const period = periodBounds(fam.settlement_period, today);
-  const [lifetime, weekPoints, streak, badges, potential] = await Promise.all([
+  const [lifetime, weekPoints, stats, badges, potential, prizes] = await Promise.all([
     lifetimePoints(db, userId),
     pointsEarnedBetween(db, userId, weekStart, today, fam.timezone),
-    computeStreak(db, userId, today),
+    badgeStats(db, userId, today, fam.timezone, user.weekly_goal_points ?? 0),
     many(db, 'SELECT badge, awarded_at FROM user_badges WHERE user_id = $1', [userId]),
     one(
       db,
@@ -35,13 +32,36 @@ export async function progressFor(fam: Family, userId: string) {
           AND (i.assignee_id IS NOT NULL OR i.completed_by IS NULL OR i.completed_by = $1)`,
       [userId, fam.id, period.start, today, period.end],
     ),
+    familyPrizes(db, fam.id),
   ]);
   const earnedMap = new Map(badges.map((b) => [b.badge, b.awarded_at]));
+  // Chapas propias: las de sus tareas sin archivar y las que ya ganó (aunque se archivaran).
+  const customRows = await many<{ id: string; title: string; task_id: string; rule: CustomRule; goal: number }>(
+    db,
+    `SELECT c.id, c.title, c.task_id, c.rule, c.goal FROM custom_badges c
+      WHERE c.family_id = $2 AND (
+        (c.archived_at IS NULL AND (EXISTS (SELECT 1 FROM task_assignees a WHERE a.task_id = c.task_id AND a.user_id = $1)
+                                    OR EXISTS (SELECT 1 FROM task_instances i WHERE i.task_id = c.task_id AND (i.assignee_id = $1 OR i.completed_by = $1))))
+        OR EXISTS (SELECT 1 FROM user_badges b WHERE b.user_id = $1 AND b.badge = 'custom:' || c.id))
+      ORDER BY c.created_at`,
+    [userId, fam.id],
+  );
+  const custom = [];
+  for (const c of customRows) {
+    const key = customKey(c.id);
+    const p = prizes.get(key);
+    custom.push({
+      key, family: 'custom', title: c.title, icon: 'Award', tier: null, threshold: c.goal,
+      value: await customBadgeValue(db, userId, c), unit: customUnit(c.rule),
+      description: `${c.goal} ${c.rule === 'streak_ok' ? 'seguidas bien hechas' : 'veces hecha'}`,
+      awardedAt: earnedMap.get(key) ?? null, prize: p ? { kind: p.kind, label: p.label } : null,
+    });
+  }
   return {
     user,
     level: levelFor(lifetime),
     lifetimePoints: lifetime,
-    streak,
+    streak: stats.streak,
     week: { start: weekStart, points: weekPoints, goal: user.weekly_goal_points, cents: pointsToCents(fam, Math.max(0, weekPoints)) },
     period: {
       ...period,
@@ -53,7 +73,22 @@ export async function progressFor(fam: Family, userId: string) {
       maxCents: Math.min(pointsToCents(fam, potential.max), fam.cap_cents ?? Infinity),
       earnedCents: pointsToCents(fam, potential.earned),
     },
-    badges: Object.entries(BADGES).map(([key, b]) => ({ key, ...b, description: badgeText(b.description, fam.currency), awardedAt: earnedMap.get(key) ?? null })),
+    badges: ALL_BADGE_KEYS.map((key) => {
+      const b = badgeInfo(key)!;
+      return {
+        key,
+        family: b.family,
+        title: b.title,
+        icon: b.icon,
+        tier: b.tier,
+        threshold: b.threshold,
+        value: stats[b.metric],
+        unit: b.unit,
+        description: badgeDescription(key, fam.currency),
+        awardedAt: earnedMap.get(key) ?? null,
+        prize: prizes.has(key) ? { kind: prizes.get(key)!.kind, label: prizes.get(key)!.label } : null,
+      };
+    }).concat(custom),
   };
 }
 
@@ -116,7 +151,9 @@ export default async function insightRoutes(app: FastifyInstance) {
           walletSummary(db, u.familyId, c.id),
           computeStreak(db, c.id, today),
         ]);
-        return { ...c, today: todayStats, weekPoints, weekCents: pointsToCents(fam, Math.max(0, weekPoints)), wallet, streak };
+        const owned = await many<{ badge: string }>(db, 'SELECT badge FROM user_badges WHERE user_id = $1', [c.id]);
+        const badges = { total: owned.length, oro: owned.filter((b) => badgeLabel(b.badge).tier === 'oro').length };
+        return { ...c, today: todayStats, weekPoints, weekCents: pointsToCents(fam, Math.max(0, weekPoints)), wallet, streak, badges };
       }),
     );
     const [pendingApprovals, pendingRedemptions, overdue, pendingChecks, pendingGrants, pendingRequests, pendingUsage, pendingBank, pendingProposals, activity] = await Promise.all([
