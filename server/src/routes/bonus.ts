@@ -9,7 +9,7 @@ const uuid = z.string().uuid();
 
 const SELECT = `
   SELECT g.id, g.user_id, g.task_title, g.kind, g.points, g.minutes, g.label, g.surprise, g.revealed_at, g.fulfilled_at, g.created_at,
-         g.reward_id, g.swap_allowed, g.swapped_at,
+         g.reward_id, g.swap_allowed, g.swapped_at, g.source, g.badge,
          (g.swap_allowed AND g.original_reward_cost IS NOT NULL AND g.original_reward_id IS NOT NULL AND g.fulfilled_at IS NULL AND g.swapped_at IS NULL) AS can_swap,
          u.display_name, u.avatar, u.color
     FROM bonus_grants g JOIN users u ON u.id = g.user_id`;

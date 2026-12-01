@@ -284,3 +284,14 @@ Cada tipo de aviso tiene su emoticono en el catálogo (`events.ts`: 🎉 aprobad
 El público son adolescentes: «DiploP» no decía qué hace la app. La app se llama **Junior Inc.** (la familia como empresa y el hijo como socio junior: tareas con su pago, capital, ahorro). **DiploP** (de «DiploPanchis») firma como autor: «Junior Inc. · fundada por DiploP», y en los textos legales el titular sigue siendo «el responsable de DiploP». El cambio de nombre no altera el fondo de los textos legales, así que no sube `LEGAL_VERSION`.
 
 Imagen: índigo noche (`#1c1a47`, oscuro `#17163a`), violeta de acento (`#4b44c4`), oro para puntos y acción principal, verde solo para dinero que entra. El logotipo es texto (`Wordmark` en `components/Brand.tsx`) y la portada está hecha con código (`BrandHero`): no hay textos dentro de imágenes. El osito se queda y se llama **Junior**; su sudadera lleva una «J» (retoque provisional de las imágenes hasta tener un dibujo nuevo). La foto de familia de la portada se retiró. El dominio sigue siendo mesada.veryfacil.org y el código interno conserva los nombres (`mesada:theme`, tablas, rutas).
+
+## D76 · Chapas, premios por chapa y reto de la semana (01/12)
+
+Las insignias pasan a llamarse **chapas** y se agrupan en familias con grados bronce, plata y oro (catálogo en `BADGE_FAMILIES`, `lib/gamification.ts`). Se dibujan en SVG como chapas de botella: borde dentado de metal y esmalte; son lo único con color rico de la pantalla. Una chapa ganada gira una vez la primera vez que se ve.
+
+- **Premio por chapa** (`badge_prizes`): puntos, minutos, texto a cumplir o recompensa del catálogo. Se concede con `bonus_grants` (`source = 'badge'`, un índice único parcial evita duplicados). Si es texto o recompensa, los adultos reciben «Premio por cumplir» (evento `badge_prize`) y lo marcan en Validar.
+- **Chapas propias** (`custom_badges`): sobre una tarea, «a tiempo, seguidas» (una vencida, tarde o rechazada reinicia; «No aplica» no) o «hechas, en total». Archivar no quita lo ganado.
+- **Reto de la semana** (`challenges`, `challenge_results`): mide proporción y constancia, nunca volumen, para que el hijo con menos tareas pueda ganar. Cada uno contra la meta; pueden ganar los dos. `closeChallenges` lo cierra en el tick del lunes, idempotente. El aviso al que no llega no nombra al hermano. Sin clasificación, cada hijo solo ve lo suyo y no hay vitrina.
+- Desmarcar la tarea que dio una chapa la retira con su premio (amplía D55).
+- Estado **«No aplica»** (`skipped`): un día en que una tarea fija no toca. Es neutro: no cuenta para rachas, retos ni semana perfecta.
+

@@ -6,9 +6,10 @@ import { relative } from '../lib/format';
 import { useDecideRedemption, useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import type { Redemption, Reward, Wallet } from '../lib/types';
-import { Avatar, Badge, Button, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
+import { Avatar, Badge, Button, Disclosure, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
 import { MyCatalogProposals } from '../components/CatalogProposals';
 import { Bar } from '../components/Ring';
+import { BadgePrizesList, ChallengeAdmin, CustomBadges } from '../components/BadgeAdmin';
 
 const ICONS = ['🎁', '🎬', '🎮', '🌙', '🍕', '🍦', '🧗', '🎳', '📱', '🛹', '🎨', '🏊', '📚', '🎟️', '🧁', '⚽'];
 const STATUS = { requested: { label: 'Pedida', tone: 'sun' }, approved: { label: 'Aprobada', tone: 'leaf' }, rejected: { label: 'Rechazada', tone: 'berry' }, delivered: { label: 'Entregada', tone: 'muted' } } as const;
@@ -131,6 +132,26 @@ export default function Rewards() {
               </li>
             ))}
           </ul>
+        </section>
+      ) : null}
+
+      {isAdult ? (
+        <section className="mt-10" aria-labelledby="chapas-retos">
+          <h2 id="chapas-retos" className="font-display text-2xl font-semibold">Chapas y retos</h2>
+          <p className="mt-1 text-sm muted">Las chapas se ganan solas al cumplir. Podéis ponerles premio y crear las vuestras.</p>
+          <div className="mt-5">
+            <SectionTitle>Reto de la semana</SectionTitle>
+            <ChallengeAdmin />
+          </div>
+          <div className="mt-6">
+            <SectionTitle>Vuestras chapas</SectionTitle>
+            <CustomBadges />
+          </div>
+          <div className="mt-6">
+            <Disclosure title="Premio por chapa" summary="Cada chapa del catálogo puede tener su premio">
+              <BadgePrizesList />
+            </Disclosure>
+          </div>
         </section>
       ) : null}
 

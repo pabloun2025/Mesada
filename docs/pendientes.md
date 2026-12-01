@@ -72,3 +72,10 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 - ⬜ Pantalla en Administración para consultar los errores con código (hoy: `GET /api/admin/errors?id=` o el registro del contenedor).
 - ⬜ La app no avisa por correo si las copias llevan más de 26 h sin hacerse (hoy solo se ve en Administración › Sistema).
 - ⬜ Alta de adultos añadidos por otro adulto (no por invitación): hoy no aceptan los textos ellos mismos; usar la invitación por correo lo resuelve.
+
+## Chapas y retos (01/12)
+
+- ✅ Opción «No aplica» para un día en que una tarea fija no toca: neutra para rachas y retos.
+- ✅ Chapas con grados bronce, plata y oro, premio por chapa y chapas propias («10 salidas a tiempo seguidas = juego F27») (D76).
+- ✅ Reto de la semana entre hermanos, cada uno contra la meta, con vitrina si la clasificación está activada (D76).
+- ⬜ Ver con la familia tras dos o tres semanas si las metas por defecto de los retos son justas para los dos hijos.

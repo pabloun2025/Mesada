@@ -9,6 +9,7 @@ import { minutesLabel } from '../lib/deadline';
 import { describeEntry } from '../lib/activity';
 import type { Instance, User, Wallet } from '../lib/types';
 import { Avatar, Button, buttonClass, Empty, Loading, PageHeader, SectionTitle, color } from '../components/ui';
+import { BadgePin } from '../components/Badges';
 import { Bar, WeekRing } from '../components/Ring';
 import { ApprovalCard } from '../components/ApprovalCard';
 import { TaskRow } from '../components/TaskRow';
@@ -78,6 +79,12 @@ export default function ParentDashboard() {
                         <Flame size={16} className={k.streak ? 'text-tangerine' : 'text-[var(--fg-3)]'} aria-hidden />
                         {k.streak ? `${k.streak} ${k.streak === 1 ? 'día' : 'días'} de racha` : 'Sin racha todavía'}
                       </p>
+                      {k.badges ? (
+                        <p className="mt-1 flex items-center gap-1.5 text-sm text-[var(--fg-2)]">
+                          <BadgePin icon="Award" tier="oro" earned={k.badges.total > 0} size={16} />
+                          {k.badges.total ? `${k.badges.total} ${k.badges.total === 1 ? 'chapa' : 'chapas'}${k.badges.oro ? `, ${k.badges.oro} de oro` : ''}` : 'Sin chapas todavía'}
+                        </p>
+                      ) : null}
                       <div className="mt-3">
                         <div className="mb-1 flex justify-between text-sm">
                           <span className="muted">Hoy</span>

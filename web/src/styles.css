@@ -70,6 +70,15 @@
   --chip: #ebe9f7;
   /* Fondo claro con un velo lavanda arriba (solo en claro). */
   --bg-image: linear-gradient(180deg, #e7e5fa 0%, #f3f2fb 30%, #f7f6fd 100%);
+  /* Metal de las chapas (D76): el borde de cada grado, con su brillo. Solo se usan en las chapas. */
+  --bronce: #a8662f;
+  --bronce-hi: #e7a46b;
+  --plata: #7d8597;
+  --plata-hi: #e4e8f0;
+  --oro: #b8890c;
+  --oro-hi: #ffd95a;
+  --enamel: #4b44c4;
+  --enamel-hi: #6d66e0;
 }
 
 .dark {
@@ -87,6 +96,14 @@
   --color-tangerine-deep: #c4c1ff;
   --color-berry-deep: #ff9dbf;
   --color-leaf-text: #7fe0b2;
+  --bronce: #c0773a;
+  --bronce-hi: #f2b37c;
+  --plata: #9aa2b4;
+  --plata-hi: #f1f4fa;
+  --oro: #d4a21a;
+  --oro-hi: #ffe27d;
+  --enamel: #5a53d6;
+  --enamel-hi: #7f78f0;
 }
 
 @layer base {
@@ -284,3 +301,8 @@
   .rail { scroll-behavior: auto; }
   .seal-icon, .caret { animation: none !important; }
 }
+
+/* Una chapa recién ganada gira una vez al abrir Mi progreso (D76). */
+@keyframes badge-spin { from { transform: perspective(240px) rotateY(-180deg); } to { transform: perspective(240px) rotateY(0); } }
+.badge-spin { animation: badge-spin 400ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .badge-spin { animation: none; } }

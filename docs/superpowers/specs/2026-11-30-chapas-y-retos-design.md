@@ -1,6 +1,6 @@
 # Chapas y retos · diseño
 
-Fecha: 30/11/2026 · Estado: propuesta para aprobar
+Fecha: 30/11/2026 · Estado: aprobado (D76)
 
 ## Por qué
 

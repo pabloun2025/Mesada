@@ -65,6 +65,9 @@ export function describeAction(a: { action: string; data: any }): string {
     case 'notify.contact_update': return `cambió el correo o el teléfono${d.email && d.email !== 'sin cambios' ? ` (correo ${d.email})` : ''}${d.phone && d.phone !== 'sin cambios' ? ` (teléfono ${d.phone})` : ''}`;
     case 'user.profile_update': return 'cambió sus datos';
     case 'task.check_met': return 'marcó una tarea como cumplida';
+    case 'task.check_na': return 'marcó que una tarea no aplicaba ese día';
+    case 'task.skip': return `marcó que «${d.title ?? 'una tarea'}» no aplicaba ese día`;
+    case 'task.unskip': return `volvió a contar «${d.title ?? 'una tarea'}» ese día`;
     case 'task.check_not_met': return `marcó una tarea como no cumplida${d.penaltyApplied ? ` (−${d.penaltyApplied} min de pantalla)` : ''}`;
     case 'bonus.fulfill': return `cumplió un premio: ${d.label}`;
     case 'screen.spend': return `gastó ${-d.minutes} min de pantalla`;

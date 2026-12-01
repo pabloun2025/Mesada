@@ -60,6 +60,17 @@ export function useUndoToast() {
 }
 
 /** Desmarcar desde la fila de la tarea. */
+/** «No aplica» en una tarea normal de un día, o deshacerlo (solo adultos). */
+export function useSkip() {
+  const toast = useToast();
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (v: { id: string; skip: boolean }) => post<{ status: string }>(`/instances/${v.id}/skip`, { skip: v.skip }),
+    onSuccess: (_r, v) => { toast(v.skip ? 'Marcada como «No aplica»: ese día no cuenta' : 'Vuelve a contar ese día'); invalidate(); },
+    onError: (e: Error) => { toast(e.message, 'error'); invalidate(); },
+  });
+}
+
 export function useUnmark() {
   const toast = useToast();
   const invalidate = useInvalidateAll();

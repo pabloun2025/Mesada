@@ -58,7 +58,7 @@ try {
     await cap(step(3), 'Crea una tarea');
     await app.getByRole('navigation', { name: 'Principal' }).last().getByRole('link', { name: 'Tareas' }).click();
     await pause(1500);
-    await app.getByRole('button', { name: 'Nueva' }).click();
+    await app.getByRole('button', { name: 'Nueva', exact: true }).click();
     const t = app.getByRole('dialog');
     await pause(900);
     await t.getByRole('radio', { name: '🍽️' }).click();

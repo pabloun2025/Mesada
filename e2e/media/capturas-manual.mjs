@@ -87,7 +87,7 @@ try {
   const mk = (b) => api(A, 'post', '/tasks', { points: 20, recurrence: 'daily', startDate: T, assignees: [nora.id], ...b });
   await step('nueva-tarea', async () => {
     await A.goto(BASE + '/tareas');
-    await A.getByRole('button', { name: 'Nueva' }).click();
+    await A.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = A.getByRole('dialog');
     await d.getByRole('radio', { name: '🍽️' }).click();
     await d.getByLabel('Nombre de la tarea').fill('Poner el lavavajillas');
@@ -105,7 +105,7 @@ try {
 
   const opener = async (title) => {
     await A.goto(BASE + '/tareas');
-    await A.getByRole('button', { name: 'Nueva' }).click();
+    await A.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = A.getByRole('dialog');
     await d.getByLabel('Nombre de la tarea').fill(title);
     await d.getByRole('button', { name: KID.name }).click();

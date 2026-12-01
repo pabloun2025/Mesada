@@ -6,7 +6,8 @@ import { api, del } from '../lib/api';
 import { addDays, euros, fmtDate, weekdayLong } from '../lib/format';
 import { useInvalidateAll, useUndoToast } from '../lib/hooks';
 import { useSession } from '../lib/session';
-import type { ExtraBoardItem, Goal, Instance, Progress, ScreenView, Wallet, BonusGrant } from '../lib/types';
+import type { ChallengeData, ExtraBoardItem, Goal, Instance, Progress, ScreenView, Wallet, BonusGrant } from '../lib/types';
+import { ChallengeStrip } from '../components/Badges';
 import { minutesLabel } from '../lib/deadline';
 import { Button, Empty, Loading, SectionTitle, Sheet, useToast } from '../components/ui';
 import { useScreenState, useRemainingMs, clock } from '../lib/screen-state';
@@ -36,6 +37,7 @@ export default function ChildToday() {
   const grants = useQuery({ queryKey: ['bonus-grants', 'mine'], queryFn: () => api<{ grants: BonusGrant[] }>('/bonus-grants') });
   const progress = useQuery({ queryKey: ['progress', user.id], queryFn: () => api<Progress>(`/progress/${user.id}`) });
   const screen = useQuery({ queryKey: ['screen', user.id], queryFn: () => api<ScreenView>(`/screen/${user.id}`) });
+  const challenge = useQuery({ queryKey: ['challenge'], queryFn: () => api<ChallengeData>('/challenge') });
   const extras = useQuery({ queryKey: ['extras'], queryFn: () => api<{ board: ExtraBoardItem[] }>('/extras') });
   const screenState = useScreenState(user.id);
   const running = screenState.data?.session?.status === 'running' ? screenState.data.session : null;
@@ -90,7 +92,7 @@ export default function ChildToday() {
   const suggested = optional.filter((i) => suggestedIds.has(i.id));
   const otherOptional = optional.filter((i) => !suggestedIds.has(i.id));
   const items = all.filter((i) => i.recurrence !== 'as_needed');
-  const firsts = raw.filter((i) => i.repeat_no === 1 && i.recurrence !== 'as_needed'); // el día cuenta una vez, repita o no
+  const firsts = raw.filter((i) => i.repeat_no === 1 && i.recurrence !== 'as_needed' && i.status !== 'skipped'); // «No aplica» no cuenta // el día cuenta una vez, repita o no
   const boardCount = extras.data?.board.length ?? 0;
   const hasOptional = optional.length > 0 || boardCount > 0; // «Cuando haga falta» o trabajos extra a la vista
   const freeExtras = (extras.data?.board ?? []).filter((e) => !e.assignee_id && e.status === 'pending').length;
@@ -148,6 +150,7 @@ export default function ChildToday() {
           ) : null}
         </div>
       </section>
+      {challenge.data?.current ? <ChallengeStrip data={challenge.data} userId={user.id} /> : null}
 
       <MiMesada points={wallet.data?.wallet.points_available} cents={wallet.data?.wallet.points_value_cents} />
 
