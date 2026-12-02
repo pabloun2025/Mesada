@@ -19,6 +19,7 @@ import { GoalBar, GoalVisual, weeksLeftText } from '../components/Goal';
 import { MyCatalogProposals } from '../components/CatalogProposals';
 import { useTaskSuggestions } from '../components/TaskSuggestions';
 import { SwapBonusSheet } from '../components/SwapBonusSheet';
+import { AnnouncementCards } from '../components/Announcements';
 
 export default function ChildToday() {
   const { user, family } = useSession();
@@ -152,6 +153,7 @@ export default function ChildToday() {
           ) : null}
         </div>
       </section>
+      <AnnouncementCards />
       {firstTasks && firstTasks.missing ? (
         <Link to="/pantalla" className="card mb-6 flex min-h-11 items-center gap-2.5 border-berry/40 p-3.5 font-bold text-berry-deep dark:text-[#ff9dbf]">
           <Lock size={18} className="shrink-0" aria-hidden />

@@ -10,6 +10,7 @@ import { Avatar, Badge, Button, Disclosure, Empty, Field, IconButton, Loading, P
 import { MyCatalogProposals } from '../components/CatalogProposals';
 import { Bar } from '../components/Ring';
 import { BadgePrizesList, ChallengeAdmin, CustomBadges } from '../components/BadgeAdmin';
+import { AnnouncementAdmin } from '../components/Announcements';
 
 const ICONS = ['🎁', '🎬', '🎮', '🌙', '🍕', '🍦', '🧗', '🎳', '📱', '🛹', '🎨', '🏊', '📚', '🎟️', '🧁', '⚽'];
 const STATUS = { requested: { label: 'Pedida', tone: 'sun' }, approved: { label: 'Aprobada', tone: 'leaf' }, rejected: { label: 'Rechazada', tone: 'berry' }, delivered: { label: 'Entregada', tone: 'muted' } } as const;
@@ -108,6 +109,12 @@ export default function Rewards() {
         <div className="card"><Empty icon={<Gift />} title="Sin recompensas todavía">{isAdult ? 'Elegidlas en familia: elegir la peli, acostarse más tarde, una cena especial…' : 'Puedes proponer un premio.'}</Empty></div>
       )}
       {!isAdult ? <MyCatalogProposals kind="reward" /> : null}
+      {isAdult ? (
+        <section className="mt-8">
+          <SectionTitle>Premios especiales</SectionTitle>
+          <AnnouncementAdmin />
+        </section>
+      ) : null}
 
       {history.length ? (
         <section className="mt-8">
