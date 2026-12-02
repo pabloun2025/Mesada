@@ -58,6 +58,7 @@ export const EVENTS = {
   screen_request: { label: 'Petición de pantalla o de tiempo extra', audience: 'adult', emoji: '🙋', defaults: ['whatsapp'] },
   screen_decided: { label: 'Petición de pantalla resuelta', audience: 'child', emoji: '🎮', defaults: ['whatsapp'] },
   screen_block: { label: 'Descanso de pantalla', audience: 'child', emoji: '🌿', defaults: ['whatsapp'] },
+  screen_free: { label: 'Tareas hechas: pantallas libres', audience: 'any', emoji: '🔓', defaults: ['whatsapp'] },
   screen_challenge: { label: 'Reto de pantalla por validar', audience: 'adult', emoji: '🏆', defaults: ['whatsapp'] },
   screen_expiring: { label: 'Minutos ganados a punto de caducar', audience: 'child', emoji: '⌛', defaults: [] },
   screen_overrun: { label: 'Pantalla usada de más', audience: 'any', emoji: '⚠️', defaults: ['whatsapp'] },

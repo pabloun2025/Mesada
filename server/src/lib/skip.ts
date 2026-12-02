@@ -1,3 +1,4 @@
+import { settleTaskBlocks } from './screen-sessions.js';
 import { getPool, one, tx } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, notFound } from './errors.js';
@@ -52,6 +53,8 @@ export async function skipInstance(adult: AuthUser, instanceId: string, skip: bo
     if (kid && skip) {
       const goal = (await one<{ weekly_goal_points: number }>(db, 'SELECT weekly_goal_points FROM users WHERE id=$1', [kid]))!.weekly_goal_points;
       await evaluateBadges(db, kid, today, fam.timezone, goal);
+      // «No aplica» también cuenta para «Primero las tareas» (D77).
+      await settleTaskBlocks(db, kid);
     }
     const st = await one<{ status: string }>(db, 'SELECT status FROM task_instances WHERE id = $1', [inst.id]);
     return { id: inst.id, status: st!.status, duplicate: false };

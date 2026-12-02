@@ -1,3 +1,4 @@
+import { settleTaskBlocks } from './screen-sessions.js';
 import { one, tx, type Db } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, forbidden, notFound } from './errors.js';
@@ -209,6 +210,8 @@ async function approveInstance(db: Db, adult: AuthUser, inst: InstanceRow, p: {
     body: `+${p.points + promoted} puntos 💪${promoted ? ` · incluye ${promoted} de la promoción` : ''}${grant ? (grant.surprise ? ' · 🎁 ¡y una sorpresa!' : ` · ${grant.label}`) : ''}`, link: '/progreso', dedupeKey: `approved:${inst.id}`,
   });
   await evaluateBadges(db, p.childId, today, timezone, (await one(db, 'SELECT weekly_goal_points FROM users WHERE id=$1', [p.childId]))!.weekly_goal_points, inst.id);
+  // «Primero las tareas»: si era la última que faltaba, las pantallas se abren ya (D77).
+  await settleTaskBlocks(db, p.childId);
 }
 
 export async function registerInstance(adult: AuthUser, instanceId: string, { childId, note, completedTime }: { childId: string; note?: string; completedTime?: string }) {

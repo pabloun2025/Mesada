@@ -1,4 +1,4 @@
-import { many, one, tx, type Db } from './db.js';
+import { getPool, many, one, tx, type Db } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, forbidden, notFound } from './errors.js';
 import { addDays, isoWeekday, startOfWeek, todayIn } from './dates.js';
@@ -57,16 +57,35 @@ export function daysPhrase(days: number[]): string {
 /* ---------- Castigos (bloqueos) ---------- */
 
 interface BlockRow {
-  id: string; user_id: string; kind: 'days' | 'window'; reason: string; starts_on: string; ends_on: string; window_start: string | null; window_end: string | null;
+  id: string; user_id: string; kind: 'days' | 'window' | 'tasks'; reason: string; starts_on: string; ends_on: string | null; window_start: string | null; window_end: string | null;
   status: 'active' | 'lifted'; challenge_text: string | null; challenge_photo: boolean; challenge_effect: 'lift' | 'shorten' | null; challenge_days: number | null;
   challenge_status: 'open' | 'submitted' | 'approved' | 'rejected' | null; challenge_note: string; challenge_photo_path: string | null; challenge_done_at: Date | null;
   created_at: Date; lifted_at: Date | null;
 }
 
 function blockLabel(b: BlockRow, today: string) {
+  if (b.kind === 'tasks' || !b.ends_on) return TASKS_LABEL;
   const until = b.ends_on <= today ? 'hoy' : dayWord(b.ends_on, today);
   if (b.kind === 'days') return b.ends_on <= today ? 'Sin pantalla hoy' : `Sin pantalla hasta ${until} (incluido)`;
   return `Sin pantalla de ${hhmm(b.window_start)} a ${hhmm(b.window_end)}${b.ends_on <= today ? ' hoy' : ` hasta ${until}`}`;
+}
+
+const TASKS_LABEL = 'Primero las tareas';
+type TaskItem = { block_id: string; id: string; title: string; state: 'done' | 'waiting' | 'todo' };
+
+/**
+ * Progreso de los descansos «Primero las tareas» (D77). Cuenta la ocurrencia del hijo desde el día en que se puso:
+ * aprobada, en «No aplica» o marcada si la tarea no pide aprobación. Las tareas archivadas dejan de pedirse.
+ */
+async function blockTaskItems(db: Db, blockIds: string[]): Promise<TaskItem[]> {
+  if (!blockIds.length) return [];
+  return many<TaskItem>(db,
+    `SELECT bt.block_id, t.id, t.title,
+            COALESCE((SELECT CASE WHEN bool_or(i.status IN ('approved','skipped') OR (i.status = 'submitted' AND NOT t.requires_approval)) THEN 'done'
+                                  WHEN bool_or(i.status = 'submitted') THEN 'waiting' ELSE 'todo' END
+                        FROM task_instances i WHERE i.task_id = t.id AND i.assignee_id = b.user_id AND i.due_date >= b.starts_on), 'todo') AS state
+       FROM screen_block_tasks bt JOIN screen_blocks b ON b.id = bt.block_id JOIN tasks t ON t.id = bt.task_id
+      WHERE bt.block_id = ANY($1::uuid[]) AND t.active ORDER BY bt.position`, [blockIds]);
 }
 
 /** Castigos de un hijo con su estado y si bloquean ahora. */
@@ -74,14 +93,16 @@ export async function listBlocks(db: Db, userId: string, tz: string, now = new D
   const today = todayIn(tz, now);
   const nowMin = localMinutes(now, tz);
   const rows = await many<BlockRow>(db, 'SELECT * FROM screen_blocks WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50', [userId]);
+  const items = await blockTaskItems(db, rows.filter((b) => b.kind === 'tasks').map((b) => b.id));
   return rows
     .map((b) => {
-      const state = b.status === 'lifted' ? 'lifted' : b.ends_on < today ? 'ended' : 'active';
+      const state = b.status === 'lifted' ? 'lifted' : b.ends_on !== null && b.ends_on < today ? 'ended' : 'active';
+      const tasks = b.kind === 'tasks' ? items.filter((i) => i.block_id === b.id).map(({ id, title, state: st }) => ({ id, title, state: st })) : null;
       const inRange = state === 'active' && b.starts_on <= today;
       let blockedNow = false;
       let untilMin: number | null = null; // minutos hasta que empiece la franja de hoy
       if (inRange) {
-        if (b.kind === 'days') blockedNow = true;
+        if (b.kind === 'days' || b.kind === 'tasks') blockedNow = true;
         else {
           const s = hhmmToMinutes(hhmm(b.window_start));
           const e = hhmmToMinutes(hhmm(b.window_end));
@@ -92,6 +113,7 @@ export async function listBlocks(db: Db, userId: string, tz: string, now = new D
       return {
         id: b.id, kind: b.kind, reason: b.reason, starts_on: b.starts_on, ends_on: b.ends_on, window_start: hhmm(b.window_start) || null, window_end: hhmm(b.window_end) || null,
         state, label: blockLabel(b, today), blocked_now: blockedNow, until_window_min: untilMin,
+        tasks, missing: tasks ? tasks.filter((t) => t.state !== 'done').length : null,
         challenge: b.challenge_text ? {
           text: b.challenge_text, photo_required: b.challenge_photo, effect: b.challenge_effect, days: b.challenge_days, status: b.challenge_status, note: b.challenge_note,
           has_photo: !!b.challenge_photo_path, done_at: b.challenge_done_at,
@@ -118,13 +140,14 @@ async function openSession(db: Db, userId: string) {
 
 export interface Access {
   today: string; allowedDay: boolean; cap: number | null; usedToday: number; totalSessionMinutes: number; capLeft: number | null;
-  blockNow: { label: string; reason: string } | null; untilBlockMin: number | null; pause: { label: string } | null; balance: number; open: boolean; rules: Rules;
+  blockNow: { label: string; reason: string; missing: number | null } | null; untilBlockMin: number | null; pause: { label: string } | null; balance: number; open: boolean; rules: Rules;
 }
 
 export async function accessFor(db: Db, fam: Pick<Family, 'timezone' | 'id'>, userId: string, now: Date): Promise<Access> {
   const today = todayIn(fam.timezone, now);
   const rules = await getRules(db, userId);
   await endLapsedPauses(db, userId, today);
+  await settleTaskBlocks(db, userId);
   const pause = await activePause(db, userId, today);
   const blocks = await listBlocks(db, userId, fam.timezone, now, { all: true });
   const blocking = blocks.find((b) => b.blocked_now);
@@ -135,7 +158,7 @@ export async function accessFor(db: Db, fam: Pick<Family, 'timezone' | 'id'>, us
   return {
     today, rules, allowedDay: rules.allowedDays.includes(dow), cap, usedToday: minutes.plan, totalSessionMinutes: minutes.total,
     capLeft: cap == null ? null : Math.max(0, cap - minutes.plan),
-    blockNow: blocking ? { label: blocking.label, reason: blocking.reason } : null,
+    blockNow: blocking ? { label: blocking.label, reason: blocking.reason, missing: blocking.missing } : null,
     untilBlockMin: upcoming.length ? Math.min(...upcoming) : null,
     pause: pause ? { label: `Pausa hasta ${dayWord(pause.pause_ends_on, today)}` } : null,
     balance: await screenBalance(db, userId), open: !!(await openSession(db, userId)),
@@ -147,6 +170,7 @@ export function canStart(a: Access, own: boolean): { ok: boolean; code: string |
   const fail = (code: string, reason: string) => ({ ok: false, code, reason, maxMinutes: 0 });
   if (a.open) return fail('open', 'Ya hay una sesión de pantalla abierta.');
   if (a.pause) return fail('paused', `${a.pause.label}: ahora no se puede usar la pantalla.`);
+  if (a.blockNow && a.blockNow.missing != null) return fail('tasks', `${TASKS_LABEL}: te faltan ${a.blockNow.missing}.`);
   if (a.blockNow) return fail('blocked', `${a.blockNow.label}. Motivo: ${a.blockNow.reason}.`);
   let max: number = MAX_SESSION_MINUTES;
   if (own) {
@@ -560,8 +584,96 @@ export interface NewBlock {
   userId: string; kind: 'days' | 'window'; reason: string; endsOn: string; windowStart?: string; windowEnd?: string;
   challenge?: { text: string; photo?: boolean; effect: 'lift' | 'shorten'; days?: number } | null;
 }
+export interface NewTasksBlock {
+  userId: string; kind: 'tasks'; reason?: string; taskIds?: string[]; newTasks?: { title: string; points?: number }[];
+}
+const MAX_BLOCK_TASKS = 8;
 
-export async function createBlock(adult: AuthUser, p: NewBlock, opts: { now?: Date } = {}) {
+/** Para la sesión en marcha si el hijo ya está en descanso (se cobra lo usado). */
+async function stopIfBlocked(db: Db, userId: string, tz: string, now: Date, actorId: string) {
+  const running = await one<SessionRow>(db, `SELECT * FROM screen_sessions WHERE user_id = $1 AND status = 'running' FOR UPDATE`, [userId]);
+  if (!running) return;
+  const blocked = (await listBlocks(db, userId, tz, now, { all: true })).some((x) => x.blocked_now);
+  if (!blocked) return;
+  await lockUser(db, userId);
+  const used = Math.min(totalMinutes(running), Math.max(1, Math.ceil((now.getTime() - running.started_at!.getTime() - 15_000) / 60_000)));
+  await settle(db, running, used, now, { endReason: 'blocked', actorId });
+}
+
+/** «Primero las tareas» (D77): sin fecha de fin; se termina solo al hacer las tareas (`settleTaskBlocks`). */
+async function createTasksBlock(adult: AuthUser, p: NewTasksBlock, now: Date) {
+  const fresh = (p.newTasks ?? []).map((t) => ({ title: t.title.trim(), points: t.points ?? 0 })).filter((t) => t.title);
+  const existing = [...new Set(p.taskIds ?? [])];
+  const total = existing.length + fresh.length;
+  if (total === 0) throw badRequest('Elige o escribe al menos una tarea', 'no_tasks');
+  if (total > MAX_BLOCK_TASKS) throw badRequest(`Como mucho ${MAX_BLOCK_TASKS} tareas`, 'too_many_tasks');
+  const reason = p.reason?.trim() || TASKS_LABEL;
+  return tx(async (db) => {
+    await childOf(db, adult.familyId, p.userId);
+    const fam = await getFamily(db, adult.familyId);
+    const today = todayIn(fam.timezone, now);
+    await lockUser(db, p.userId);
+    if (await one(db, `SELECT 1 FROM screen_blocks WHERE user_id = $1 AND kind = 'tasks' AND status = 'active'`, [p.userId])) {
+      throw conflict('Ya tiene un «Primero las tareas» abierto', 'already_open');
+    }
+    if (existing.length) {
+      const ok = await many<{ id: string }>(db,
+        `SELECT t.id FROM tasks t JOIN task_assignees a ON a.task_id = t.id AND a.user_id = $3
+          WHERE t.id = ANY($1::uuid[]) AND t.family_id = $2 AND t.active`, [existing, adult.familyId, p.userId]);
+      if (ok.length !== existing.length) throw badRequest('Alguna tarea no es de este hijo', 'bad_task');
+    }
+    // Import tardío: rutas de tareas y este módulo se importan entre sí a través de task-actions.
+    const { createTask, taskBody } = await import('../routes/tasks.js');
+    const created: string[] = [];
+    for (const t of fresh) {
+      // Puntual de hoy y sin hora límite, para que no caduque antes de tiempo.
+      created.push(await createTask(db, adult, taskBody.parse({ title: t.title, points: t.points, recurrence: 'once', startDate: today, assignees: [p.userId] })));
+    }
+    const b = (await one<{ id: string }>(db,
+      `INSERT INTO screen_blocks(family_id, user_id, kind, reason, starts_on, ends_on, created_by) VALUES ($1,$2,'tasks',$3,$4,NULL,$5) RETURNING id`,
+      [adult.familyId, p.userId, reason, today, adult.id]))!;
+    await db.query(
+      `INSERT INTO screen_block_tasks(block_id, family_id, task_id, position) SELECT $1, $2, x, ord FROM unnest($3::uuid[]) WITH ORDINALITY AS y(x, ord)`,
+      [b.id, adult.familyId, [...existing, ...created]]);
+    await stopIfBlocked(db, p.userId, fam.timezone, now, adult.id);
+    await audit(db, adult.familyId, adult.id, 'screen_block.create', 'screen_block', b.id, { for: p.userId, kind: 'tasks', reason, tasks: total });
+    await notify(db, {
+      userId: p.userId, event: 'screen_block', emoji: '🔒', title: `${TASKS_LABEL}: ${total === 1 ? 'te falta 1 tarea' : `te faltan ${total} tareas`} para la pantalla`,
+      body: 'Cuando las hagas, las pantallas se abren solas.', link: '/pantalla', dedupeKey: `screen-block:${b.id}`,
+    });
+    return { id: b.id, label: TASKS_LABEL };
+  });
+}
+
+/** Termina los «Primero las tareas» cumplidos (o sin tareas vigentes) y avisa. Devuelve cuántos ha terminado. */
+export async function settleTaskBlocks(db: Db, userId: string): Promise<number> {
+  const open = await many<{ id: string; family_id: string }>(db, `SELECT id, family_id FROM screen_blocks WHERE user_id = $1 AND kind = 'tasks' AND status = 'active'`, [userId]);
+  if (!open.length) return 0;
+  const items = await blockTaskItems(db, open.map((b) => b.id));
+  let n = 0;
+  for (const b of open) {
+    const mine = items.filter((i) => i.block_id === b.id);
+    if (mine.some((i) => i.state !== 'done')) continue;
+    const r = await db.query(`UPDATE screen_blocks SET status = 'lifted', lifted_at = now(), lifted_by = NULL WHERE id = $1 AND status = 'active'`, [b.id]);
+    if (!r.rowCount) continue;
+    n++;
+    const kid = await one<{ display_name: string }>(db, 'SELECT display_name FROM users WHERE id = $1', [userId]);
+    await notify(db, { userId, event: 'screen_free', title: '¡Pantallas libres!', body: mine.length ? 'Ya has hecho todo. ¡Bien hecho!' : 'Ya no quedan tareas pendientes.', link: '/pantalla', dedupeKey: `screen-free:${b.id}` });
+    await notifyAdults(db, b.family_id, { event: 'screen_free', title: `${kid?.display_name ?? 'Tu hijo'} ha terminado sus tareas: pantallas libres`, body: mine.map((i) => i.title).join(', '), link: '/pantalla', dedupeKey: `screen-free:${b.id}` });
+  }
+  return n;
+}
+
+/** Tareas aún vigentes del último «Primero las tareas», para «Repetir el anterior». */
+export async function lastTaskBlockTasks(adult: AuthUser, userId: string) {
+  await childOf(getPool(), adult.familyId, userId);
+  const last = await one<{ id: string }>(getPool(), `SELECT id FROM screen_blocks WHERE user_id = $1 AND family_id = $2 AND kind = 'tasks' ORDER BY created_at DESC LIMIT 1`, [userId, adult.familyId]);
+  if (!last) return { taskIds: [] as string[] };
+  return { taskIds: (await blockTaskItems(getPool(), [last.id])).map((i) => i.id) };
+}
+
+export async function createBlock(adult: AuthUser, p: NewBlock | NewTasksBlock, opts: { now?: Date } = {}) {
+  if (p.kind === 'tasks') return createTasksBlock(adult, p, opts.now ?? new Date());
   const reason = p.reason.trim();
   if (!reason) throw badRequest('Cuenta el motivo');
   if (p.kind === 'window') {
@@ -584,16 +696,7 @@ export async function createBlock(adult: AuthUser, p: NewBlock, opts: { now?: Da
         ch ? ch.text.trim() : null, ch ? !!ch.photo : false, ch ? ch.effect : null, ch && ch.effect === 'shorten' ? ch.days : null, ch ? 'open' : null, adult.id],
     ))!;
     // Si ya está bloqueado y tiene una sesión en marcha, se para (se cobra lo usado).
-    const running = await one<SessionRow>(db, `SELECT * FROM screen_sessions WHERE user_id = $1 AND status = 'running' FOR UPDATE`, [p.userId]);
-    if (running) {
-      const now0 = now;
-      const blocked = (await listBlocks(db, p.userId, fam.timezone, now0, { all: true })).some((x) => x.blocked_now);
-      if (blocked) {
-        await lockUser(db, p.userId);
-        const used = Math.min(totalMinutes(running), Math.max(1, Math.ceil((now0.getTime() - running.started_at!.getTime() - 15_000) / 60_000)));
-        await settle(db, running, used, now0, { endReason: 'blocked', actorId: adult.id });
-      }
-    }
+    await stopIfBlocked(db, p.userId, fam.timezone, now, adult.id);
     const label = (await listBlocks(db, p.userId, fam.timezone, now)).find((x) => x.id === b.id)!.label;
     await audit(db, adult.familyId, adult.id, 'screen_block.create', 'screen_block', b.id, { for: p.userId, kind: p.kind, reason, until: p.endsOn, challenge: !!ch });
     await notify(db, {
@@ -627,7 +730,7 @@ export async function submitChallenge(child: AuthUser, id: string, o: { note?: s
     const b = await loadBlock(db, child.familyId, id);
     if (b.user_id !== child.id) throw forbidden();
     const fam = await getFamily(db, child.familyId);
-    if (b.status !== 'active' || b.ends_on < todayIn(fam.timezone)) throw conflict('Este descanso ya no está activo', 'not_active');
+    if (b.status !== 'active' || (b.ends_on !== null && b.ends_on < todayIn(fam.timezone))) throw conflict('Este descanso ya no está activo', 'not_active');
     if (!b.challenge_text) throw conflict('Este descanso no tiene reto', 'no_challenge');
     if (b.challenge_status === 'submitted') throw conflict('El reto ya está enviado: espera a que lo valide un adulto', 'already_submitted');
     if (b.challenge_status === 'approved') throw conflict('El reto ya está validado', 'already_decided');
@@ -656,7 +759,7 @@ export async function reviewChallenge(adult: AuthUser, id: string, approve: bool
         await db.query(`UPDATE screen_blocks SET status = 'lifted', lifted_at = now(), lifted_by = $2, challenge_status = 'approved', challenge_decided_at = now(), challenge_decided_by = $2 WHERE id = $1`, [id, adult.id]);
         result = 'lifted';
       } else {
-        const newEnd = addDays(b.ends_on, -(b.challenge_days ?? 1));
+        const newEnd = addDays(b.ends_on ?? today, -(b.challenge_days ?? 1)); // los de tareas no llevan reto
         if (newEnd < today) {
           await db.query(`UPDATE screen_blocks SET status = 'lifted', lifted_at = now(), lifted_by = $2, ends_on = GREATEST(starts_on, $3), challenge_status = 'approved', challenge_decided_at = now(), challenge_decided_by = $2 WHERE id = $1`, [id, adult.id, newEnd]);
           result = 'lifted';
