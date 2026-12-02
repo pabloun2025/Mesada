@@ -77,6 +77,13 @@ describe('Primero las tareas (D77)', () => {
     expect((await F.luciaC.post('/api/screen/sessions', { minutes: 10 })).status).toBe(200);
   });
 
+  it('si la tarea no pide aprobación, se abre en el momento de marcarla', async () => {
+    const basura = await mkTask('Sacar la basura', false);
+    const r = await lock({ taskIds: [basura] });
+    expect((await F.luciaC.post(`/api/instances/${await instOf(basura)}/complete`)).status).toBe(200);
+    expect(await blockRow(r.body.id)).toEqual({ status: 'lifted', lifted_by: null });
+  });
+
   it('rechazar antes del cierre: sigue cerrado', async () => {
     const cama = await mkTask('Hacer la cama');
     const r = await lock({ taskIds: [cama] });

@@ -178,7 +178,10 @@ export async function completeInstance(
       await grantBonus(db, { instanceId: inst.id, userId: user.id, familyId: user.familyId, actorId: null, onTime, seq: inst.unmark_count + 1 });
       if (inst.is_extra) await applyRecovery(db, inst, user.id, today, null);
       await evaluateBadges(db, user.id, today, fam.timezone, (await one(db, 'SELECT weekly_goal_points FROM users WHERE id=$1', [user.id]))!.weekly_goal_points, inst.id);
-    } else {
+    }
+    // «Primero las tareas»: una tarea sin aprobación cuenta al marcarla (D77).
+    if (autoApprove) await settleTaskBlocks(db, user.id);
+    else {
       await notifyAdults(db, user.familyId, { event: 'task_submitted', title: `${user.displayName} ha terminado «${inst.title}»`, body: 'Pendiente de validar', link: '/validar', dedupeKey: `submitted:${inst.id}:${Date.now()}` });
     }
     if (inst.repeatable) await spawnRepeats(db, user.familyId, inst.due_date, inst.task_id);
