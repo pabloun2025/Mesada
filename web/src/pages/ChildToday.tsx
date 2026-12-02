@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Camera, CalendarCheck, Check, ChevronRight, Database, Flame, Hammer, Hourglass, PartyPopper, PauseCircle, Smartphone, Star } from 'lucide-react';
+import { Camera, CalendarCheck, Check, ChevronRight, Database, Flame, Hammer, Hourglass, Lock, PartyPopper, PauseCircle, Smartphone, Star } from 'lucide-react';
 import { api, del } from '../lib/api';
 import { addDays, euros, fmtDate, weekdayLong } from '../lib/format';
 import { useInvalidateAll, useUndoToast } from '../lib/hooks';
@@ -40,6 +40,8 @@ export default function ChildToday() {
   const challenge = useQuery({ queryKey: ['challenge'], queryFn: () => api<ChallengeData>('/challenge') });
   const extras = useQuery({ queryKey: ['extras'], queryFn: () => api<{ board: ExtraBoardItem[] }>('/extras') });
   const screenState = useScreenState(user.id);
+  // «Primero las tareas» (D77): se recuerda arriba, con enlace a Mi pantalla.
+  const firstTasks = screenState.data?.blocks.find((b) => b.kind === 'tasks' && b.state === 'active');
   const running = screenState.data?.session?.status === 'running' ? screenState.data.session : null;
   const runningMs = useRemainingMs(screenState.data, running);
   const [photoFor, setPhotoFor] = useState<Instance | null>(null);
@@ -150,6 +152,13 @@ export default function ChildToday() {
           ) : null}
         </div>
       </section>
+      {firstTasks && firstTasks.missing ? (
+        <Link to="/pantalla" className="card mb-6 flex min-h-11 items-center gap-2.5 border-berry/40 p-3.5 font-bold text-berry-deep dark:text-[#ff9dbf]">
+          <Lock size={18} className="shrink-0" aria-hidden />
+          <span className="min-w-0 flex-1">Primero las tareas: te faltan {firstTasks.missing}</span>
+          <ChevronRight size={18} className="shrink-0" aria-hidden />
+        </Link>
+      ) : null}
       {challenge.data?.current ? <ChallengeStrip data={challenge.data} userId={user.id} /> : null}
 
       <MiMesada points={wallet.data?.wallet.points_available} cents={wallet.data?.wallet.points_value_cents} />

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, newKey, post } from '../lib/api';
 import { euros } from '../lib/format';
 import { useInvalidateAll } from '../lib/hooks';
@@ -7,7 +7,7 @@ import { useScreenState } from '../lib/screen-state';
 import { SCREEN_CATEGORIES } from '../lib/screen';
 import { minutesHM } from '../lib/deadline';
 import { unlockAudio } from '../lib/alarm';
-import type { ScreenCategory, ScreenState, User } from '../lib/types';
+import type { Instance, ScreenCategory, ScreenState, Task, User } from '../lib/types';
 import { Field, Segmented, Sheet, Button, Toggle, useToast } from './ui';
 import { AmountSheet } from './AmountSheet';
 import { CategoryPicker } from './MoneySheets';
@@ -221,9 +221,69 @@ export function ManualMinutesSheet({ child, onClose }: { child: User; onClose: (
 
 const todayPlus = (n: number) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
+const MAX_BLOCK_TASKS = 8;
+type NewTaskRow = { title: string; points: string };
+
+/** «Primero las tareas» (D77): sus tareas (las de hoy primero) y tareas nuevas escritas al momento, 0 puntos por defecto. */
+function TasksPicker({ child, picked, setPicked, rows, setRows }: {
+  child: User; picked: string[]; setPicked: (v: string[]) => void; rows: NewTaskRow[]; setRows: (v: NewTaskRow[]) => void;
+}) {
+  const tasks = useQuery({ queryKey: ['tasks'], queryFn: () => api<{ tasks: Task[] }>('/tasks') });
+  const today = useQuery({ queryKey: ['instances', 'today-all'], queryFn: () => api<{ instances: Instance[] }>('/instances') });
+  const last = useQuery({ queryKey: ['screen-last-tasks', child.id], queryFn: () => api<{ taskIds: string[] }>(`/screen/blocks/last-tasks/${child.id}`) });
+  const todayIds = new Set((today.data?.instances ?? []).filter((i) => i.assignee_id === child.id).map((i) => i.task_id));
+  const mine = (tasks.data?.tasks ?? []).filter((t) => t.assignees.some((a) => a.id === child.id))
+    .sort((a, b) => Number(todayIds.has(b.id)) - Number(todayIds.has(a.id)) || a.title.localeCompare(b.title, 'es'));
+  const known = new Set(mine.map((t) => t.id));
+  const repeat = (last.data?.taskIds ?? []).filter((id) => known.has(id));
+  const toggle = (id: string, on: boolean) => setPicked(on ? [...picked, id] : picked.filter((x) => x !== id));
+  const setRow = (i: number, v: Partial<NewTaskRow>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...v } : r)));
+  return (
+    <div className="space-y-5">
+      {repeat.length ? (
+        <Button variant="secondary" size="sm" onClick={() => setPicked(repeat)}>Repetir el anterior</Button>
+      ) : null}
+      <fieldset>
+        <legend className="mb-2 text-sm font-bold text-[var(--fg-2)]">Sus tareas</legend>
+        {mine.length ? (
+          <ul className="space-y-1">
+            {mine.map((t) => (
+              <li key={t.id}>
+                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl px-1">
+                  <input type="checkbox" className="size-6 shrink-0 accent-sky" checked={picked.includes(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} />
+                  <span className="min-w-0 flex-1">{t.icon ? `${t.icon} ` : ''}{t.title}</span>
+                  {todayIds.has(t.id) ? <span className="text-xs font-bold muted">Hoy</span> : null}
+                </label>
+              </li>
+            ))}
+          </ul>
+        ) : <p className="text-sm muted">{tasks.isLoading ? 'Cargando…' : 'No tiene tareas. Escribe abajo las que quieras.'}</p>}
+      </fieldset>
+      <fieldset className="space-y-3">
+        <legend className="mb-2 text-sm font-bold text-[var(--fg-2)]">Tareas nuevas</legend>
+        {rows.map((r, i) => (
+          <div key={i} className="flex items-end gap-2">
+            <label className="min-w-0 flex-1">
+              <input className="field" aria-label={`Tarea nueva ${i + 1}`} value={r.title} maxLength={80} placeholder="Recoger la habitación…" onChange={(e) => setRow(i, { title: e.target.value })} />
+            </label>
+            <label className="w-24 shrink-0">
+              <span className="mb-1 block text-xs font-bold muted">Puntos</span>
+              <input className="field num" aria-label={`Puntos de la tarea nueva ${i + 1}`} inputMode="numeric" value={r.points} onChange={(e) => setRow(i, { points: e.target.value.replace(/\D/g, '').slice(0, 4) })} />
+            </label>
+          </div>
+        ))}
+        <Button variant="ghost" size="sm" onClick={() => setRows([...rows, { title: '', points: '0' }])}>+ Añadir otra</Button>
+        <p className="text-sm muted">Se crean como tareas de hoy para {child.display_name}, sin hora límite.</p>
+      </fieldset>
+    </div>
+  );
+}
+
 /** Castigo: bloquea días enteros o una franja horaria, con motivo y fin; opcionalmente con un reto que lo levanta o lo acorta. */
 export function BlockSheet({ child, onClose }: { child: User; onClose: () => void }) {
-  const [kind, setKind] = useState<'days' | 'window'>('days');
+  const [kind, setKind] = useState<'days' | 'window' | 'tasks'>('days');
+  const [picked, setPicked] = useState<string[]>([]);
+  const [rows, setRows] = useState<NewTaskRow[]>([{ title: '', points: '0' }]);
   const [endsOn, setEndsOn] = useState(todayPlus(2));
   const [from, setFrom] = useState('20:00');
   const [to, setTo] = useState('22:00');
@@ -236,26 +296,42 @@ export function BlockSheet({ child, onClose }: { child: User; onClose: () => voi
   const [error, setError] = useState('');
   const toast = useToast();
   const invalidate = useInvalidateAll();
+  const newTasks = rows.filter((r) => r.title.trim());
   const save = useMutation({
-    mutationFn: () => post('/screen/blocks', {
-      userId: child.id, kind, reason, endsOn, ...(kind === 'window' ? { windowStart: from, windowEnd: to } : {}),
-      challenge: withChallenge && text.trim() ? { text, photo, effect, ...(effect === 'shorten' ? { days: Number(days) } : {}) } : null,
-    }),
+    mutationFn: () => kind === 'tasks'
+      ? post('/screen/blocks', { userId: child.id, kind, ...(reason.trim() ? { reason } : {}), taskIds: picked, newTasks: newTasks.map((r) => ({ title: r.title.trim(), points: Number(r.points || 0) })) })
+      : post('/screen/blocks', {
+        userId: child.id, kind, reason, endsOn, ...(kind === 'window' ? { windowStart: from, windowEnd: to } : {}),
+        challenge: withChallenge && text.trim() ? { text, photo, effect, ...(effect === 'shorten' ? { days: Number(days) } : {}) } : null,
+      }),
     onSuccess: (r) => { toast(r.label); invalidate(); onClose(); },
     onError: (e: Error) => setError(e.message),
   });
   return (
     <Sheet
-      open onClose={onClose} title={`Descanso de pantalla para ${child.display_name}`} subtitle="Se verá en su app con el motivo y cuándo termina."
+      open onClose={onClose} title={`Descanso de pantalla para ${child.display_name}`}
+      subtitle={kind === 'tasks' ? 'No podrá usar la pantalla hasta hacerlas. Se abre sola al terminar.' : 'Se verá en su app con el motivo y cuándo termina.'}
       footer={<>{error ? <p role="alert" className="mb-2 text-center text-sm font-bold text-berry-deep">{error}</p> : null}<Button size="lg" className="w-full" loading={save.isPending} onClick={() => {
         // El botón no se desactiva: al pulsar se explica qué falta (desactivado no dice por qué y se lee mal).
+        if (kind === 'tasks') {
+          const n = picked.length + newTasks.length;
+          if (!n) return setError('Elige o escribe al menos una tarea.');
+          if (n > MAX_BLOCK_TASKS) return setError(`Como mucho ${MAX_BLOCK_TASKS} tareas: quita ${n - MAX_BLOCK_TASKS}.`);
+          setError(''); return save.mutate();
+        }
         if (!reason.trim()) return setError('Escribe el motivo: lo verá en su app.');
         if (withChallenge && !text.trim()) return setError('Escribe el reto o quita «Añadir un reto».');
         setError(''); save.mutate();
-      }}>Programar el descanso</Button></>}
+      }}>{kind === 'tasks' ? 'Poner «Primero las tareas»' : 'Programar el descanso'}</Button></>}
     >
       <div className="space-y-5 pt-1">
-        <Segmented label="Tipo de descanso" value={kind} onChange={setKind} options={[{ value: 'days', label: 'Días enteros' }, { value: 'window', label: 'Una franja' }]} />
+        <Segmented label="Tipo de descanso" wrap value={kind} onChange={(v) => { setKind(v); setError(''); }} options={[{ value: 'days', label: 'Días enteros' }, { value: 'window', label: 'Una franja' }, { value: 'tasks', label: 'Primero las tareas' }]} />
+        {kind === 'tasks' ? (
+          <>
+            <TasksPicker child={child} picked={picked} setPicked={(v) => { setPicked(v); setError(''); }} rows={rows} setRows={(v) => { setRows(v); setError(''); }} />
+            <Field label="Motivo (opcional)">{(id) => <input id={id} className="field" value={reason} maxLength={200} placeholder="Habitación desordenada…" onChange={(e) => setReason(e.target.value)} />}</Field>
+          </>
+        ) : <>
         {kind === 'window' ? (
           <div className="grid grid-cols-2 gap-3">
             <Field label="Desde">{(id) => <input id={id} type="time" className="field num" value={from} onChange={(e) => setFrom(e.target.value)} />}</Field>
@@ -283,6 +359,7 @@ export function BlockSheet({ child, onClose }: { child: User; onClose: () => voi
             {effect === 'shorten' ? <Field label="Días que se acortan">{(id) => <input id={id} className="field num w-24 font-bold" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />}</Field> : null}
           </div>
         ) : null}
+        </>}
       </div>
     </Sheet>
   );

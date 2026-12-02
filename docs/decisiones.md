@@ -295,3 +295,13 @@ Las insignias pasan a llamarse **chapas** y se agrupan en familias con grados br
 - Desmarcar la tarea que dio una chapa la retira con su premio (amplía D55).
 - Estado **«No aplica»** (`skipped`): un día en que una tarea fija no toca. Es neutro: no cuenta para rachas, retos ni semana perfecta.
 
+
+## D77 · «Primero las tareas»: pantalla cerrada hasta hacer unas tareas (02/12)
+
+Un adulto pone a un hijo un descanso de pantalla «hasta que hagas estas tareas» (`screen_blocks.kind = 'tasks'`, sin fecha de fin, tabla `screen_block_tasks`, migración 025). No bloquea aparatos (D67): cierra el temporizador de la app, y el botón «Usar pantalla» responde 409 `tasks` con «Primero las tareas: te faltan N». No es un horario (D66) ni se repite solo: es de un solo uso.
+
+- **Tareas:** entre 1 y 8. Se eligen entre las que ya tiene el hijo (las de hoy primero) o se escriben al momento; estas se crean como tarea puntual de hoy, sin hora límite y con 0 puntos por defecto. Se guarda la tarea, no una ocurrencia.
+- **Cuándo cuenta una tarea:** una ocurrencia del hijo desde el día en que se puso, aprobada, en «No aplica» o marcada si la tarea no pide aprobación. Marcada con aprobación pendiente sale «esperando a un adulto». Rechazar o desmarcar antes del cierre la deja por hacer.
+- **Cierre:** al cumplirlas todas se termina solo (`lifted_by` nulo) y avisa con el evento `screen_free` (🔓 «¡Pantallas libres!» al hijo; «{nombre} ha terminado sus tareas» a los adultos). Una vez cerrado no se reabre. `settleTaskBlocks` lo comprueba al aprobar, al marcar «No aplica», al leer el estado y en el panel. Si se archivan todas sus tareas, se termina solo: nunca queda cerrado para siempre.
+- **Uno abierto por hijo** (índice único parcial; 409 `already_open`). Al ponerlo se para la sesión en marcha y se cobra lo usado. «Terminar ya» funciona igual que en los demás descansos, y «Repetir el anterior» recupera las tareas del último que sigan activas (`GET /api/screen/blocks/last-tasks/:userId`).
+- El panel del adulto muestra «Lucía: primero las tareas (1 de 3)»; el inicio del hijo, un aviso con enlace a Mi pantalla. La descarga de datos incluye `screen_block_tasks`.

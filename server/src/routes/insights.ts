@@ -8,6 +8,7 @@ import { addDays, addMonthsStart, periodBounds, startOfWeek } from '../lib/dates
 import { ensureInstancesThrottled } from '../lib/instances.js';
 import { ALL_BADGE_KEYS, assigned, badgeDescription, badgeInfo, badgeLabel, badgeStats, computeStreak, COUNTED, levelFor, lifetimePoints, pointsEarnedBetween } from '../lib/gamification.js';
 import { walletSummary } from '../lib/money.js';
+import { taskBlockSummary } from '../lib/screen-sessions.js';
 import { familyPrizes } from '../lib/badge-prizes.js';
 import { customBadgeValue, customKey, customUnit, type CustomRule } from '../lib/custom-badges.js';
 
@@ -136,7 +137,7 @@ export default async function insightRoutes(app: FastifyInstance) {
     const children = await many(db, `SELECT id, display_name, avatar, color, weekly_goal_points FROM users WHERE family_id = $1 AND role = 'child' AND active ORDER BY created_at`, [u.familyId]);
     const kids = await Promise.all(
       children.map(async (c) => {
-        const [todayStats, weekPoints, wallet, streak] = await Promise.all([
+        const [todayStats, weekPoints, wallet, streak, taskBlock] = await Promise.all([
           one(
             db,
             `SELECT count(*)::int AS total,
@@ -150,10 +151,11 @@ export default async function insightRoutes(app: FastifyInstance) {
           pointsEarnedBetween(db, c.id, startOfWeek(today), today, fam.timezone),
           walletSummary(db, u.familyId, c.id),
           computeStreak(db, c.id, today),
+          taskBlockSummary(db, c.id),
         ]);
         const owned = await many<{ badge: string }>(db, 'SELECT badge FROM user_badges WHERE user_id = $1', [c.id]);
         const badges = { total: owned.length, oro: owned.filter((b) => badgeLabel(b.badge).tier === 'oro').length };
-        return { ...c, today: todayStats, weekPoints, weekCents: pointsToCents(fam, Math.max(0, weekPoints)), wallet, streak, badges };
+        return { ...c, today: todayStats, weekPoints, weekCents: pointsToCents(fam, Math.max(0, weekPoints)), wallet, streak, badges, taskBlock };
       }),
     );
     const [pendingApprovals, pendingRedemptions, overdue, pendingChecks, pendingGrants, pendingRequests, pendingUsage, pendingBank, pendingProposals, activity] = await Promise.all([

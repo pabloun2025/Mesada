@@ -11,7 +11,7 @@ import { config } from '../lib/config.js';
 import { audit } from '../lib/audit.js';
 import { SCREEN_CATEGORIES } from '../lib/screen.js';
 import {
-  addOverrun, approveSession, cancelSession, createBlock, extendSession, liftBlock, listSessions, pendingChallenges, pendingSessions, rejectSession, reviewChallenge,
+  addOverrun, approveSession, cancelSession, createBlock, lastTaskBlockTasks, extendSession, liftBlock, listSessions, pendingChallenges, pendingSessions, rejectSession, reviewChallenge,
   saveRules, screenState, startSession, stopSession, submitChallenge, getRates,
 } from '../lib/screen-sessions.js';
 
@@ -124,11 +124,25 @@ export default async function screenSessionRoutes(app: FastifyInstance) {
   // ---------- Castigos ----------
   app.post('/api/screen/blocks', async (req) => {
     const u = requireAdult(req);
+    if ((req.body as { kind?: string } | null)?.kind === 'tasks') {
+      // «Primero las tareas» (D77): sin fecha de fin; el límite de 8 lo comprueba createBlock.
+      const t = z.object({
+        userId: uuid, kind: z.literal('tasks'), reason: z.string().trim().max(200).optional(),
+        taskIds: z.array(uuid).max(8).optional(), newTasks: z.array(z.object({ title: z.string().trim().min(1).max(80), points: z.number().int().min(0).max(1000).optional() })).max(8).optional(),
+      }).parse(req.body);
+      return createBlock(u, t);
+    }
     const b = z.object({
       userId: uuid, kind: z.enum(['days', 'window']), reason: z.string().trim().min(1).max(200), endsOn: day, windowStart: hhmm.optional(), windowEnd: hhmm.optional(),
       challenge: z.object({ text: z.string().trim().min(1).max(300), photo: z.boolean().optional(), effect: z.enum(['lift', 'shorten']), days: z.number().int().min(1).max(30).optional() }).nullable().optional(),
     }).parse(req.body);
     return createBlock(u, b);
+  });
+
+  app.get('/api/screen/blocks/last-tasks/:userId', async (req) => {
+    const u = requireAdult(req);
+    const { userId } = z.object({ userId: uuid }).parse(req.params);
+    return lastTaskBlockTasks(u, userId);
   });
 
   app.post('/api/screen/blocks/:id/lift', async (req) => {

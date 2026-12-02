@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { CalendarClock, Clock, History, Lock, Sparkles, Timer } from 'lucide-react';
+import { CalendarClock, Circle, CircleCheck, Clock, History, Hourglass, Lock, Sparkles, Timer } from 'lucide-react';
 import { api, post } from '../lib/api';
 import { useInvalidateAll } from '../lib/hooks';
 import { euros, fmtDateTime, fmtTime } from '../lib/format';
 import { minutesHM } from '../lib/deadline';
 import { categoryInfo } from '../lib/screen';
 import { clock, useRemainingMs } from '../lib/screen-state';
-import type { ScreenSession, ScreenState } from '../lib/types';
+import type { ScreenBlockTask, ScreenSession, ScreenState } from '../lib/types';
 import { Avatar, Badge, Button, Empty, Field, useToast } from './ui';
 import { expiryPhrase } from './ScreenPanel';
 
@@ -205,5 +205,25 @@ export function ChallengeReviewCard({ b, showName = true }: { b: { id: string; d
         <Button variant="success" size="sm" className="flex-1" disabled={act.isPending} onClick={() => act.mutate(true)}>Validar</Button>
       </div>
     </li>
+  );
+}
+
+/** Las tareas de «Primero las tareas» con su estado: hecha, esperando a un adulto o por hacer (icono y texto, no solo color). */
+export function BlockTaskList({ tasks }: { tasks: ScreenBlockTask[] }) {
+  return (
+    <ul className="space-y-1.5 text-sm">
+      {tasks.map((t) => (
+        <li key={t.id} className="flex items-start gap-2">
+          {t.state === 'done' ? <CircleCheck size={18} className="mt-0.5 shrink-0 text-leaf-text" aria-hidden />
+            : t.state === 'waiting' ? <Hourglass size={18} className="mt-0.5 shrink-0 text-sun-ink dark:text-[#ffd979]" aria-hidden />
+            : <Circle size={18} className="mt-0.5 shrink-0 text-[var(--fg-3)]" aria-hidden />}
+          <span className={t.state === 'done' ? 'line-through decoration-2 opacity-70' : ''}>
+            {t.title}
+            <span className="sr-only">{t.state === 'done' ? ': hecha' : t.state === 'waiting' ? '' : ': por hacer'}</span>
+            {t.state === 'waiting' ? <span className="muted"> (esperando a un adulto)</span> : null}
+          </span>
+        </li>
+      ))}
+    </ul>
   );
 }

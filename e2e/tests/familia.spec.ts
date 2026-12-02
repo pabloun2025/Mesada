@@ -1826,6 +1826,68 @@ test.describe.serial('Familia completa', () => {
     await ap.context().close();
   });
 
+  test('pantalla (D77): el adulto pone «Primero las tareas» y se abre al aprobar', async ({ browser }) => {
+    test.setTimeout(120_000);
+    const me = (await api(kid, 'get', '/me')).body.user;
+    const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+    expect((await api(adult, 'post', '/tasks', { title: 'Hacer la cama', points: 10, recurrence: 'once', startDate: today, assignees: [me.id] })).status).toBe(200);
+    await api(adult, 'post', '/screen/adjust', { userId: me.id, delta: 30, note: 'Para jugar' });
+    const ap = await newAdultPhone(browser);
+    await ap.goto(`/pantalla?hijo=${me.id}`);
+    await ap.getByRole('button', { name: /Programar descanso/ }).click();
+    const d = ap.getByRole('dialog');
+    await d.getByRole('radio', { name: 'Primero las tareas' }).click();
+    // Sin tareas no deja ponerlo.
+    await d.getByRole('button', { name: 'Poner «Primero las tareas»' }).click();
+    await expect(d.getByText('Elige o escribe al menos una tarea')).toBeVisible();
+    await d.getByRole('checkbox', { name: 'Hacer la cama' }).check({ force: true });
+    await expect(d.getByText('Elige o escribe al menos una tarea')).toHaveCount(0);
+    await d.getByLabel('Tarea nueva 1', { exact: true }).fill('Recoger los legos');
+    await shot(ap, '128-padre-primero-las-tareas-375');
+    await d.getByRole('button', { name: 'Poner «Primero las tareas»' }).click();
+    await expect(ap.getByText('Primero las tareas').first()).toBeVisible();
+    await expect(ap.getByText('0 de 2 hechas')).toBeVisible();
+
+    // El hijo ve qué le falta y no puede usar la pantalla.
+    await kid.goto('/pantalla');
+    const block = kid.getByRole('region', { name: 'Descansos de pantalla' });
+    await expect(block).toContainText('Te faltan 2 para jugar');
+    await expect(block).toContainText('Hacer la cama');
+    await expect(block).toContainText('Recoger los legos');
+    await expect(kid.getByRole('button', { name: 'Usar pantalla' })).toBeDisabled();
+    await expect(kid.getByTestId('start-reason')).toContainText('te faltan 2');
+    await shot(kid, '129-hijo-primero-las-tareas-375', { fullPage: true });
+    await kid.goto('/');
+    await expect(kid.getByRole('link', { name: /Primero las tareas: te faltan 2/ })).toBeVisible();
+
+    // Marca las dos; quedan esperando a un adulto.
+    await kid.getByRole('button', { name: 'Marcar «Hacer la cama» como hecha' }).click();
+    await kid.getByRole('button', { name: 'Marcar «Recoger los legos» como hecha' }).click();
+    await kid.goto('/pantalla');
+    await expect(block).toContainText('esperando a un adulto');
+    await expect(kid.getByRole('button', { name: 'Usar pantalla' })).toBeDisabled();
+
+    // El panel del adulto lo resume; al aprobar las dos, pantallas libres.
+    await ap.goto('/');
+    await expect(ap.getByText(`${KID.name}: primero las tareas (0 de 2)`)).toBeVisible();
+    await ap.goto('/validar');
+    await ap.getByRole('button', { name: `Aprobar «Hacer la cama» de ${KID.name}` }).click();
+    await expect(ap.getByText('Tarea aprobada').first()).toBeVisible();
+    await ap.getByRole('button', { name: `Aprobar «Recoger los legos» de ${KID.name}` }).click();
+    await kid.reload();
+    await expect(kid.getByRole('region', { name: 'Descansos de pantalla' })).toHaveCount(0);
+    await expect(kid.getByRole('button', { name: 'Usar pantalla' })).toBeEnabled();
+    expect((await api(kid, 'get', '/notifications')).body.notifications.some((n: any) => /Pantallas libres/.test(n.title))).toBe(true);
+
+    // «Repetir el anterior» rellena la misma lista (solo las que siguen activas).
+    await ap.goto(`/pantalla?hijo=${me.id}`);
+    await ap.getByRole('button', { name: /Programar descanso/ }).click();
+    await ap.getByRole('dialog').getByRole('radio', { name: 'Primero las tareas' }).click();
+    await ap.getByRole('dialog').getByRole('button', { name: 'Repetir el anterior' }).click();
+    await expect(ap.getByRole('dialog').getByRole('checkbox', { name: 'Hacer la cama' })).toBeChecked();
+    await ap.context().close();
+  });
+
   test('pantalla (I21): los minutos ganados vuelan a la batería (o solo se avisa si se reduce el movimiento) y avisa antes de caducar', async ({ browser }) => {
     test.setTimeout(120_000);
     const sql = (q: string) => execFileSync('psql', [E2E_DB, '-Atc', q]).toString().trim();
