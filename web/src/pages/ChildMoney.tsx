@@ -71,7 +71,7 @@ export default function ChildMoney() {
           <ul className="space-y-2.5">
             {reqs.map((r) => (
               <li key={r.id} className="card flex flex-wrap items-center gap-3 p-3.5">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="font-bold">{r.kind === 'money' ? `Retiro de ${euros(r.amount_cents!)}` : screenPhrase(r.minutes!, r.category)}</p>
                   <p className="text-sm muted">{relative(r.created_at)}{r.decision_note ? ` · «${r.decision_note}»` : ''}</p>
                 </div>

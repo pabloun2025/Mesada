@@ -61,7 +61,7 @@ export function ExpenseRules({ manage = false }: { manage?: boolean }) {
       {rules.length ? <ul className="card divide-y divide-[var(--line)]">
         {rules.map((rule) => (
           <li key={rule.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 p-3.5">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_12rem]">
               <p className="font-bold wrap-anywhere">{rule.title}</p>
               <p className="text-sm muted">La familia aporta {ruleContribution(rule)}</p>
             </div>

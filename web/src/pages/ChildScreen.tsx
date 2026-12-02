@@ -105,7 +105,7 @@ export default function ChildScreen() {
 
       {s.pending_extra ? (
         <section className="card flex flex-wrap items-center gap-3 p-4" aria-label="Tiempo extra pedido">
-          <div className="min-w-0 flex-1"><p className="font-bold">Tiempo extra: {minutesHM(s.pending_extra.requested_minutes)}{s.pending_extra.note ? ` (${s.pending_extra.note})` : ''}</p><p className="text-sm muted">Esperando a que un adulto lo apruebe</p></div>
+          <div className="min-w-0 flex-[1_1_12rem]"><p className="font-bold">Tiempo extra: {minutesHM(s.pending_extra.requested_minutes)}{s.pending_extra.note ? ` (${s.pending_extra.note})` : ''}</p><p className="text-sm muted">Esperando a que un adulto lo apruebe</p></div>
           <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(s.pending_extra!.id)}>Cancelar</Button>
         </section>
       ) : !s.pause && !s.blocks.some((b) => b.blocked_now) ? (

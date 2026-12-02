@@ -119,7 +119,7 @@ function KidPanel({ child: k, wallet: w, pending, onSheet }: { child: User; wall
           </p>
           {pause ? (
             <p className="flex flex-wrap items-center gap-2 rounded-2xl bg-sun-soft px-3.5 py-2 text-sm font-bold text-sun-ink dark:bg-sun/15 dark:text-[#ffd979]">
-              <PauseCircle size={16} aria-hidden /> <span className="min-w-0 flex-1">{pause.label} · {pause.reason}</span>
+              <PauseCircle size={16} aria-hidden /> <span className="min-w-0 flex-[1_1_12rem]">{pause.label} · {pause.reason}</span>
               <Button size="sm" variant="secondary" loading={endPause.isPending} onClick={() => endPause.mutate(pause.id)}>Terminar pausa</Button>
             </p>
           ) : null}

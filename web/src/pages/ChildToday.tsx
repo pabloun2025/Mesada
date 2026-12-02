@@ -217,7 +217,7 @@ export default function ChildToday() {
             {pendingGrants.map((g) => (
               <li key={g.id} className="card flex flex-wrap items-center gap-3 p-3.5">
                 <Hourglass size={18} className="shrink-0 text-sun-ink" aria-hidden />
-                <span className="min-w-0 flex-1"><span className="block font-bold">{g.label}</span><span className="block text-sm muted">Por «{g.task_title}». Un adulto te lo dará.</span></span>
+                <span className="min-w-0 flex-[1_1_12rem]"><span className="block font-bold">{g.label}</span><span className="block text-sm muted">Por «{g.task_title}». Un adulto te lo dará.</span></span>
                 {g.can_swap ? <Button size="sm" variant="secondary" onClick={() => setChangingReward(g)}>Cambiar premio</Button> : null}
               </li>
             ))}

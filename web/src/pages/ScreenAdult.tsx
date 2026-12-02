@@ -109,7 +109,7 @@ function KidScreen({ child }: { child: User }) {
       {s.debt_minutes > 0 ? <p className="text-sm font-bold text-berry-deep dark:text-[#ff9dbf]">Se pasó de tiempo: {s.debt_minutes} min se descuentan de la semana que viene.</p> : null}
       {s.pause ? (
         <p className="flex flex-wrap items-center gap-2 rounded-2xl bg-sun-soft px-3.5 py-2 text-sm font-bold text-sun-ink dark:bg-sun/15 dark:text-[#ffd979]">
-          <PauseCircle size={16} aria-hidden /> <span className="min-w-0 flex-1">{s.pause.label}</span>
+          <PauseCircle size={16} aria-hidden /> <span className="min-w-0 flex-[1_1_12rem]">{s.pause.label}</span>
           <Button size="sm" variant="secondary" loading={endPause.isPending} onClick={() => endPause.mutate()}>Terminar pausa</Button>
         </p>
       ) : null}

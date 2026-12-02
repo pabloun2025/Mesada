@@ -78,7 +78,7 @@ function CheckTasks({ today }: { today: string }) {
             {done.map((i) => (
               <li key={i.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
                 <span aria-hidden className="text-xl">{i.icon}</span>
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="font-bold">{i.title}</p>
                   <p className="flex flex-wrap items-center gap-1.5 text-sm muted">
                     {i.assignee_name} · {i.due_date === today ? 'hoy' : fmtDate(i.due_date, { weekday: 'long', day: 'numeric' })}
@@ -133,7 +133,7 @@ function PendingGrants() {
         {grants.map((g) => (
           <li key={g.id} className="card flex flex-wrap items-center gap-3 p-3.5">
             <Avatar name={g.display_name} avatar={g.avatar} colorKey={g.color} size={40} />
-            <div className="min-w-0 flex-1">
+            <div className="min-w-0 flex-[1_1_12rem]">
               <p className="font-bold">{g.surprise ? <Gift size={16} className="mr-1 inline align-[-2px] text-sun-ink dark:text-sun" aria-hidden /> : null}{g.label}</p>
               <p className="text-sm muted">{g.display_name} · por «{g.task_title}» · {g.swapped_at ? 'premio cambiado' : 'pendiente de cumplir'}</p>
             </div>
@@ -241,7 +241,7 @@ export default function Approvals() {
             {requested.map((r) => (
               <li key={r.id} className="card flex flex-wrap items-center gap-3 p-3.5">
                 <Avatar name={r.display_name} avatar={r.avatar} colorKey={r.color} size={40} />
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="font-bold">{r.reward_title}</p>
                   <p className="text-sm muted">{r.display_name} · {relative(r.requested_at)}</p>
                 </div>

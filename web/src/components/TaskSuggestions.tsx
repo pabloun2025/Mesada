@@ -25,7 +25,7 @@ export function ParentTaskSuggestions() {
       <ul className="card divide-y divide-[var(--line)]">
         {tasks.map((t) => (
           <li key={t.instance_id} className="flex flex-wrap items-center gap-2 p-3.5">
-            <div className="min-w-0 flex-1"><p className="font-bold wrap-anywhere">{t.icon} {t.title}</p><p className="text-sm muted">{t.base_points} pts habituales</p></div>
+            <div className="min-w-0 flex-[1_1_12rem]"><p className="font-bold wrap-anywhere">{t.icon} {t.title}</p><p className="text-sm muted">{t.base_points} pts habituales</p></div>
             {t.promotion ? <Badge tone="leaf">+{t.promotion.extra_points} pts · solo hoy · un uso</Badge> : (
               <div role="group" aria-label={`Promoción para ${t.title}`} className="flex flex-wrap gap-1">
                 {([30, 50] as const).filter((n) => Math.round(t.base_points * n / 100) > 0).map((percentage) => (
