@@ -132,6 +132,8 @@ export async function runCleanup(now = new Date()): Promise<CleanupReport> {
   const outbox = await n(`DELETE FROM notification_outbox WHERE status <> 'pending' AND created_at < $1::timestamptz - make_interval(days => $2)`, [now, r.outboxDays]);
   const resets = await n(`DELETE FROM password_resets WHERE expires_at < $1 OR used_at IS NOT NULL`, [now]);
   const invitations = await n(`DELETE FROM invitations WHERE accepted_at IS NULL AND expires_at < $1`, [now]);
+  // Anuncios de premios caducados o retirados hace más de 90 días (D78): ya no se ven en ningún sitio.
+  await n(`DELETE FROM announcements WHERE COALESCE(removed_at, until) < $1::timestamptz - interval '90 days'`, [now]);
   const serverErrors = await n(`DELETE FROM server_errors WHERE created_at < $1::timestamptz - interval '30 days'`, [now]);
 
   return {
