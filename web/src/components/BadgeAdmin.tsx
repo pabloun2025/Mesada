@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Pencil, Plus, Trash2 } from 'lucide-react';
+import { Gift, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, del, patch, put, post } from '../lib/api';
 import { useInvalidateAll } from '../lib/hooks';
 import type { BadgeTier, ChallengeData, ChallengeKind, PrizeView, Reward, Task } from '../lib/types';
@@ -98,7 +98,10 @@ export function BadgePrizesList() {
               <p className="font-semibold leading-tight">{b.name.replace(/^Chapa /, '').replace(/^de /, '').replace(/^./, (c) => c.toUpperCase())}</p>
               <p className="text-sm muted">{b.description}{b.prize ? <span className="text-[var(--fg-2)]">. Premio: {b.prize.label.replace(/^Premio: /, '')}</span> : null}</p>
             </div>
-            <Button size="sm" variant="secondary" onClick={() => setEditing(b)} aria-label={`Premio de la ${b.name.toLowerCase()}`}>{b.prize ? 'Cambiar' : 'Poner premio'}</Button>
+            {/* Botón de icono, como en «Vuestras chapas»: con texto dejaba el nombre a una palabra por línea en el móvil. */}
+            <IconButton label={`${b.prize ? 'Cambiar el premio' : 'Poner premio'} de la ${b.name.toLowerCase()}`} onClick={() => setEditing(b)}>
+              {b.prize ? <Pencil size={18} aria-hidden /> : <Gift size={18} aria-hidden />}
+            </IconButton>
           </li>
         ))}
       </ul>

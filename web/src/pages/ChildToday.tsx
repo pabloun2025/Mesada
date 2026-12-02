@@ -288,7 +288,7 @@ function SavingsGoalCard() {
           <div className="flex items-center gap-3">
             <GoalVisual goal={main} size={64} />
             <div className="min-w-0 flex-1">
-              <p className="truncate text-lg font-bold">{main.title}</p>
+              <p className="line-clamp-2 text-lg font-bold [overflow-wrap:anywhere]">{main.title}</p>
               {weeks ? <p className="font-bold text-leaf-text dark:text-[#7fe0b2]">{weeks}</p> : null}
             </div>
           </div>

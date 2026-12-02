@@ -104,7 +104,7 @@ export default function RelativeHome() {
                         <div className="flex items-center gap-3">
                           <GoalVisual goal={g} size={52} />
                           <div className="min-w-0 flex-1">
-                            <h3 className="truncate font-bold">{g.title}</h3>
+                            <h3 className="line-clamp-2 font-bold [overflow-wrap:anywhere]">{g.title}</h3>
                             <p className="text-sm text-leaf-text dark:text-[#7fe0b2]">{weeksLeftText(g, false) ?? <span className="muted">Ahorrando</span>}</p>
                           </div>
                         </div>
