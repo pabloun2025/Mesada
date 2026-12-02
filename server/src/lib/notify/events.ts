@@ -43,6 +43,7 @@ export const EVENTS = {
   goal_decided: { label: 'Meta de ahorro resuelta', audience: 'child', emoji: '🎯', defaults: ['whatsapp'] },
   savings_interest: { label: 'Interés del ahorro', audience: 'child', emoji: '📈', defaults: [] },
   badge: { label: 'Chapa, reto u objetivo conseguido', audience: 'child', emoji: '🏅', defaults: [] },
+  promo: { label: 'Premios y promociones especiales', audience: 'child', emoji: '📣', defaults: ['whatsapp'] },
   badge_prize: { label: 'Premio de una chapa o del reto por cumplir', audience: 'adult', emoji: '🏅', defaults: [] },
   goal_proposed: { label: 'Meta de ahorro o ahorro automático por aprobar', audience: 'adult', emoji: '🎯', defaults: ['whatsapp'] },
   goal_gift: { label: 'Aporte a tu meta de ahorro', audience: 'child', emoji: '💝', defaults: [] },
