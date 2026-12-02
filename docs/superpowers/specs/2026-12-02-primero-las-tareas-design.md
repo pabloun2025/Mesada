@@ -45,6 +45,8 @@ En casa la pantalla se controla con el temporizador de la app (no hay bloqueo f�
 ### Datos (migración 025)
 
 - `screen_blocks.kind` admite `'tasks'`. Para este tipo `ends_on` es nulo (no tiene fecha de fin) y no hay franja ni reto; el CHECK se amplía.
+- Solo **uno abierto por hijo** de este tipo (índice único parcial); para cambiarlo se termina y se pone otro (decisión mía: evita dos listas a la vez).
+- Las tareas escritas al momento son puntuales con fecha de hoy y sin hora límite, para que no caduquen antes de tiempo (decisión mía).
 - Nueva tabla `screen_block_tasks(block_id, task_id, position)`, con PK `(block_id, task_id)`, entre 1 y 8 tareas. Se guarda la **tarea**, no una ocurrencia concreta.
 
 ### Cuándo se da por hecha una tarea
