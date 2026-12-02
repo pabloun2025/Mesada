@@ -43,7 +43,7 @@ function ConnectionBanner() {
     .map((q) => (q.state.error as ApiError).errorId)[0];
   return (
     <div role="alert" className="mx-auto mb-4 flex w-full max-w-5xl flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-berry-soft px-4 py-2 text-sm font-bold text-berry-deep dark:bg-berry/20">
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-[1_1_12rem]">
         {errorId ? <>Algo ha fallado en el servidor. Si sigue pasando, indica este código: <span className="num select-all">{errorId}</span>.</> : 'No se han podido cargar algunos datos. Revisa la conexión.'}
       </span>
       <button type="button" className="min-h-11 rounded-full px-3 underline underline-offset-2" onClick={() => qc.refetchQueries({ predicate: (q) => q.state.status === 'error' })}>Reintentar</button>

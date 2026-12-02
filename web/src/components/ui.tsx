@@ -117,7 +117,7 @@ export function Badge({ children, tone = 'muted' }: { children: ReactNode; tone?
     leaf: 'bg-leaf-soft text-leaf-deep dark:bg-leaf/20 dark:text-[#7fe0b2]',
     tangerine: 'bg-tangerine-soft text-tangerine-deep dark:bg-tangerine/20',
   };
-  return <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${tones[tone]}`}>{children}</span>;
+  return <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${tones[tone]}`}>{children}</span>;
 }
 
 /* ---------- Formularios ---------- */

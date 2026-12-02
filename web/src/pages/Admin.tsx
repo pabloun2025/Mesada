@@ -430,7 +430,7 @@ function Inactive() {
         <ul className="divide-y divide-[var(--line)]">
           {data.families.map((f: any) => (
             <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-[1_1_12rem]">
                 <p className="font-bold break-words">{f.name}</p>
                 <p className="text-sm muted">{f.members} {f.members === 1 ? 'persona' : 'personas'} · creada {fmtDay(f.created_at)} · último uso {fmtDay(f.last_use)}</p>
               </div>

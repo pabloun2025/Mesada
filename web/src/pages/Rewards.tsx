@@ -116,7 +116,7 @@ export default function Rewards() {
             {history.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center gap-3 p-3.5">
                 {isAdult ? <Avatar name={h.display_name} avatar={h.avatar} colorKey={h.color} size={32} /> : null}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-[1_1_12rem]">
                   <p className="font-bold">{h.reward_title}</p>
                   <p className="text-sm muted">{isAdult ? `${h.display_name} · ` : ''}{relative(h.requested_at)} · {h.cost_points} pts</p>
                 </div>
