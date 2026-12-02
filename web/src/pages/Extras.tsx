@@ -190,19 +190,20 @@ export default function Extras() {
           {q.data?.catalog?.length ? (
             <ul className="space-y-2.5">
               {q.data.catalog.map((c) => (
-                <li key={c.id} className="card flex items-center gap-3 p-3.5" data-testid="extra-catalog-item">
-                  <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-tile)] bg-[var(--chip)] text-2xl">{c.icon}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-bold">{c.title}</p>
-                    <div className="mt-1 flex flex-wrap gap-1"><BonusChip bonus={c.bonus} />{c.open_instance_id ? <Badge tone="sky">En el tablón</Badge> : null}</div>
-                  </div>
-                  <PointsPill points={c.points} />
-                  <div className="flex flex-col items-end gap-1">
-                    <Button size="sm" variant="secondary" disabled={!!c.open_instance_id} onClick={() => setActivating(c)}>Activar</Button>
-                    <div className="flex">
-                      <IconButton label={`Editar «${c.title}»`} onClick={() => setEditing(fromCatalog(c))}><Pencil size={17} /></IconButton>
-                      <IconButton label={`Archivar «${c.title}»`} onClick={() => confirm(`¿Archivar «${c.title}»?`) && archive.mutate(c.id)}><Trash2 size={17} /></IconButton>
+                <li key={c.id} className="card p-3.5" data-testid="extra-catalog-item">
+                  {/* Título arriba con todo el ancho y acciones debajo: en el móvil el título se cortaba a «Ordenar el…». */}
+                  <div className="flex items-center gap-3">
+                    <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-tile)] bg-[var(--chip)] text-2xl">{c.icon}</span>
+                    <div className="min-w-0 flex-1">
+                      <p className="line-clamp-2 font-bold [overflow-wrap:anywhere]">{c.title}</p>
+                      <div className="mt-1 flex flex-wrap gap-1"><BonusChip bonus={c.bonus} />{c.open_instance_id ? <Badge tone="sky">En el tablón</Badge> : null}</div>
                     </div>
+                    <PointsPill points={c.points} />
+                  </div>
+                  <div className="mt-2 flex items-center justify-end gap-1">
+                    <IconButton label={`Editar «${c.title}»`} onClick={() => setEditing(fromCatalog(c))}><Pencil size={17} /></IconButton>
+                    <IconButton label={`Archivar «${c.title}»`} onClick={() => confirm(`¿Archivar «${c.title}»?`) && archive.mutate(c.id)}><Trash2 size={17} /></IconButton>
+                    <Button size="sm" variant="secondary" disabled={!!c.open_instance_id} onClick={() => setActivating(c)}>Activar</Button>
                   </div>
                 </li>
               ))}

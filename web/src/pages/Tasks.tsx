@@ -339,8 +339,8 @@ function TaskCard({ t, onEdit, onArchive, children }: { t: Task; onEdit: () => v
       <div className="flex items-center gap-3">
         <span aria-hidden className="flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-tile)] bg-[var(--chip)] text-2xl">{t.icon}</span>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-bold">{t.title}</p>
-          <p className="truncate text-sm muted">{describeRecurrence(t)} · {t.assignees.length > 1 ? MODE_LABEL[t.assignment_mode] : t.assignees[0]?.display_name}</p>
+          <p className="line-clamp-2 font-bold [overflow-wrap:anywhere]">{t.title}</p>
+          <p className="line-clamp-2 text-sm muted">{describeRecurrence(t)} · {t.assignees.length > 1 ? MODE_LABEL[t.assignment_mode] : t.assignees[0]?.display_name}</p>
           <div className="mt-1 flex flex-wrap gap-1">
             {t.check_mode ? <Badge tone="sky">La marca un adulto{t.penalty_minutes ? ` · −${minutesLabel(t.penalty_minutes)}` : ''}</Badge> : null}
             {t.due_time || t.due_time_weekend ? <Badge>⏰ {t.due_time?.slice(0, 5) ?? '—'}{t.due_time_weekend ? ` / ${t.due_time_weekend.slice(0, 5)}` : ''}{t.late_percent < 100 ? ` · ${t.late_percent} %` : ''}</Badge> : null}
