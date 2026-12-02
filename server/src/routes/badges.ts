@@ -5,7 +5,8 @@ import { requireAdult, requireUser } from '../lib/auth.js';
 import { badRequest, notFound } from '../lib/errors.js';
 import { audit } from '../lib/audit.js';
 import { ALL_BADGE_KEYS, badgeDescription, badgeInfo, badgeLabel, badgeName } from '../lib/gamification.js';
-import { familyPrizes, setPrize, type PrizeInput } from '../lib/badge-prizes.js';
+import { familyPrizes, prizeFor, setPrize, type PrizeInput } from '../lib/badge-prizes.js';
+import { noticeChallenge, noticePrize } from '../lib/promo-notices.js';
 import { customKey } from '../lib/custom-badges.js';
 import { getFamily } from '../lib/family.js';
 import { activeKids, CHALLENGE_KINDS, challengePrize, challengePrizeLabel, challengeProgress, challengeTitle, weekOf, type ChallengeKind, type ChallengeRow } from '../lib/challenges.js';
@@ -38,6 +39,15 @@ async function knownBadge(db: Db, familyId: string, badge: string) {
   return !!(await one(db, 'SELECT 1 FROM custom_badges WHERE id = $1 AND family_id = $2 AND archived_at IS NULL', [m[1], familyId]));
 }
 
+/** Avisa a los hijos del premio que acaba de quedar en una chapa (D78). */
+async function announcePrize(db: Db, familyId: string, badge: string) {
+  const prize = await prizeFor(db, familyId, badge);
+  if (!prize) return;
+  const m = /^custom:(.+)$/.exec(badge);
+  const title = m ? (await one<{ title: string }>(db, 'SELECT title FROM custom_badges WHERE id = $1', [m[1]]))?.title : badgeName(badge);
+  if (title) await noticePrize(db, familyId, badge, title, prize.label);
+}
+
 export default async function badgeRoutes(app: FastifyInstance) {
   // Catálogo con el premio de cada chapa, para la pantalla de los adultos.
   app.get('/api/badge-prizes', async (req) => {
@@ -61,6 +71,7 @@ export default async function badgeRoutes(app: FastifyInstance) {
     const prize = body.kind === null ? null : (body as PrizeInput);
     await validatePrizeReward(db, u.familyId, prize);
     await setPrize(db, u.familyId, badge, prize, u.id);
+    if (prize) await announcePrize(db, u.familyId, badge);
     await audit(db, u.familyId, u.id, prize ? 'badge.prize_set' : 'badge.prize_clear', 'badge', null, { badge, kind: prize?.kind ?? null });
     return { prizes: Object.fromEntries(await familyPrizes(db, u.familyId)) };
   });
@@ -110,7 +121,10 @@ export default async function badgeRoutes(app: FastifyInstance) {
     await validatePrizeReward(db, u.familyId, (b.prize ?? null) as PrizeInput | null);
     const row = await one(db, 'INSERT INTO custom_badges(family_id, title, task_id, rule, goal, created_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id',
       [u.familyId, b.title, b.taskId, b.rule, b.goal, u.id]);
-    if (b.prize) await setPrize(db, u.familyId, customKey(row.id), b.prize as PrizeInput, u.id);
+    if (b.prize) {
+      await setPrize(db, u.familyId, customKey(row.id), b.prize as PrizeInput, u.id);
+      await announcePrize(db, u.familyId, customKey(row.id));
+    }
     await audit(db, u.familyId, u.id, 'badge.custom_create', 'custom_badge', row.id, { rule: b.rule, goal: b.goal });
     return { id: row.id, badges: await listCustom(db, u.familyId) };
   });
@@ -128,6 +142,7 @@ export default async function badgeRoutes(app: FastifyInstance) {
     if (b.prize !== undefined) {
       await validatePrizeReward(db, u.familyId, b.prize as PrizeInput | null);
       await setPrize(db, u.familyId, customKey(id), b.prize as PrizeInput | null, u.id);
+      if (b.prize) await announcePrize(db, u.familyId, customKey(id));
     }
     await audit(db, u.familyId, u.id, 'badge.custom_update', 'custom_badge', id, {});
     return { badges: await listCustom(db, u.familyId) };
@@ -216,7 +231,10 @@ export default async function badgeRoutes(app: FastifyInstance) {
     );
     if (!r.rowCount) throw badRequest('Ese reto ya está cerrado', 'challenge_closed');
     await audit(db, u.familyId, u.id, 'challenge.set', 'challenge', null, { week, kind: b.kind, goal });
-    return { challenge: await challengeView(db, await loadChallenge(db, u.familyId, week), true) };
+    const saved = await loadChallenge(db, u.familyId, week);
+    // El reto de la semana que viene aún no cuenta: solo se avisa del de esta semana (D78).
+    if (saved && b.week === 'current') await noticeChallenge(db, u.familyId, saved.id, challengeTitle(saved), await challengePrizeLabel(db, saved));
+    return { challenge: await challengeView(db, saved, true) };
   });
 
   app.delete('/api/challenge/:week', async (req) => {

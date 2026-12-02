@@ -83,7 +83,7 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 ## Tanda del 02/12 (en este orden)
 
 - ✅ «Primero las tareas»: pantalla cerrada hasta hacer unas tareas, que se abre sola al cumplirlas (D77).
-- ⬜ Avisos de premios y promociones de los padres a los hijos.
+- ✅ Avisos de premios y promociones de los padres a los hijos: avisos automáticos de premios, reto y promociones, y anuncio especial en Premios que el hijo ve en Hoy (D78). Pendiente aparte: regenerar capturas, vídeos y manual con las pantallas nuevas.
 - ⬜ Mejoras cortas: confirmación propia con deshacer (P3), cierre automático (P7), CSV (P8), no convertir puntos (P6), plantillas de tareas (P5).
 - ⬜ Turnos según quién la hizo la última vez y tareas «cada X días» (P4).
 - ⬜ Especificación v1.0 (P2b).

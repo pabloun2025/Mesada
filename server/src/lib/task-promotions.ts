@@ -6,6 +6,7 @@ import { conflict, notFound } from './errors.js';
 import { familyToday, getFamily, type Family } from './family.js';
 import { ensureInstancesThrottled } from './instances.js';
 import { addPoints } from './ledger.js';
+import { noticePromotion } from './promo-notices.js';
 
 interface Suggestion {
   task_id: string;
@@ -61,6 +62,7 @@ export async function activateTaskPromotion(adult: AuthUser, taskId: string, per
       RETURNING id, day, base_points, percentage, extra_points`, [adult.familyId, taskId, task.instance_id, day, task.base_points, percentage, extra, adult.id, now, dayEnd(day, fam.timezone)]);
     if (!promotion) throw conflict('Esta tarea ya tiene una promoción para hoy', 'promotion_exists');
     await audit(db, adult.familyId, adult.id, 'task.promotion', 'task', taskId, { percentage, points: extra, day, title: task.title });
+    await noticePromotion(db, adult.familyId, { id: promotion.id, taskId, title: task.title, points: task.base_points + extra });
     return { promotion };
   });
 }

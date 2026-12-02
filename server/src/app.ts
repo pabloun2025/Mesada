@@ -32,6 +32,7 @@ import extraRoutes from './routes/extras.js';
 import privacyRoutes from './routes/privacy.js';
 import relativeRoutes from './routes/relatives.js';
 import catalogProposalRoutes from './routes/catalog-proposals.js';
+import announcementRoutes from './routes/announcements.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -119,6 +120,7 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
   await app.register(holidayRoutes);
   await app.register(bonusRoutes);
   await app.register(badgeRoutes);
+  await app.register(announcementRoutes);
   await app.register(bankRoutes);
   await app.register(extraRoutes);
   await app.register(privacyRoutes);

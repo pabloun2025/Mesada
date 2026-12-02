@@ -37,6 +37,9 @@ let adult: Page;
 let kid: Page;
 let adminSecret = '';
 
+/** Hoy en la zona de la familia: pasada la medianoche de Madrid, la fecha UTC aún es ayer. */
+const madridToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date());
+
 async function login(page: Page, user: string, pass: string, child = false) {
   await page.goto('/entrar');
   // Si la primera carga se queda en blanco (máquina cargada), se recarga una vez en vez de esperar al tiempo límite.
@@ -1812,7 +1815,7 @@ test.describe.serial('Familia completa', () => {
     // Una franja horaria que no toca ahora no bloquea, y se ve con sus horas.
     const nowMin = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'Europe/Madrid' }).format(new Date()).replace(':', '.').split('.').reduce((h, m) => String(Number(h) * 60 + Number(m)), '0'));
     const away = nowMin < 12 * 60 ? ['22:00', '23:00'] : ['01:00', '02:00'];
-    const w = await api(adult, 'post', '/screen/blocks', { userId: me.id, kind: 'window', reason: 'Hora de dormir', endsOn: new Date().toISOString().slice(0, 10), windowStart: away[0], windowEnd: away[1] });
+    const w = await api(adult, 'post', '/screen/blocks', { userId: me.id, kind: 'window', reason: 'Hora de dormir', endsOn: madridToday(), windowStart: away[0], windowEnd: away[1] });
     expect(w.status).toBe(200);
     expect(w.body.label).toContain(`Sin pantalla de ${away[0]} a ${away[1]}`);
     await kid.reload();
@@ -1894,7 +1897,7 @@ test.describe.serial('Familia completa', () => {
     const me = (await api(kid, 'get', '/me')).body.user;
     const kidId = me.id;
     // Una tarea que da 15 min de pantalla (+N min se ve junto a los puntos y los euros).
-    const task = (await api(adult, 'post', '/tasks', { title: 'Preparar la mochila', points: 5, recurrence: 'daily', startDate: new Date().toISOString().slice(0, 10), assignees: [kidId], requiresApproval: true, bonus: { kind: 'screen', minutes: 15 } })).body;
+    const task = (await api(adult, 'post', '/tasks', { title: 'Preparar la mochila', points: 5, recurrence: 'daily', startDate: madridToday(), assignees: [kidId], requiresApproval: true, bonus: { kind: 'screen', minutes: 15 } })).body;
     expect(task.id ?? task.task?.id).toBeTruthy();
     const k = await newKidPhone(browser);
     await k.goto('/');
@@ -1950,7 +1953,7 @@ test.describe.serial('Familia completa', () => {
     const me = (await api(kid, 'get', '/me')).body.user;
     const hugo = (await api(adult, 'get', '/family')).body.members.find((m: any) => m.display_name === 'Hugo');
     expect((await api(kid, 'get', `/screen/${hugo.id}/state`)).status).toBe(403);
-    expect((await api(kid, 'post', '/screen/blocks', { userId: me.id, kind: 'days', reason: 'x', endsOn: new Date().toISOString().slice(0, 10) })).status).toBe(403);
+    expect((await api(kid, 'post', '/screen/blocks', { userId: me.id, kind: 'days', reason: 'x', endsOn: madridToday() })).status).toBe(403);
     expect((await api(kid, 'put', `/screen/rules/${me.id}`, { allowedDays: [1], dayMax: {}, requireApproval: false })).status).toBe(403);
     expect((await api(kid, 'post', '/screen/sessions', { userId: me.id, minutes: 5, mode: 'charge' })).status).toBe(403);
   });
@@ -2722,6 +2725,33 @@ test.describe.serial('Familia completa', () => {
     await expect(kid.getByText('Premio: Juego F27')).toBeVisible();
     await kid.goto('/');
     await expect(kid.getByRole('link', { name: /Reto:/ })).toBeVisible();
+  });
+
+  test('premios especiales: el adulto avisa de un premio y el hijo lo ve en Hoy a 375 px y lo da por visto', async () => {
+    await adult.goto('/premios');
+    await adult.getByRole('button', { name: 'Avisar de un premio' }).click();
+    const sheet = adult.getByRole('dialog', { name: 'Avisar de un premio' });
+    await sheet.getByRole('radio', { name: '🎬' }).click();
+    await sheet.getByLabel('Anuncio').fill('Si leéis 4 libros este mes, vamos al cine');
+    await sheet.getByLabel('Detalles (opcional)').fill('Apuntadlos en la nevera');
+    await sheet.getByRole('radio', { name: '2 semanas' }).click();
+    await sheet.getByRole('button', { name: 'Enviar anuncio' }).click();
+    await expect(sheet).toBeHidden();
+    const row = adult.getByTestId('announcement-row').filter({ hasText: 'vamos al cine' });
+    await expect(row).toBeVisible();
+    await expect(row).toContainText('Sin ver: Lucía');
+
+    await kid.setViewportSize({ width: 375, height: 800 });
+    await kid.goto('/');
+    const card = kid.getByTestId('announcement-card').filter({ hasText: 'vamos al cine' });
+    await expect(card).toContainText('Apuntadlos en la nevera');
+    const box = await card.boundingBox();
+    expect(box!.width).toBeLessThanOrEqual(375);
+    await card.getByRole('button', { name: 'Entendido' }).click();
+    await expect(card).toBeHidden();
+
+    await adult.reload();
+    await expect(adult.getByTestId('announcement-row').filter({ hasText: 'vamos al cine' })).toContainText('Visto por Lucía');
   });
 
   test('la app es instalable (manifest y service worker)', async () => {
