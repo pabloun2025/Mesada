@@ -545,9 +545,13 @@ export interface ScreenSession {
 }
 export interface ScreenChallenge { text: string; photo_required: boolean; effect: 'lift' | 'shorten'; days: number | null; status: 'open' | 'submitted' | 'approved' | 'rejected'; note: string; has_photo: boolean; done_at: string | null }
 export interface ScreenBlock {
-  id: string; kind: 'days' | 'window'; reason: string; starts_on: string; ends_on: string; window_start: string | null; window_end: string | null;
+  id: string; kind: 'days' | 'window' | 'tasks'; reason: string; starts_on: string; ends_on: string | null; window_start: string | null; window_end: string | null;
   state: 'active' | 'ended' | 'lifted'; label: string; blocked_now: boolean; challenge: ScreenChallenge | null; created_at: string;
+  /** Solo en «Primero las tareas» (D77): la lista con su estado y cuántas faltan. */
+  tasks: ScreenBlockTask[] | null; missing: number | null;
 }
+
+export interface ScreenBlockTask { id: string; title: string; state: 'done' | 'waiting' | 'todo' }
 export interface ScreenState {
   now: string; timezone: string; balance: number;
   buckets: { plan: { minutes: number; amount: number; expires_at: string | null }; earned: { minutes: number; amount: number; first_expires_at: string | null; lots: { minutes: number; expires_at: string }[] } };

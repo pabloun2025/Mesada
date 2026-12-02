@@ -135,6 +135,16 @@ describe('Primero las tareas (D77)', () => {
     expect((await F.mama.get(`/api/screen/blocks/last-tasks/${L()}`)).body).toEqual({ taskIds: [cama] });
   });
 
+  it('el panel del adulto resume cuántas lleva (1 de 2)', async () => {
+    const cama = await mkTask('Hacer la cama', false);
+    await lock({ taskIds: [cama], newTasks: [{ title: 'Recoger los legos' }] });
+    await F.luciaC.post(`/api/instances/${await instOf(cama)}/complete`);
+    const kid = (await F.mama.get('/api/dashboard')).body.kids.find((k: any) => k.id === L());
+    expect(kid.taskBlock).toEqual({ done: 1, total: 2 });
+    const hugo = (await F.mama.get('/api/dashboard')).body.kids.find((k: any) => k.id === F.ids.hugo);
+    expect(hugo.taskBlock).toBeNull();
+  });
+
   it('la descarga de datos incluye las tareas de los descansos', () => {
     expect(EXPORTED_TABLES).toContain('screen_block_tasks');
   });

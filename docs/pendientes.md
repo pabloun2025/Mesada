@@ -79,3 +79,12 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 - ✅ Chapas con grados bronce, plata y oro, premio por chapa y chapas propias («10 salidas a tiempo seguidas = juego F27») (D76).
 - ✅ Reto de la semana entre hermanos, cada uno contra la meta, con vitrina si la clasificación está activada (D76).
 - ⬜ Ver con la familia tras dos o tres semanas si las metas por defecto de los retos son justas para los dos hijos.
+
+## Tanda del 02/12 (en este orden)
+
+- ✅ «Primero las tareas»: pantalla cerrada hasta hacer unas tareas, que se abre sola al cumplirlas (D77).
+- ⬜ Avisos de premios y promociones de los padres a los hijos.
+- ⬜ Mejoras cortas: confirmación propia con deshacer (P3), cierre automático (P7), CSV (P8), no convertir puntos (P6), plantillas de tareas (P5).
+- ⬜ Turnos según quién la hizo la última vez y tareas «cada X días» (P4).
+- ⬜ Especificación v1.0 (P2b).
+- ⬜ Avisos push en el móvil (P2).

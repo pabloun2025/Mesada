@@ -665,6 +665,15 @@ export async function settleTaskBlocks(db: Db, userId: string): Promise<number> 
 }
 
 /** Tareas aún vigentes del último «Primero las tareas», para «Repetir el anterior». */
+/** Para el panel del adulto: «primero las tareas (1 de 3)», o null si no tiene ninguno abierto. */
+export async function taskBlockSummary(db: Db, userId: string): Promise<{ done: number; total: number } | null> {
+  await settleTaskBlocks(db, userId);
+  const open = await one<{ id: string }>(db, `SELECT id FROM screen_blocks WHERE user_id = $1 AND kind = 'tasks' AND status = 'active'`, [userId]);
+  if (!open) return null;
+  const items = await blockTaskItems(db, [open.id]);
+  return { done: items.filter((i) => i.state === 'done').length, total: items.length };
+}
+
 export async function lastTaskBlockTasks(adult: AuthUser, userId: string) {
   await childOf(getPool(), adult.familyId, userId);
   const last = await one<{ id: string }>(getPool(), `SELECT id FROM screen_blocks WHERE user_id = $1 AND family_id = $2 AND kind = 'tasks' ORDER BY created_at DESC LIMIT 1`, [userId, adult.familyId]);

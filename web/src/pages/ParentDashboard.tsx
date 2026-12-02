@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, CircleCheck, CircleCheckBig, ShoppingBag, MessageCircle, Flame, Gift, Hourglass, PartyPopper, TriangleAlert } from 'lucide-react';
+import { Banknote, CircleCheck, CircleCheckBig, ShoppingBag, MessageCircle, Flame, Gift, Hourglass, Lock, PartyPopper, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { euros, relative, weekdayLong } from '../lib/format';
@@ -84,6 +84,11 @@ export default function ParentDashboard() {
                           <BadgePin icon="Award" tier="oro" earned={k.badges.total > 0} size={16} />
                           {k.badges.total ? `${k.badges.total} ${k.badges.total === 1 ? 'chapa' : 'chapas'}${k.badges.oro ? `, ${k.badges.oro} de oro` : ''}` : 'Sin chapas todavía'}
                         </p>
+                      ) : null}
+                      {k.taskBlock ? (
+                        <Link to={`/pantalla?hijo=${k.id}`} className="mt-1 flex min-h-11 items-center gap-1.5 text-sm font-bold text-berry-deep dark:text-[#ff9dbf]">
+                          <Lock size={16} aria-hidden /> {k.display_name}: primero las tareas ({k.taskBlock.done} de {k.taskBlock.total})
+                        </Link>
                       ) : null}
                       <div className="mt-3">
                         <div className="mb-1 flex justify-between text-sm">

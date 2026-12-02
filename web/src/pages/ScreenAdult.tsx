@@ -8,7 +8,7 @@ import { useScreenState } from '../lib/screen-state';
 import { minutesHM } from '../lib/deadline';
 import type { ScreenBlock, ScreenPlanRow, ScreenSession, User } from '../lib/types';
 import { Avatar, Badge, Button, Disclosure, Loading, PageHeader, SectionTitle, useToast } from '../components/ui';
-import { Countdown, PendingSessionCard, ScreenBatteries, SessionsHistory, StopButton, TodayLine } from '../components/ScreenParts';
+import { BlockTaskList, Countdown, PendingSessionCard, ScreenBatteries, SessionsHistory, StopButton, TodayLine } from '../components/ScreenParts';
 import { BlockSheet, DeductMinutesSheet, ManualMinutesSheet, TimerSheet } from '../components/ScreenSheets';
 import { ScreenAdjustSheet } from '../components/ScreenAdjustSheet';
 import { PlanRow } from '../components/ScreenSettings';
@@ -26,7 +26,13 @@ function BlockRow({ b, child }: { b: ScreenBlock; child: User }) {
   return (
     <li className="card space-y-2 p-4">
       <p className="flex items-start gap-2 font-bold"><Lock size={17} className="mt-0.5 shrink-0 text-berry" aria-hidden /> {b.label}</p>
-      <p className="text-sm muted">Motivo: {b.reason}{b.blocked_now ? ' · en descanso ahora' : ''}</p>
+      {b.kind === 'tasks' && b.tasks ? (
+        <>
+          <p className="text-sm font-bold">{b.tasks.length - (b.missing ?? 0)} de {b.tasks.length} hechas</p>
+          <BlockTaskList tasks={b.tasks} />
+          {b.reason !== b.label ? <p className="text-sm muted">Motivo: {b.reason}</p> : null}
+        </>
+      ) : <p className="text-sm muted">Motivo: {b.reason}{b.blocked_now ? ' · en descanso ahora' : ''}</p>}
       {c ? (
         <p className="text-sm">
           Reto: «{c.text}» · {c.effect === 'lift' ? 'termina el descanso' : `acorta ${c.days} ${c.days === 1 ? 'día' : 'días'}`}{c.photo_required ? ' · con foto' : ''}{' '}

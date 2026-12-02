@@ -7,7 +7,7 @@ import { useSession } from '../lib/session';
 import { useScreenState } from '../lib/screen-state';
 import { minutesHM } from '../lib/deadline';
 import { Badge, Button, Disclosure, Loading, PageHeader, SectionTitle, useToast } from '../components/ui';
-import { Countdown, ScreenBatteries, SessionsHistory, StopButton, TodayLine } from '../components/ScreenParts';
+import { BlockTaskList, Countdown, ScreenBatteries, SessionsHistory, StopButton, TodayLine } from '../components/ScreenParts';
 import { ChallengeDoneSheet, ExtraSheet, UseScreenSheet } from '../components/ScreenSheets';
 import { ScreenList } from '../components/Ledger';
 import { expiryPhrase } from '../components/ScreenPanel';
@@ -19,7 +19,14 @@ function BlockCard({ b, onDone }: { b: ScreenBlock; onDone: (b: ScreenBlock) => 
   return (
     <li className="card space-y-2 border-berry/40 p-4">
       <p className="flex items-start gap-2 font-bold text-berry-deep dark:text-[#ff9dbf]"><Lock size={18} className="mt-0.5 shrink-0" aria-hidden /> {b.label}</p>
-      <p className="text-sm">Motivo: {b.reason}</p>
+      {b.kind === 'tasks' && b.tasks ? (
+        <>
+          <p className="font-bold">{b.missing ? `Te ${b.missing === 1 ? 'falta 1' : `faltan ${b.missing}`} para jugar:` : 'Todo hecho'}</p>
+          <BlockTaskList tasks={b.tasks} />
+          {b.reason !== b.label ? <p className="text-sm muted">Motivo: {b.reason}</p> : null}
+          <p className="text-sm muted">Cuando estén todas hechas, la pantalla se abre sola.</p>
+        </>
+      ) : <p className="text-sm">Motivo: {b.reason}</p>}
       {c ? (
         <div className="rounded-2xl bg-[var(--chip)] p-3 text-sm">
           <p className="font-bold">Reto: {c.text}</p>
