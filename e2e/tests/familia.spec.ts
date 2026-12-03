@@ -2539,9 +2539,13 @@ test.describe.serial('Familia completa', () => {
       const dialog = ap.getByRole('dialog', { name: 'Marcar tarea hecha · Bruno' });
       await expect(dialog).toBeVisible();
       // Solo salen las tareas de Bruno y ya va elegido.
-      const select = dialog.getByLabel('Tarea', { exact: true });
-      await expect(select.locator('option')).toHaveText(['Elige una tarea', 'Sacar la basura de Bruno']);
-      await select.selectOption({ label: 'Sacar la basura de Bruno' });
+      // Las tareas salen a la vista como tarjetas que se tocan, con el título entero.
+      await expect(dialog.getByRole('radio', { name: 'Hoy' })).toHaveAttribute('aria-checked', 'true');
+      const options = dialog.getByRole('radiogroup', { name: /Qué tarea/ }).getByRole('radio');
+      await expect(options).toHaveCount(1);
+      await options.filter({ hasText: 'Sacar la basura de Bruno' }).click();
+      // Elegida, la lista se recoge y se puede cambiar.
+      await expect(dialog.getByRole('button', { name: 'Cambiar de tarea' })).toBeVisible();
       await expect(dialog.getByText('La hizo Bruno')).toBeVisible();
       await dialog.getByRole('button', { name: 'Registrar tarea' }).click();
       await expect(dialog).toBeHidden();
