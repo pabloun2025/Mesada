@@ -41,7 +41,7 @@ evo() {
 case "${1:-estado}" in
   estado)
     echo "Envíos reales (NOTIFY_REAL_SEND): $(getv NOTIFY_REAL_SEND)"
-    echo "Correo: proveedor=$(getv EMAIL_PROVIDER) · clave de Resend: $(yesno "$(getv RESEND_API_KEY)") · remitente=$(getv MAIL_FROM)"
+    echo "Correo: proveedor=$(getv EMAIL_PROVIDER) $(getv EMAIL_PROVIDER_NAME) · clave de Resend: $(yesno "$(getv RESEND_API_KEY)") · clave SMTP: $(yesno "$(getv SMTP_PASS)") · remitente=$(getv MAIL_FROM)"
     tok=$(getv EVOLUTION_INSTANCE_TOKEN)
     echo "WhatsApp: instancia=$(getv EVOLUTION_INSTANCE) · token: $(yesno "$tok")"
     if [ -n "$tok" ]; then
@@ -129,7 +129,7 @@ case "${1:-estado}" in
     setv NOTIFY_REAL_SEND true
     reload_app
     echo "Envíos reales ACTIVADOS."
-    [ -n "$(getv RESEND_API_KEY)" ] || echo "AVISO: no hay clave de Resend; el correo seguirá simulado."
+    [ -n "$(getv RESEND_API_KEY)$(getv SMTP_PASS)" ] || echo "AVISO: no hay clave de correo; el correo seguirá simulado."
     [ -n "$(getv EVOLUTION_INSTANCE_TOKEN)" ] || echo "AVISO: falta preparar WhatsApp; seguirá simulado."
     ;;
   desactivar-envios)

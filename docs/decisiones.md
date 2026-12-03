@@ -343,3 +343,11 @@ Pedido: el responsable escribió su correo en «Usuario» y la app decía «Usua
 
 - Si lo escrito lleva `@`, se busca la cuenta adulta con ese correo (el correo es único). Los hijos siguen entrando con usuario y PIN.
 - La etiqueta para adultos dice «Usuario o correo», y el correo de «Cambia tu contraseña» recuerda el usuario.
+
+## D82 · Correo desde @juniorinc.app con Brevo (03/12)
+
+Pedido: que los correos salgan de una dirección @juniorinc.app usando la cuenta de Brevo del usuario.
+
+- El dominio `juniorinc.app` se autentica en Brevo (Remitentes › Dominios; Brevo escribe los registros en Cloudflare) y se envía por SMTP (`smtp-relay.brevo.com:587`) con una **clave SMTP**, que solo sirve para enviar y no da acceso a la cuenta.
+- Secretos del repositorio: `BREVO_SMTP_LOGIN` y `BREVO_SMTP_KEY`. Con los dos, el despliegue pone `EMAIL_PROVIDER=smtp`, `EMAIL_PROVIDER_NAME=brevo` y `MAIL_FROM=avisos@juniorinc.app`, y lo conserva en los despliegues siguientes. Sin ellos sigue Resend desde `mesada@veryfacil.org`.
+- El contacto de privacidad sigue siendo `privacidad@veryfacil.org`.
