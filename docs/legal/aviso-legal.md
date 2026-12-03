@@ -4,7 +4,7 @@ _Versión 2026-11-24 · Última actualización: 24 de noviembre de 2026_
 
 ## Quién está detrás
 
-Este sitio, **mesada.veryfacil.org**, y la aplicación **Junior Inc.** pertenecen y los gestiona **el responsable de DiploP**. Es un proyecto personal para familias, **sin publicidad, sin venta de datos y sin ánimo de lucro**.
+Este sitio, **juniorinc.app**, y la aplicación **Junior Inc.** pertenecen y los gestiona **el responsable de DiploP**. Es un proyecto personal para familias, **sin publicidad, sin venta de datos y sin ánimo de lucro**.
 
 Contacto para cualquier asunto: **privacidad@veryfacil.org**.
 

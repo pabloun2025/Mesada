@@ -40,6 +40,14 @@ declare module 'fastify' {
   }
 }
 
+const RETIRE_SW = `self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil((async () => {
+  for (const k of await caches.keys()) await caches.delete(k);
+  await self.registration.unregister();
+  for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url);
+})()));
+`;
+
 export async function buildApp(opts: { logger?: boolean } = {}): Promise<FastifyInstance> {
   const app = Fastify({
     logger: opts.logger === false ? false : { level: config.logLevel },
@@ -64,6 +72,20 @@ export async function buildApp(opts: { logger?: boolean } = {}): Promise<Fastify
     reply.header('Referrer-Policy', 'same-origin');
     reply.header('X-Frame-Options', 'DENY');
     reply.header('Permissions-Policy', 'camera=(self), geolocation=(), microphone=()');
+  });
+
+  // Dominio viejo (D80): las páginas van al dominio de APP_BASE_URL; la API sigue respondiendo
+  // para no cortar a quien ya la tiene abierta. Las PWA instaladas sirven la app desde su caché,
+  // así que en el dominio viejo sw.js es un trabajador que se retira y recarga la pestaña.
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return;
+    if (req.url.startsWith('/api/') || !config.appBaseUrl) return;
+    const host = (req.headers.host ?? '').split(':')[0].toLowerCase();
+    if (!config.legacyHosts.includes(host)) return;
+    if (req.url === '/sw.js' || req.url.startsWith('/sw.js?')) {
+      return reply.header('Cache-Control', 'no-store').type('application/javascript; charset=utf-8').send(RETIRE_SW);
+    }
+    return reply.redirect(config.appBaseUrl.replace(/\/$/, '') + req.url, 301);
   });
 
   app.addHook('onRequest', async (req) => {

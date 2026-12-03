@@ -1,7 +1,7 @@
 name: Dominio
 
-# Añade mesada.veryfacil.org al túnel de Cloudflare compartido. «comprobar» no cambia nada.
-# Secreto: CLOUDFLARE_API_TOKEN con permiso de DNS sobre veryfacil.org y de túneles en esa cuenta.
+# Añade un dominio de Mesada (mesada.veryfacil.org, juniorinc.app…) al túnel de Cloudflare compartido. «comprobar» no cambia nada.
+# Secreto: CLOUDFLARE_API_TOKEN con permiso de DNS sobre la zona y de túneles en esa cuenta.
 on:
   workflow_dispatch:
     inputs:
@@ -12,6 +12,9 @@ on:
       host:
         required: true
         default: mesada.veryfacil.org
+      zona:
+        required: true
+        default: veryfacil.org
 
 permissions:
   contents: read
@@ -24,4 +27,4 @@ jobs:
       - uses: actions/checkout@v4
       - env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: python3 deploy/cloudflare-hostname.py "${{ inputs.accion }}" "${{ inputs.host }}" veryfacil.org recordatorio.consulado.app http://mesada-app:3000
+        run: python3 deploy/cloudflare-hostname.py "${{ inputs.accion }}" "${{ inputs.host }}" "${{ inputs.zona }}" recordatorio.consulado.app http://mesada-app:3000

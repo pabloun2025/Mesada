@@ -1224,7 +1224,7 @@ test.describe.serial('Familia completa', () => {
     await expect(d.getByRole('heading', { name: 'Cómo funciona' })).toBeVisible();
     await expect(d.getByRole('img', { name: 'Junior Inc.' }).first()).toBeVisible();
     await expect(d.getByRole('img', { name: /osito Junior/ })).toBeVisible();
-    await expect(d.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://mesada.veryfacil.org/brand/og-image.jpg');
+    await expect(d.locator('meta[property="og:image"]')).toHaveAttribute('content', 'https://juniorinc.app/brand/og-image.jpg');
     await expect(d.locator('meta[property="og:title"]')).toHaveAttribute('content', 'Junior Inc.');
     await expect(d.locator('meta[name="twitter:card"]')).toHaveAttribute('content', 'summary_large_image');
     await d.screenshot({ path: `${SHOTS}/46-bienvenida-escritorio.png`, fullPage: true });

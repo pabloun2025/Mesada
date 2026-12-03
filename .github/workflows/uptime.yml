@@ -1,6 +1,6 @@
 name: Vigilancia
 
-# Cada 15 minutos pregunta a https://mesada.veryfacil.org/api/health. Si no responde 200, el trabajo falla y
+# Cada 15 minutos pregunta a https://juniorinc.app/api/health. Si no responde 200, el trabajo falla y
 # GitHub avisa por correo a quien tenga activadas las notificaciones de Actions (Settings › Notifications).
 # No usa secretos ni envía datos: /api/health es público y solo dice «ok» y si la base responde.
 # Nota: GitHub puede retrasar unos minutos las ejecuciones programadas y desactiva las programaciones de repositorios
@@ -24,7 +24,7 @@ jobs:
       - name: Comprobar /api/health
         run: |
           set -u
-          url='https://mesada.veryfacil.org/api/health'
+          url='https://juniorinc.app/api/health'
           # Tres intentos con pausa, para no avisar por un parpadeo de red.
           for i in 1 2 3; do
             code=$(curl -sS -o /tmp/health.json -w '%{http_code}' --max-time 20 "$url" || true)

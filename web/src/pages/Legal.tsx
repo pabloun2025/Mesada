@@ -15,7 +15,7 @@ export default function Legal({ doc }: { doc: LegalDoc }) {
     // Cada página legal es su propia dirección canónica para los buscadores.
     const canonical = document.querySelector<HTMLLinkElement>('link[rel=canonical]');
     const prevCanonical = canonical?.href;
-    canonical?.setAttribute('href', `https://mesada.veryfacil.org${meta.to}`);
+    canonical?.setAttribute('href', `https://juniorinc.app${meta.to}`);
     window.scrollTo(0, 0);
     return () => {
       document.title = prev;
