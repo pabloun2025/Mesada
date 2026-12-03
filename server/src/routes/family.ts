@@ -5,7 +5,7 @@ import { hashPassword, requireAdult, requirePrincipal, requireUser, verifyPasswo
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { config } from '../lib/config.js';
 import { audit } from '../lib/audit.js';
-import { getFamily } from '../lib/family.js';
+import { familyToday, getFamily } from '../lib/family.js';
 import { adultPassword, childSecret, publicUser, resetLoginFailures, usernameSchema } from './auth.js';
 import { CURRENCIES } from '../lib/currency.js';
 import { isRelativeKind } from '../lib/kinship.js';
@@ -47,6 +47,8 @@ export default async function familyRoutes(app: FastifyInstance) {
         ratePoints: z.number().int().min(1).max(100000).optional(),
         rateCents: z.number().int().min(0).max(1000000).optional(),
         settlementPeriod: z.enum(['week', 'month']).optional(),
+        autoSettleEnabled: z.boolean().optional(),
+        autoSettleWeekday: z.number().int().min(1).max(7).optional(),
         capCents: z.number().int().min(0).max(10000000).nullable().optional(),
         leaderboardEnabled: z.boolean().optional(),
         celebrationsEnabled: z.boolean().optional(),
@@ -84,6 +86,11 @@ export default async function familyRoutes(app: FastifyInstance) {
        WHERE id = $1`,
       [u.familyId, b.name ?? null, b.ratePoints ?? null, b.rateCents ?? null, b.settlementPeriod ?? null, b.capCents !== undefined, b.capCents ?? null, b.leaderboardEnabled ?? null, b.celebrationsEnabled ?? null, b.timezone ?? null, b.currency ?? null],
     );
+    // Cierre automático. Al encenderlo de nuevo solo cuenta desde hoy: nunca cierra de golpe semanas pasadas.
+    if (b.autoSettleWeekday !== undefined) await getPool().query('UPDATE families SET auto_settle_weekday = $2 WHERE id = $1', [u.familyId, b.autoSettleWeekday]);
+    if (b.autoSettleEnabled !== undefined && b.autoSettleEnabled !== before.auto_settle_enabled) {
+      await getPool().query('UPDATE families SET auto_settle_enabled = $2, auto_settle_since = $3 WHERE id = $1', [u.familyId, b.autoSettleEnabled, familyToday(before)]);
+    }
     // Ajustes del banco: columna por campo, solo los que llegan.
     const bankCols: Record<string, string> = {
       bankExchangeEnabled: 'bank_exchange_enabled', bankExchangeMinPoints: 'bank_exchange_min_points', bankWithdrawEnabled: 'bank_withdraw_enabled',

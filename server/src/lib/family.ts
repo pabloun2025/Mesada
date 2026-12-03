@@ -11,6 +11,10 @@ export interface Family {
   rate_cents: number;
   settlement_period: 'week' | 'month';
   cap_cents: number | null;
+  auto_settle_enabled: boolean;
+  /** Día ISO (1 = lunes … 7 = domingo) en que se cierra solo la semana anterior. */
+  auto_settle_weekday: number;
+  auto_settle_since: string;
   leaderboard_enabled: boolean;
   celebrations_enabled: boolean;
   bank_exchange_enabled: boolean;

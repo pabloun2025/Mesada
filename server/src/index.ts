@@ -4,6 +4,7 @@ import { getPool, many, migrate } from './lib/db.js';
 import { ensureInstances } from './lib/instances.js';
 import { processOutbox } from './lib/notify/worker.js';
 import { runWeeklyBank } from './lib/savings.js';
+import { runAutoSettle } from './lib/money.js';
 import { closeChallenges } from './lib/challenges.js';
 import { maybeNightlyCleanup } from './lib/cleanup.js';
 import { runScreenExpiry, runScreenPlans } from './lib/screen.js';
@@ -19,6 +20,8 @@ async function tick() {
     const fams = await many(getPool(), 'SELECT id FROM families');
     for (const f of fams) {
       await ensureInstances(getPool(), f.id);
+      // Cierre automático del periodo (por defecto, el lunes a las 8:00). Idempotente por hijo y periodo.
+      await runAutoSettle(getPool(), f.id);
       // Trabajo del lunes: interés del ahorro y cuotas de préstamos (idempotente, se repite sin riesgo).
       await runWeeklyBank(getPool(), f.id);
       // Cierre del reto de la semana pasada: resultados, premios y avisos (idempotente).

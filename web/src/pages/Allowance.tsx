@@ -155,6 +155,8 @@ function Tile({ label, value, note, hero, wide }: { label: string; value: React.
   );
 }
 
+const WEEKDAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
 export default function Allowance() {
   const { family } = useSession();
   const fam = useQuery({ queryKey: ['family'], queryFn: () => api<{ members: User[] }>('/family') });
@@ -238,6 +240,9 @@ export default function Allowance() {
       <Sheet open={closing} onClose={() => setClosing(false)} title={`Cerrar la ${periodName} anterior`}
         footer={<Button className="w-full" loading={settle.isPending} onClick={() => settle.mutate()}>Convertir puntos en dinero</Button>}>
         <p className="muted">Los puntos disponibles de cada hijo se convertirán en euros ({family.rate_points} pts = {euros(family.rate_cents)}){family.cap_cents != null ? `, con un máximo de ${euros(family.cap_cents)} por ${periodName}. Lo que pase del límite se queda en puntos` : ''}. Cada {periodName} solo se puede cerrar una vez.</p>
+        <p className="mt-3 text-sm muted">{family.auto_settle_enabled
+          ? `También se cierra sola ${family.settlement_period === 'week' ? `cada ${WEEKDAY_NAMES[(family.auto_settle_weekday ?? 1) - 1]}` : 'el día 1 de cada mes'} a las 8:00. Puedes cambiarlo en Ajustes.`
+          : 'El cierre automático está apagado. Puedes encenderlo en Ajustes.'}</p>
       </Sheet>
       {sheet?.kind === 'pay' ? <PaySheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'expense' ? <ExpenseSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}

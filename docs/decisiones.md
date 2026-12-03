@@ -314,3 +314,14 @@ Pedido: que los padres puedan avisar a los hijos de premios o promociones especi
 - **Avisos automáticos** (`lib/promo-notices.ts`): al poner o cambiar el premio de una chapa (del catálogo o propia, también al crearla con premio), al poner el reto de **esta** semana y al activar una promoción de tarea (solo a los hijos asignados). Quitar un premio no avisa. La clave de deduplicación lleva el premio (huella del texto), así que guardar lo mismo dos veces no repite; volver a un premio anterior tampoco. El reto de la semana que viene no avisa al crearse.
 - **Anuncio especial** de texto libre (migración 026, `announcements` + `announcement_recipients`, ruta `/api/announcements`): solo adultos completos; emoticono de una lista corta, título (≤ 80), detalles (≤ 300), todos los hijos o los elegidos y de 1 a 30 días. Llega como aviso `promo` y se ve arriba en Hoy hasta que caduca, se retira o el hijo pulsa «Entendido». El adulto lo ve en Premios con «Visto por…» y lo puede retirar (el aviso ya enviado no se borra). Tope de 20 vivos por familia (409 `announcement_cap`). Se descarga en `recompensas.json` y la limpieza borra los que llevan 90 días caducados o retirados.
 - Fuera por ahora: programar anuncios, imágenes, anuncios a parientes y avisar el lunes del reto que se dejó preparado.
+
+## D79 · Cierre automático del periodo (03/12)
+
+Pedido: que el cierre de la semana se pueda programar y que por defecto sea el lunes, el día que se paga. Antes solo se cerraba a mano con «Cerrar semana».
+
+- **Migración 027:** `auto_settle_enabled` (encendido por defecto), `auto_settle_weekday` (1 = lunes … 7 = domingo; por defecto 1) y `auto_settle_since`.
+- **Cuándo:** la semana (lunes a domingo) se cierra el día elegido de la semana siguiente a partir de las 8:00 de la zona de la familia; el mes, el día 1 del siguiente. La tarea periódica (`runAutoSettle`, cada 5 minutos) es idempotente: si el servidor no corrió ese día, cierra en cuanto puede dentro del periodo nuevo. Los hijos ya cerrados a mano se saltan.
+- **Sin cierres por sorpresa:** solo se cierran periodos que terminan el día de `auto_settle_since` o después. Al desplegar, las familias que ya existían empiezan con la semana en curso, y al volver a encenderlo cuenta desde ese día.
+- **Quién:** el cierre lo hace el sistema (`created_by` nulo, auditoría con `auto: true`). El hijo recibe el aviso de siempre salvo si el cierre es a cero. Los adultos reciben un único aviso «Cierre automático de la semana: X por pagar» con el importe de cada hijo. El pago se sigue registrando a mano.
+- **Ajustes › Puntos y dinero:** interruptor «Cierre automático» y, con cierre semanal, «Día del cierre» (lunes a domingo). La hoja «Cerrar la semana anterior» de Mesada lo recuerda.
+
