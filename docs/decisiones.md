@@ -343,3 +343,13 @@ Pedido: el responsable escribió su correo en «Usuario» y la app decía «Usua
 
 - Si lo escrito lleva `@`, se busca la cuenta adulta con ese correo (el correo es único). Los hijos siguen entrando con usuario y PIN.
 - La etiqueta para adultos dice «Usuario o correo», y el correo de «Cambia tu contraseña» recuerda el usuario.
+
+## D82 · Correo desde @juniorinc.app con Brevo (03/12)
+
+Pedido: que los correos salgan de una dirección @juniorinc.app usando la cuenta de Brevo del usuario.
+
+- Secreto del repositorio `BREVO_API_KEY` (clave API de Brevo). Con él, el despliegue pone `EMAIL_PROVIDER=brevo` y `MAIL_FROM=avisos@juniorinc.app`, y lo conserva en los despliegues siguientes. Sin él sigue Resend desde `mesada@veryfacil.org`.
+- `BrevoEmailProvider` envía por la API transaccional (`/v3/smtp/email`). Brevo no garantiza la idempotencia: un corte de red queda incierto y no se reintenta, para no duplicar.
+- Actions › **Correo con Brevo** (`deploy/brevo-dominio.py`): añade el dominio en Brevo, crea en Cloudflare solo los registros que faltan (no toca un DMARC o CNAME que ya exista), pide la autenticación y crea el remitente. Se lanza **antes** del despliegue, porque desplegar con la clave cambia ya el remitente.
+- La clave API da acceso a toda la cuenta de Brevo: solo vive en los secretos de GitHub y en `.env.production` (permisos 600), nunca en registros.
+- El contacto de privacidad sigue siendo `privacidad@veryfacil.org`.

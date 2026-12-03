@@ -1,0 +1,31 @@
+name: Correo con Brevo
+
+# Autentica juniorinc.app en Brevo (registros DNS en Cloudflare) y crea el remitente avisos@juniorinc.app (D82).
+# «comprobar» no cambia nada. Secretos: BREVO_API_KEY y CLOUDFLARE_API_TOKEN.
+on:
+  workflow_dispatch:
+    inputs:
+      accion:
+        required: true
+        type: choice
+        options: [comprobar, crear]
+      dominio:
+        required: true
+        default: juniorinc.app
+      remitente:
+        required: true
+        default: avisos@juniorinc.app
+
+permissions:
+  contents: read
+
+jobs:
+  brevo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: python3 deploy/brevo-dominio.py "${{ inputs.accion }}" "${{ inputs.dominio }}" "${{ inputs.remitente }}" "Junior Inc."

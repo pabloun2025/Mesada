@@ -33,6 +33,9 @@ def dotenv(p):
 boot = json.loads(boot_path.read_text()) if boot_path.exists() else {}
 old = dotenv(out_path)
 pick = lambda k, d='': boot.get(k) or old.get(k) or d
+# D82: con la clave de Brevo (secreto BREVO_API_KEY) el correo sale por Brevo desde avisos@juniorinc.app.
+brevo_key = boot.get('BREVO_API_KEY') or old.get('BREVO_API_KEY', '')
+brevo = bool(brevo_key)
 values = {
     'POSTGRES_PASSWORD': old.get('POSTGRES_PASSWORD') or secrets.token_hex(32),
     # Cifra los secretos de la verificación en dos pasos. Si cambia, hay que volver a activarla.
@@ -49,15 +52,17 @@ values = {
     'NOTIFY_WHATSAPP_DAILY_CAP': pick('NOTIFY_WHATSAPP_DAILY_CAP', '40'),
     # Correo: Resend (como firmador, dominio veryfacil.org ya verificado), con una clave propia de Mesada
     # de «Sending access» limitada a veryfacil.org.
-    'EMAIL_PROVIDER': pick('EMAIL_PROVIDER', 'resend'),
+    'EMAIL_PROVIDER': 'brevo' if brevo else pick('EMAIL_PROVIDER', 'resend'),
     'RESEND_API_KEY': pick('RESEND_API_KEY'),
-    'MAIL_FROM': pick('MAIL_FROM', 'mesada@veryfacil.org'),
+    'MAIL_FROM': 'avisos@juniorinc.app' if brevo else pick('MAIL_FROM', 'mesada@veryfacil.org'),
     'MAIL_FROM_NAME': 'Junior Inc.' if pick('MAIL_FROM_NAME', 'Junior Inc.') in ('Mesada', 'DiploP') else pick('MAIL_FROM_NAME', 'Junior Inc.'),
     # WhatsApp: instancia propia en la Evolution de consulares, con su token (no la clave global).
     'EVOLUTION_INSTANCE': pick('EVOLUTION_INSTANCE', 'mesada'),
     'EVOLUTION_INSTANCE_TOKEN': old.get('EVOLUTION_INSTANCE_TOKEN', ''),
     'BACKUP_KEEP_DAYS': '14',
 }
+if brevo:
+    values['BREVO_API_KEY'] = brevo_key
 # Opcionales que se ponen a mano en el servidor y los despliegues NO deben borrar: copia externa cifrada en R2 (D52),
 # límites y topes de abuso (D50). Solo se escriben si ya tienen valor.
 for k in ('R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'BACKUP_PASSPHRASE', 'R2_RETENTION_DAYS', 'R2_PREFIX',
