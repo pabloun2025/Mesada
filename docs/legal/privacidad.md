@@ -6,7 +6,7 @@ Junior Inc. es una aplicación para que las familias reparta tareas, puntos y me
 
 ## Quién es el responsable
 
-El responsable del tratamiento es **el responsable de DiploP** (el titular del servicio que ves en mesada.veryfacil.org). Para cualquier asunto de privacidad escribe a **privacidad@veryfacil.org**.
+El responsable del tratamiento es **el responsable de DiploP** (el titular del servicio que ves en juniorinc.app). Para cualquier asunto de privacidad escribe a **privacidad@veryfacil.org**.
 
 ## Los menores y el consentimiento
 

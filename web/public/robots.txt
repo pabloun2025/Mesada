@@ -8,4 +8,4 @@ Allow: /brand/
 Disallow: /api/
 Disallow: /
 
-Sitemap: https://mesada.veryfacil.org/sitemap.xml
+Sitemap: https://juniorinc.app/sitemap.xml

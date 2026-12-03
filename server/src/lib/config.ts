@@ -21,6 +21,8 @@ export const config = {
   authRateLimit: Number(process.env.AUTH_RATE_LIMIT ?? 10),
   /** URL pública, para los enlaces de correos y WhatsApp. */
   appBaseUrl: process.env.APP_BASE_URL ?? '',
+  /** Dominios antiguos que redirigen al de APP_BASE_URL (D80), separados por comas. */
+  legacyHosts: (process.env.LEGACY_HOSTS ?? '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean),
   logLevel: process.env.LOG_LEVEL ?? 'info',
   /** Detrás del túnel de Cloudflare la IP real llega en CF-Connecting-IP (que el cliente no puede falsear). */
   trustCloudflareIp: bool(process.env.TRUST_CLOUDFLARE_IP, true),

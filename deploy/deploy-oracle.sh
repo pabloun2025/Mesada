@@ -37,7 +37,9 @@ values = {
     'POSTGRES_PASSWORD': old.get('POSTGRES_PASSWORD') or secrets.token_hex(32),
     # Cifra los secretos de la verificación en dos pasos. Si cambia, hay que volver a activarla.
     'SECRET_KEY': old.get('SECRET_KEY') or secrets.token_hex(32),
-    'APP_BASE_URL': pick('APP_BASE_URL', 'https://mesada.veryfacil.org'),
+    # Dominio principal desde la D80; el antiguo pasa a redirigir (LEGACY_HOSTS).
+    'APP_BASE_URL': 'https://juniorinc.app' if pick('APP_BASE_URL', 'https://juniorinc.app') == 'https://mesada.veryfacil.org' else pick('APP_BASE_URL', 'https://juniorinc.app'),
+    'LEGACY_HOSTS': pick('LEGACY_HOSTS', 'mesada.veryfacil.org,www.juniorinc.app'),
     'COOKIE_SECURE': 'true',
     'ALLOW_REGISTRATION': pick('ALLOW_REGISTRATION', 'false'),
     'LOG_LEVEL': 'info',

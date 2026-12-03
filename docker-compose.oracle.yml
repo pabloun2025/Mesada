@@ -2,7 +2,7 @@
 # - Proyecto propio «mesada-prod»: no comparte contenedores, volúmenes ni base de datos con nadie.
 # - Se une a la red de consulares (citas-prod_interna) SOLO con el contenedor de la app, con alias propio,
 #   para que el túnel de Cloudflare le llegue y para hablar con Evolution API. PostgreSQL queda en su red interna.
-# - Sin puertos publicados en el servidor: la entrada es el túnel (mesada.veryfacil.org → http://mesada-app:3000).
+# - Sin puertos publicados en el servidor: la entrada es el túnel (juniorinc.app → http://mesada-app:3000).
 # Despliegue: deploy/deploy-oracle.sh (lo lanza .github/workflows/oracle-deploy.yml).
 name: mesada-prod
 

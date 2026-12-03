@@ -325,3 +325,14 @@ Pedido: que el cierre de la semana se pueda programar y que por defecto sea el l
 - **Quién:** el cierre lo hace el sistema (`created_by` nulo, auditoría con `auto: true`). El hijo recibe el aviso de siempre salvo si el cierre es a cero. Los adultos reciben un único aviso «Cierre automático de la semana: X por pagar» con el importe de cada hijo. El pago se sigue registrando a mano.
 - **Ajustes › Puntos y dinero:** interruptor «Cierre automático» y, con cierre semanal, «Día del cierre» (lunes a domingo). La hoja «Cerrar la semana anterior» de Mesada lo recuerda.
 
+
+## D80 · Dominio principal juniorinc.app (03/12)
+
+Pedido: el usuario compró `juniorinc.app` en Cloudflare y eligió que sea el dominio principal y que el viejo redirija.
+
+- **Túnel:** `juniorinc.app` y `www.juniorinc.app` → `http://mesada-app:3000` en el mismo túnel compartido (Actions › Dominio, con la nueva entrada `zona`).
+- **Enlaces:** `APP_BASE_URL=https://juniorinc.app` (correos y WhatsApp). `deploy-oracle.sh` sustituye el valor antiguo en lugar de conservarlo.
+- **Redirección:** el servidor responde 301 a `https://juniorinc.app` + la misma ruta para las lecturas (GET/HEAD) que llegan por los dominios de `LEGACY_HOSTS` (`mesada.veryfacil.org,www.juniorinc.app`). `/api/*` sigue respondiendo en el dominio viejo para no cortar a nadie a medias.
+- **PWA instaladas:** sirven la app desde su caché y no ven la redirección; en el dominio viejo `/sw.js` es un trabajador que borra la caché, se da de baja y recarga la pestaña, que ya cae en la redirección. La sesión no pasa de un dominio a otro: hay que entrar una vez de nuevo.
+- **Correo:** sigue saliendo de `mesada@veryfacil.org` (Resend solo tiene verificado veryfacil.org) y el contacto de privacidad sigue en `privacidad@veryfacil.org`. Los textos legales solo cambian el nombre del sitio, sin nueva versión.
+- **Pendiente:** los vídeos ya publicados muestran `mesada.veryfacil.org`; funcionan porque redirige. Se actualizarán en la próxima grabación.
