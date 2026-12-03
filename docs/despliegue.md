@@ -4,7 +4,7 @@ Hay dos formas de desplegar:
 - **A. Infraestructura compartida con TEINVITO** (VM de Oracle, túnel de Cloudflare y Evolution), con correo por Resend como firmador: es la elegida. Ver el apartado 0 y el análisis en `infraestructura-compartida.md`.
 - **B. Servidor propio e independiente** (apartados 1 a 6), con `docker-compose.yml`.
 
-## 0. Infraestructura compartida (mesada.veryfacil.org)
+## 0. Infraestructura compartida (juniorinc.app; antes mesada.veryfacil.org, que redirige: D80)
 
 Orden recomendado. Los pasos marcados con 👤 los hace el usuario, porque necesitan cuentas o secretos:
 
@@ -78,7 +78,7 @@ rm -rf backups/restaurar
 
 ## 0.c. Vigilancia y privacidad (lo que queda de tu parte)
 
-- 👤 **Avisos de caída:** `.github/workflows/uptime.yml` llama cada 15 minutos a `https://mesada.veryfacil.org/api/health` y falla si no da 200 en tres intentos. GitHub te avisa por correo si tienes activadas las notificaciones de Actions: GitHub → Settings → Notifications → *Actions* → *Send notifications for failed workflows only* (y correo marcado). Las programaciones se desactivan tras 60 días sin actividad en el repositorio: si pasa, se reactiva en la pestaña Actions.
+- 👤 **Avisos de caída:** `.github/workflows/uptime.yml` llama cada 15 minutos a `https://juniorinc.app/api/health` y falla si no da 200 en tres intentos. GitHub te avisa por correo si tienes activadas las notificaciones de Actions: GitHub → Settings → Notifications → *Actions* → *Send notifications for failed workflows only* (y correo marcado). Las programaciones se desactivan tras 60 días sin actividad en el repositorio: si pasa, se reactiva en la pestaña Actions.
 - **Errores del servidor:** cada 5xx devuelve a la persona un código de 8 letras («indica este código: K7M2QX9R») y queda en el registro del contenedor y en la tabla `server_errors` (30 días, sin datos personales). Para buscarlo: `docker compose … logs app | grep K7M2QX9R`, o la administración verificada con `GET /api/admin/errors?id=K7M2QX9R`.
 - 👤 **Correo de privacidad:** `privacidad@veryfacil.org` aparece en los textos legales. Tiene que existir y llegarte (por ejemplo, Cloudflare → Email Routing → reenviar a tu correo). Plazo legal de respuesta a los derechos: un mes.
 - 👤 **Antes de abrir el registro** (`ALLOW_REGISTRATION=true` o el interruptor de Administración): relee los textos de `docs/legal/` y confirma que lo que dicen sigue siendo verdad (proveedores, región del servidor de Oracle, retención). Si cambias algo de fondo, sube `LEGAL_VERSION` en `server/src/lib/legal.ts` y la versión de los tres `.md`, y ejecuta `cd web && npm run legal`.
