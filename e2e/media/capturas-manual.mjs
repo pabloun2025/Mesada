@@ -139,7 +139,7 @@ try {
     await scrollTo(d.getByLabel('Lunes a viernes'));
     await shot(A, '11-hora-limite');
     await d.locator('summary', { hasText: 'Bono extra' }).click();
-    await d.getByLabel('Tipo de bono').selectOption('screen');
+    await d.getByRole('radiogroup', { name: 'Tipo de bono' }).getByRole('radio', { name: 'Minutos de pantalla' }).click();
     await d.getByLabel('Minutos de pantalla').fill('30');
     await scrollTo(d.getByLabel('Minutos de pantalla'));
     await shot(A, '12-bono-extra');

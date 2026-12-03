@@ -1,29 +1,19 @@
 import { useId, useState } from 'react';
-import { Check, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { ApiError, api, post } from '../lib/api';
 import { useInvalidateAll } from '../lib/hooks';
 import type { Instance, User } from '../lib/types';
 import { addDays, fmtDate } from '../lib/format';
-import { Button, Field, PointsPill, Segmented, Sheet, useToast } from './ui';
+import { Button, Field, OptionCard, PointsPill, Segmented, Sheet, useToast } from './ui';
 
 type When = 'today' | 'yesterday' | 'other';
 /** A partir de cuántas tareas sale el buscador. */
 const SEARCH_FROM = 7;
 
 function TaskOption({ task, meta, checked, onSelect }: { task: Instance; meta: string; checked: boolean; onSelect: () => void }) {
-  return (
-    <button type="button" role="radio" aria-checked={checked} onClick={onSelect}
-      className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${checked ? 'border-tangerine bg-tangerine-soft dark:bg-tangerine/15' : 'border-[var(--line)] bg-[var(--card)] active:bg-[var(--chip)]'}`}>
-      <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--chip)] text-xl">{task.icon || '✅'}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block font-bold leading-snug [overflow-wrap:anywhere]">{task.title}</span>
-        {meta ? <span className="block text-sm muted">{meta}</span> : null}
-      </span>
-      {checked ? <Check size={20} className="shrink-0 text-tangerine-deep dark:text-tangerine" aria-hidden /> : <PointsPill points={task.points} />}
-    </button>
-  );
+  return <OptionCard checked={checked} onSelect={onSelect} icon={task.icon || '✅'} title={task.title} meta={meta} trailing={<PointsPill points={task.points} />} />;
 }
 
 /**

@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { api, post } from '../lib/api';
 import { ConsentBox, Honeypot } from '../components/Consent';
-import { Button, Field, Segmented } from '../components/ui';
+import { Button, ChipChoice, Field, Segmented } from '../components/ui';
 import { KINSHIPS } from '../lib/kinship';
 import { AuthShell } from './AuthShell';
 
@@ -40,14 +40,8 @@ export function Setup() {
       <form onSubmit={submit} className="relative space-y-4">
         <Field label="Nombre de la familia">{(id) => <input id={id} className="field" placeholder="Familia García…" value={f.familyName} onChange={set('familyName')} required />}</Field>
         <Field label="Tu nombre">{(id) => <input id={id} className="field" value={f.displayName} onChange={set('displayName')} required />}</Field>
-        <Field label="Tu parentesco (opcional)">
-          {(id) => (
-            <select id={id} className="field" value={relationship} onChange={(e) => setRelationship(e.target.value)}>
-              <option value="">Sin indicar</option>
-              {KINSHIPS.filter((k) => !k.relative).map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </select>
-          )}
-        </Field>
+        <ChipChoice label="Tu parentesco (opcional)" value={relationship} onChange={setRelationship}
+          options={[{ value: '', label: 'Sin indicar' }, ...KINSHIPS.filter((k) => !k.relative).map((k) => ({ value: k.value as string, label: k.label }))]} />
         <Segmented label="Moneda de la familia" value={currency} onChange={setCurrency} options={[{ value: 'EUR', label: '€ Euro' }, { value: 'USD', label: '$ Dólar' }]} />
         <p className="-mt-2 text-sm muted">Solo cambia el símbolo y el formato (6,00 € o $6.00). Puedes cambiarla luego en Ajustes.</p>
         <Field label="Usuario" hint="Letras, números, punto o guion. Sin espacios.">

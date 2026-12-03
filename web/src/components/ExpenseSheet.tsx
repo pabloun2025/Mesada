@@ -5,7 +5,7 @@ import { currencySymbol, euros, getCurrency, num, parseEuros, type Currency } fr
 import { useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import type { ExpenseBreakdown, ExpenseContribution, ExpenseRule, User } from '../lib/types';
-import { Button, Field, Segmented, Sheet, useToast } from './ui';
+import { Button, ChoiceList, Field, Segmented, Sheet, useToast } from './ui';
 
 const MODES = [{ value: 'percent', label: 'Porcentaje' }, { value: 'amount', label: 'Importe fijo' }] as const;
 
@@ -189,10 +189,8 @@ export function ExpenseSheet({ child, onClose }: { child: User; onClose: () => v
         <fieldset disabled={preview.isPending} className="space-y-4">
           <Field label="Motivo">{(id) => <input id={id} className="field" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Entrada de cine" />}</Field>
           <Field label={`Precio total (${symbol})`}>{(id) => <input id={id} className="field" inputMode="decimal" maxLength={12} value={total} onChange={(e) => setTotal(e.target.value)} />}</Field>
-          {rules.data?.rules.length || ruleId ? <Field label="Regla de gasto">{(id) => <select id={id} className="field" value={ruleId} onChange={(e) => { setRuleId(e.target.value); setOverride(false); setReason(''); }}>
-            <option value="">Aportación manual</option>
-            {rules.data?.rules.map((rule) => <option key={rule.id} value={rule.id}>{rule.title} · {ruleContribution(rule)}</option>)}
-          </select>}</Field> : null}
+          {rules.data?.rules.length || ruleId ? <ChoiceList label="Regla de gasto" value={ruleId} onChange={(v) => { setRuleId(v); setOverride(false); setReason(''); }} searchLabel="Buscar regla"
+            options={[{ value: '', title: 'Aportación manual', meta: 'Decides tú cuánto pone la familia' }, ...(rules.data?.rules ?? []).map((rule) => ({ value: rule.id, title: rule.title, meta: ruleContribution(rule) }))]} /> : null}
           {ruleId ? <label className="flex min-h-11 items-center gap-2 text-sm font-bold"><input type="checkbox" checked={override} onChange={(e) => setOverride(e.target.checked)} /> Hacer una excepción</label> : null}
           {!ruleId || override ? <>
             <Segmented label="Cómo aporta la familia" value={mode} onChange={setMode} options={[...MODES]} wrap />

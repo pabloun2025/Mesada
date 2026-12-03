@@ -8,7 +8,7 @@ import { SCREEN_CATEGORIES } from '../lib/screen';
 import { minutesHM } from '../lib/deadline';
 import { unlockAudio } from '../lib/alarm';
 import type { Instance, ScreenCategory, ScreenState, Task, User } from '../lib/types';
-import { Field, Segmented, Sheet, Button, Toggle, useToast } from './ui';
+import { ChipChoice, Field, Segmented, Sheet, Button, Toggle, useToast } from './ui';
 import { AmountSheet } from './AmountSheet';
 import { CategoryPicker } from './MoneySheets';
 
@@ -144,12 +144,8 @@ export function DeductMinutesSheet({ child, onClose }: { child: User; onClose: (
           <Segmented label="Tipo de uso" value={kind} onChange={setKind} options={[
             { value: 'plan', label: 'Uso del plan' }, { value: 'extra', label: 'Extra autorizado' },
           ]} />
-          <Field label="Categoría (opcional)">{(id) => (
-            <select id={id} className="field" value={category} onChange={(event) => setCategory(event.target.value as ScreenCategory | '')}>
-              <option value="">Sin categoría</option>
-              {SCREEN_CATEGORIES.map((value) => <option key={value.value} value={value.value}>{value.label}</option>)}
-            </select>
-          )}</Field>
+          <ChipChoice<ScreenCategory | ''> label="Categoría (opcional)" value={category} onChange={setCategory}
+            options={[{ value: '', label: 'Sin categoría' }, ...SCREEN_CATEGORIES.map((c) => ({ value: c.value, label: `${c.emoji} ${c.label}` }))]} />
           <Note value={note} onChange={setNote} hint="Quedará en su historial." />
           {s ? <PayChoice value={payWith} onChange={setPayWith} short={short} rates={s.rates} wallet={s.wallet} allowDebt /> : null}
         </>
