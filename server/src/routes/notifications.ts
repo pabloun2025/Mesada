@@ -200,9 +200,9 @@ export default async function notificationRoutes(app: FastifyInstance) {
   app.post('/api/auth/forgot', { config: { rateLimit: { max: Math.min(config.authRateLimit, 5), timeWindow: '1 minute' } } }, async (req) => {
     const b = z.object({ login: z.string().trim().min(1).max(200) }).parse(req.body);
     enforceLimit(req, 'recovery', config.limits.recoveryPerHour);
-    const user = await one<{ id: string; family_id: string; email: string; display_name: string }>(
+    const user = await one<{ id: string; family_id: string; email: string; display_name: string; username: string }>(
       getPool(),
-      `SELECT id, family_id, email, display_name FROM users
+      `SELECT id, family_id, email, display_name, username FROM users
         WHERE active AND role = 'adult' AND email IS NOT NULL AND (lower(username) = lower($1) OR lower(email) = lower($1))`,
       [b.login],
     );
@@ -218,7 +218,7 @@ export default async function notificationRoutes(app: FastifyInstance) {
           to: user.email,
           event: 'password_reset',
           subject: 'Cambia tu contraseña de Junior Inc.',
-          body: `Hola, ${user.display_name}. Alguien ha pedido cambiar tu contraseña. Si no has sido tú, ignora este correo. El enlace caduca en 30 minutos.`,
+          body: `Hola, ${user.display_name}. Alguien ha pedido cambiar tu contraseña. Si no has sido tú, ignora este correo. El enlace caduca en 30 minutos. Para entrar puedes usar tu correo o tu usuario: ${user.username}.`,
           link: absoluteLink(`/restablecer?token=${token}`) ?? `/restablecer?token=${token}`,
           dedupeKey: `reset:${r.id}`,
         });
