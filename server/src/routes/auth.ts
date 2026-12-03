@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { getPool, one, tx } from '../lib/db.js';
+import { getPool, many, one, tx } from '../lib/db.js';
 import { config } from '../lib/config.js';
 import {
   createSession, destroySession, dummyVerify, hashPassword, requireUser, SESSION_COOKIE, setSessionCookie, verifyPassword,
@@ -109,11 +109,17 @@ export default async function authRoutes(app: FastifyInstance) {
     if (isLocked(body.username)) {
       throw new HttpError(429, 'Demasiados intentos fallidos. Espera 15 minutos o pide a un adulto que cambie el PIN.', 'locked');
     }
-    const u = await one(
+    // Los adultos pueden escribir su correo en lugar del usuario; solo vale si una única cuenta adulta lo tiene.
+    const byEmail = body.username.includes('@');
+    const rows = await many(
       getPool(),
-      'SELECT u.id, u.password_hash, u.active, f.blocked_at FROM users u JOIN families f ON f.id = u.family_id WHERE lower(u.username) = lower($1)',
+      byEmail
+        ? `SELECT u.id, u.password_hash, u.active, f.blocked_at FROM users u JOIN families f ON f.id = u.family_id
+            WHERE u.role = 'adult' AND lower(u.email) = lower($1) LIMIT 2`
+        : 'SELECT u.id, u.password_hash, u.active, f.blocked_at FROM users u JOIN families f ON f.id = u.family_id WHERE lower(u.username) = lower($1)',
       [body.username],
     );
+    const u = rows.length === 1 ? rows[0] : null;
     if (!u) {
       await dummyVerify(body.password);
       registerFailure(body.username);

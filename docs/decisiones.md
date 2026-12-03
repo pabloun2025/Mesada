@@ -336,3 +336,10 @@ Pedido: el usuario compró `juniorinc.app` en Cloudflare y eligió que sea el do
 - **PWA instaladas:** sirven la app desde su caché y no ven la redirección; en el dominio viejo `/sw.js` es un trabajador que borra la caché, se da de baja y recarga la pestaña, que ya cae en la redirección. La sesión no pasa de un dominio a otro: hay que entrar una vez de nuevo.
 - **Correo:** sigue saliendo de `mesada@veryfacil.org` (Resend solo tiene verificado veryfacil.org) y el contacto de privacidad sigue en `privacidad@veryfacil.org`. Los textos legales solo cambian el nombre del sitio, sin nueva versión.
 - **Pendiente:** los vídeos ya publicados muestran `mesada.veryfacil.org`; funcionan porque redirige. Se actualizarán en la próxima grabación.
+
+## D81 · Los adultos entran también con su correo (03/12)
+
+Pedido: el responsable escribió su correo en «Usuario» y la app decía «Usuario o contraseña incorrectos» aunque cambiara la contraseña, porque la entrada solo buscaba el nombre de usuario (la recuperación sí aceptaba el correo).
+
+- Si lo escrito lleva `@`, se busca la cuenta adulta con ese correo (el correo es único). Los hijos siguen entrando con usuario y PIN.
+- La etiqueta para adultos dice «Usuario o correo», y el correo de «Cambia tu contraseña» recuerda el usuario.
