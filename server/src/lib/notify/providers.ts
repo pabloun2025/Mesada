@@ -130,6 +130,48 @@ export class ResendEmailProvider implements NotificationProvider {
 }
 
 /**
+ * Correo por la API de Brevo (D82), desde avisos@juniorinc.app con el dominio autenticado en Brevo.
+ * Brevo no garantiza la idempotencia, así que un corte de red queda incierto y no se reintenta.
+ */
+export class BrevoEmailProvider implements NotificationProvider {
+  readonly channel = 'email' as const;
+  readonly real = true;
+  readonly name = 'brevo';
+  constructor(private apiKey: string, private fromName: string, private fromEmail: string, private fetcher: typeof fetch = fetch, private timeoutMs = 15_000) {}
+  async send(msg: OutgoingMessage): Promise<SendResult> {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), this.timeoutMs);
+    try {
+      const res = await this.fetcher('https://api.brevo.com/v3/smtp/email', {
+        method: 'POST',
+        headers: {
+          'api-key': this.apiKey,
+          'content-type': 'application/json',
+          accept: 'application/json',
+          ...(msg.idempotencyKey ? { 'idempotency-key': msg.idempotencyKey.slice(0, 256) } : {}),
+        },
+        body: JSON.stringify({
+          sender: { name: this.fromName, email: this.fromEmail },
+          to: [{ email: msg.to }],
+          subject: msg.subject,
+          textContent: msg.link ? `${msg.body}\n\n${msg.link}` : msg.body,
+          htmlContent: emailHtml(msg),
+        }),
+        signal: ctrl.signal,
+      });
+      const json = (await res.json().catch(() => null)) as { messageId?: string; message?: string } | null;
+      if (res.ok) return { ok: true, externalId: json?.messageId ?? `brevo-${Date.now()}` };
+      if (res.status === 429 || res.status >= 500) return { ok: false, retryable: true, error: `Brevo ${res.status}` };
+      return { ok: false, retryable: false, error: `Brevo ${res.status}${json?.message ? `: ${json.message.slice(0, 160)}` : ''}` };
+    } catch {
+      return { ok: false, retryable: false, uncertain: true, error: 'Brevo no respondió a tiempo' };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+}
+
+/**
  * WhatsApp por Evolution API v2 (servidor compartido de consulares). Usa el TOKEN DE LA INSTANCIA de Mesada,
  * no la clave global: así no puede tocar las líneas institucionales.
  */
@@ -214,7 +256,9 @@ export function getProviders(): ProviderSet {
     email:
       real && emailKind === 'resend' && resendReady
         ? new ResendEmailProvider(env('RESEND_API_KEY'), from)
-        : real && emailKind === 'smtp' && smtpReady
+        : real && emailKind === 'brevo' && env('BREVO_API_KEY') && env('MAIL_FROM')
+          ? new BrevoEmailProvider(env('BREVO_API_KEY'), env('MAIL_FROM_NAME') || 'Junior Inc.', env('MAIL_FROM'))
+          : real && emailKind === 'smtp' && smtpReady
           ? new SmtpEmailProvider(env('EMAIL_PROVIDER_NAME') || 'smtp', from, {
               host: env('SMTP_HOST'),
               port: Number(env('SMTP_PORT') || 587),

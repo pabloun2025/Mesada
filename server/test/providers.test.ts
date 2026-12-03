@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { getProviders, ResendEmailProvider, setProviders } from '../src/lib/notify/providers.js';
+import { BrevoEmailProvider, getProviders, ResendEmailProvider, setProviders } from '../src/lib/notify/providers.js';
 
 type Call = { url: string; init: RequestInit };
 function fakeFetch(...responses: (Response | Error)[]) {
@@ -47,6 +47,36 @@ describe('proveedor Resend', () => {
   });
 });
 
+describe('proveedor Brevo (API)', () => {
+  it('envía con la clave en api-key, remitente separado y la clave de idempotencia', async () => {
+    const f = fakeFetch(json(201, { messageId: '<abc@smtp-relay.mailin.fr>' }));
+    const p = new BrevoEmailProvider('xkeysib-test', 'Junior Inc.', 'avisos@juniorinc.app', f.fn);
+    expect(await p.send(msg)).toEqual({ ok: true, externalId: '<abc@smtp-relay.mailin.fr>' });
+    const { url, init } = f.calls[0];
+    expect(url).toBe('https://api.brevo.com/v3/smtp/email');
+    const h = init.headers as Record<string, string>;
+    expect(h['api-key']).toBe('xkeysib-test');
+    expect(h['idempotency-key']).toBe('mesada:reset:1:email');
+    const body = JSON.parse(String(init.body));
+    expect(body).toMatchObject({ sender: { name: 'Junior Inc.', email: 'avisos@juniorinc.app' }, to: [{ email: 'ana@example.com' }], subject: 'Prueba' });
+    expect(body.textContent).toBe('Hola\n\nhttps://mesada.veryfacil.org/');
+    expect(body.htmlContent).toContain('Abrir Junior Inc.');
+  });
+
+  it('clasifica las respuestas: 429 y 5xx se reintentan; 400 y 401 no', async () => {
+    const p = (r: Response) => new BrevoEmailProvider('k', 'J', 'a@b.c', fakeFetch(r).fn);
+    expect(await p(json(429, {})).send(msg)).toMatchObject({ ok: false, retryable: true });
+    expect(await p(json(502, {})).send(msg)).toMatchObject({ ok: false, retryable: true });
+    expect(await p(json(401, { message: 'Key not found' })).send(msg)).toMatchObject({ ok: false, retryable: false, error: 'Brevo 401: Key not found' });
+    expect(await p(json(400, { message: 'sender not valid' })).send(msg)).toMatchObject({ ok: false, retryable: false });
+  });
+
+  it('un corte de red queda incierto y no se reintenta', async () => {
+    const p = new BrevoEmailProvider('k', 'J', 'a@b.c', fakeFetch(new Error('reset')).fn);
+    expect(await p.send(msg)).toMatchObject({ ok: false, retryable: false, uncertain: true });
+  });
+});
+
 describe('selección de proveedores por entorno', () => {
   const saved = { ...process.env };
   afterEach(() => {
@@ -67,5 +97,13 @@ describe('selección de proveedores por entorno', () => {
     const { getProviders: fresh } = await import('../src/lib/notify/providers.js?real' as string);
     expect(fresh().email.name).toBe('resend');
     expect(fresh().email.real).toBe(true);
+  });
+  it('con EMAIL_PROVIDER=brevo y BREVO_API_KEY usa Brevo', async () => {
+    process.env.NOTIFY_REAL_SEND = 'true';
+    process.env.EMAIL_PROVIDER = 'brevo';
+    process.env.BREVO_API_KEY = 'xkeysib-x';
+    process.env.MAIL_FROM = 'avisos@juniorinc.app';
+    const { getProviders: fresh } = await import('../src/lib/notify/providers.js?brevo' as string);
+    expect(fresh().email.name).toBe('brevo');
   });
 });

@@ -2,7 +2,7 @@ name: Desplegar en Oracle
 
 # Manual. Pasa CI, copia el código a /home/ubuntu/mesada y ejecuta deploy/deploy-oracle.sh.
 # Secretos del repositorio Mesada: ORACLE_SSH_KEY (obligatorio), RESEND_API_KEY (Resend) y, para enviar desde
-# @juniorinc.app con Brevo (D82), BREVO_SMTP_LOGIN y BREVO_SMTP_KEY (clave SMTP, solo de envío).
+# @juniorinc.app con Brevo (D82), BREVO_API_KEY.
 on:
   workflow_dispatch:
 
@@ -26,13 +26,12 @@ jobs:
         env:
           ORACLE_SSH_KEY: ${{ secrets.ORACLE_SSH_KEY }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          BREVO_SMTP_LOGIN: ${{ secrets.BREVO_SMTP_LOGIN }}
-          BREVO_SMTP_KEY: ${{ secrets.BREVO_SMTP_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
         run: |
           set +x
           install -d -m 700 ~/.ssh
           printf '%s\n' "$ORACLE_SSH_KEY" > ~/.ssh/oracle && chmod 600 ~/.ssh/oracle
-          jq -n '{RESEND_API_KEY: env.RESEND_API_KEY, BREVO_SMTP_LOGIN: env.BREVO_SMTP_LOGIN, BREVO_SMTP_KEY: env.BREVO_SMTP_KEY} | with_entries(select(.value != ""))' > /tmp/mesada-bootstrap.json
+          jq -n '{RESEND_API_KEY: env.RESEND_API_KEY, BREVO_API_KEY: env.BREVO_API_KEY} | with_entries(select(.value != ""))' > /tmp/mesada-bootstrap.json
           chmod 600 /tmp/mesada-bootstrap.json
       - name: Copiar y desplegar
         run: |

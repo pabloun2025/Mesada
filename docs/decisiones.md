@@ -348,6 +348,8 @@ Pedido: el responsable escribió su correo en «Usuario» y la app decía «Usua
 
 Pedido: que los correos salgan de una dirección @juniorinc.app usando la cuenta de Brevo del usuario.
 
-- El dominio `juniorinc.app` se autentica en Brevo (Remitentes › Dominios; Brevo escribe los registros en Cloudflare) y se envía por SMTP (`smtp-relay.brevo.com:587`) con una **clave SMTP**, que solo sirve para enviar y no da acceso a la cuenta.
-- Secretos del repositorio: `BREVO_SMTP_LOGIN` y `BREVO_SMTP_KEY`. Con los dos, el despliegue pone `EMAIL_PROVIDER=smtp`, `EMAIL_PROVIDER_NAME=brevo` y `MAIL_FROM=avisos@juniorinc.app`, y lo conserva en los despliegues siguientes. Sin ellos sigue Resend desde `mesada@veryfacil.org`.
+- Secreto del repositorio `BREVO_API_KEY` (clave API de Brevo). Con él, el despliegue pone `EMAIL_PROVIDER=brevo` y `MAIL_FROM=avisos@juniorinc.app`, y lo conserva en los despliegues siguientes. Sin él sigue Resend desde `mesada@veryfacil.org`.
+- `BrevoEmailProvider` envía por la API transaccional (`/v3/smtp/email`). Brevo no garantiza la idempotencia: un corte de red queda incierto y no se reintenta, para no duplicar.
+- Actions › **Correo con Brevo** (`deploy/brevo-dominio.py`): añade el dominio en Brevo, crea en Cloudflare solo los registros que faltan (no toca un DMARC o CNAME que ya exista), pide la autenticación y crea el remitente. Se lanza **antes** del despliegue, porque desplegar con la clave cambia ya el remitente.
+- La clave API da acceso a toda la cuenta de Brevo: solo vive en los secretos de GitHub y en `.env.production` (permisos 600), nunca en registros.
 - El contacto de privacidad sigue siendo `privacidad@veryfacil.org`.
