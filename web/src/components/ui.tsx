@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
-import { ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 
 /* ---------- Colores y avatares de miembros ---------- */
 
@@ -162,6 +162,62 @@ export function Segmented<T extends string>({ value, onChange, options, label, w
           {o.label}
         </button>
       ))}
+    </div>
+  );
+}
+
+/** Pocas opciones cortas, a la vista como botones (en lugar de la rueda nativa del móvil). */
+export function ChipChoice<T extends string>({ label, hint, value, onChange, options }: { label: string; hint?: string; value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
+  return (
+    <div className="space-y-1.5">
+      <p aria-hidden className="block text-sm font-bold text-[var(--fg-2)]">{label}</p>
+      <Segmented label={label} value={value} onChange={onChange} options={options} wrap />
+      {hint ? <p className="text-sm muted">{hint}</p> : null}
+    </div>
+  );
+}
+
+/** Tarjeta que se toca para elegir: nombre entero, sin cortar, y un detalle debajo. */
+export function OptionCard({ checked, onSelect, icon, title, meta, trailing }: { checked: boolean; onSelect: () => void; icon?: ReactNode; title: ReactNode; meta?: ReactNode; trailing?: ReactNode }) {
+  return (
+    <button type="button" role="radio" aria-checked={checked} onClick={onSelect}
+      className={`flex min-h-14 w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${checked ? 'border-tangerine bg-tangerine-soft dark:bg-tangerine/15' : 'border-[var(--line)] bg-[var(--card)] active:bg-[var(--chip)]'}`}>
+      {icon ? <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[var(--chip)] text-xl">{icon}</span> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold leading-snug [overflow-wrap:anywhere]">{title}</span>
+        {meta ? <span className="block text-sm muted">{meta}</span> : null}
+      </span>
+      {checked ? <Check size={20} className="shrink-0 text-tangerine-deep dark:text-tangerine" aria-hidden /> : trailing}
+    </button>
+  );
+}
+
+export interface Choice { value: string; title: string; icon?: ReactNode; meta?: ReactNode; trailing?: ReactNode }
+const fold = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
+/** Desde cuántas opciones sale el buscador. */
+export const CHOICE_SEARCH_FROM = 7;
+
+/** Lista de opciones con nombre (tareas, premios, metas…): todas a la vista, se elige tocando; con muchas, buscador. */
+export function ChoiceList({ label, hint, value, onChange, options, searchLabel = 'Buscar' }: { label: string; hint?: string; value: string; onChange: (v: string) => void; options: Choice[]; searchLabel?: string }) {
+  const id = useId();
+  const [q, setQ] = useState('');
+  // La elegida no desaparece al buscar, para no perderla de vista.
+  const shown = q.trim() ? options.filter((o) => o.value === value || fold(o.title).includes(fold(q.trim()))) : options;
+  return (
+    <div className="space-y-1.5">
+      <p id={id} className="block text-sm font-bold text-[var(--fg-2)]">{label}</p>
+      {options.length >= CHOICE_SEARCH_FROM ? (
+        <label className="relative block">
+          <span className="sr-only">{searchLabel}</span>
+          <Search size={18} aria-hidden className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--fg-3)]" />
+          <input type="search" className="field pl-10" placeholder={searchLabel} value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+      ) : null}
+      <div role="radiogroup" aria-labelledby={id} className="space-y-2">
+        {shown.map((o) => <OptionCard key={o.value || '-'} checked={o.value === value} onSelect={() => onChange(o.value)} icon={o.icon} title={o.title} meta={o.meta} trailing={o.trailing} />)}
+      </div>
+      {q.trim() && shown.every((o) => o.value === value) ? <p className="text-sm muted">Nada más se llama así.</p> : null}
+      {hint ? <p className="text-sm muted">{hint}</p> : null}
     </div>
   );
 }

@@ -6,7 +6,7 @@ import { addDays, fmtDate, WEEKDAYS, WEEKDAYS_LONG } from '../lib/format';
 import { useInvalidateAll } from '../lib/hooks';
 import type { Instance, Reward, Task, User } from '../lib/types';
 import { minutesLabel } from '../lib/deadline';
-import { Avatar, Badge, Button, Disclosure, Empty, Field, IconButton, Loading, PageHeader, PointsPill, Segmented, Sheet, Toggle, useToast } from '../components/ui';
+import { Avatar, Badge, Button, ChipChoice, ChoiceList, Disclosure, Empty, Field, IconButton, Loading, PageHeader, PointsPill, Segmented, Sheet, Toggle, useToast } from '../components/ui';
 import { BonusChip } from '../components/BonusChip';
 import { TaskRow } from '../components/TaskRow';
 
@@ -257,29 +257,16 @@ function TaskEditor({ open, onClose, initial, members }: { open: boolean; onClos
         )}
 
         <Disclosure title="Bono extra" summary={d.bonusKind === 'none' ? 'Sin bono' : d.bonusSurprise ? 'Sorpresa' : 'Bono visible'} defaultOpen={d.bonusKind !== 'none'}>
-          <Field label="Tipo de bono">
-            {(id) => (
-              <select id={id} className="field" value={d.bonusKind} onChange={(e) => set('bonusKind', e.target.value as Draft['bonusKind'])}>
-                <option value="none">Sin bono</option>
-                <option value="points">Puntos extra</option>
-                <option value="screen">Minutos de pantalla</option>
-                <option value="text">Texto libre (lo cumples tú)</option>
-                <option value="reward">Recompensa del catálogo</option>
-              </select>
-            )}
-          </Field>
+          <ChipChoice<Draft['bonusKind']> label="Tipo de bono" value={d.bonusKind} onChange={(v) => set('bonusKind', v)} options={[
+            { value: 'none', label: 'Sin bono' }, { value: 'points', label: 'Puntos extra' }, { value: 'screen', label: 'Minutos de pantalla' },
+            { value: 'text', label: 'Texto libre (lo cumples tú)' }, { value: 'reward', label: 'Recompensa del catálogo' },
+          ]} />
           {d.bonusKind === 'points' ? <Field label="Puntos extra">{(id) => <input id={id} className="field num w-28" type="number" min={1} max={10000} value={d.bonusPoints} onChange={(e) => set('bonusPoints', Math.max(1, Number(e.target.value)))} />}</Field> : null}
           {d.bonusKind === 'screen' ? <Field label="Minutos de pantalla">{(id) => <input id={id} className="field num w-28" type="number" min={1} max={1440} value={d.bonusMinutes} onChange={(e) => set('bonusMinutes', Math.max(1, Number(e.target.value)))} />}</Field> : null}
           {d.bonusKind === 'text' ? <Field label="¿Qué gana?" hint="Lo cumples tú a mano y lo marcas en Validar.">{(id) => <input id={id} className="field" value={d.bonusText} onChange={(e) => set('bonusText', e.target.value)} maxLength={200} placeholder="Helado el sábado" />}</Field> : null}
           {d.bonusKind === 'reward' ? (
-            <Field label="Recompensa gratis" hint="Del catálogo de Premios. No gasta puntos.">
-              {(id) => (
-                <select id={id} className="field" value={d.bonusRewardId} onChange={(e) => set('bonusRewardId', e.target.value)}>
-                  <option value="">Elige una…</option>
-                  {(rewards.data?.rewards ?? []).map((r) => <option key={r.id} value={r.id}>{r.icon} {r.title}</option>)}
-                </select>
-              )}
-            </Field>
+            <ChoiceList label="Recompensa gratis" hint="Del catálogo de Premios. No gasta puntos." value={d.bonusRewardId} onChange={(v) => set('bonusRewardId', v)} searchLabel="Buscar recompensa"
+              options={(rewards.data?.rewards ?? []).map((r) => ({ value: r.id, title: r.title, icon: r.icon || '🎁' }))} />
           ) : null}
           {d.bonusKind !== 'none' ? (
             <div className="divide-y divide-[var(--line)] rounded-2xl bg-[var(--chip)]/50 px-4">

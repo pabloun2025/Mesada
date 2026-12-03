@@ -5,7 +5,7 @@ import { useInvalidateAll } from '../lib/hooks';
 import { fmtDate } from '../lib/format';
 import { minutesHM } from '../lib/deadline';
 import type { ExtraCatalogItem, ScreenReason, User } from '../lib/types';
-import { Button, Field, Segmented, Sheet, useToast } from './ui';
+import { Button, ChoiceList, Field, Segmented, Sheet, useToast } from './ui';
 
 /** «−15 min» o «Pausa de 1 día»: el efecto habitual de un motivo. */
 export const reasonEffect = (r: Pick<ScreenReason, 'effect' | 'minutes' | 'pause_days'>) =>
@@ -104,14 +104,9 @@ export function ScreenAdjustSheet({ child, onClose }: { child: User; onClose: ()
             <Field label="Nota amable (opcional)" hint="La verá en su historial. Cuéntale qué esperas la próxima vez.">
               {(id) => <textarea id={id} className="field min-h-18" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} placeholder="Mañana lo intentamos juntos…" />}
             </Field>
-            <Field label="Forma de recuperar (opcional)" hint={effect === 'minutes' ? 'Al hacer y validar este trabajo extra, recupera los minutos.' : 'Al hacer y validar este trabajo extra, termina la pausa.'}>
-              {(id) => (
-                <select id={id} className="field" value={recovery} onChange={(e) => setRecovery(e.target.value)}>
-                  <option value="">Sin forma de recuperar</option>
-                  {catalog.map((c) => <option key={c.id} value={c.id}>{c.icon} {c.title}</option>)}
-                </select>
-              )}
-            </Field>
+            <ChoiceList label="Forma de recuperar (opcional)" hint={effect === 'minutes' ? 'Al hacer y validar este trabajo extra, recupera los minutos.' : 'Al hacer y validar este trabajo extra, termina la pausa.'}
+              value={recovery} onChange={setRecovery} searchLabel="Buscar trabajo extra"
+              options={[{ value: '', title: 'Sin forma de recuperar', icon: '—' }, ...catalog.map((c) => ({ value: c.id, title: c.title, icon: c.icon || '🧰' }))]} />
           </>
         ) : null}
       </div>

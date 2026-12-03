@@ -4,7 +4,7 @@ import { Megaphone, Trash2 } from 'lucide-react';
 import { api, del, post } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import type { User } from '../lib/types';
-import { Badge, Button, Field, IconButton, Segmented, Sheet, useToast } from './ui';
+import { Badge, Button, ChipChoice, Field, IconButton, Sheet, useToast } from './ui';
 
 /* D78: anuncios especiales de premios de los padres a los hijos. */
 
@@ -60,7 +60,7 @@ function Composer({ onClose }: { onClose: () => void }) {
             </div>
           </fieldset>
         ) : null}
-        <Segmented label="Se ve durante" value={f.days} onChange={(v) => setF({ ...f, days: v })} options={DAYS} wrap />
+        <ChipChoice label="Se ve durante" value={f.days} onChange={(v) => setF({ ...f, days: v })} options={DAYS} />
         {error ? <p role="alert" className="text-sm font-bold text-berry-deep">{error}</p> : null}
       </div>
     </Sheet>

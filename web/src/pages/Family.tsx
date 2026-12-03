@@ -7,7 +7,7 @@ import { useSession } from '../lib/session';
 import type { Relationship, User } from '../lib/types';
 import { KINSHIPS, kinshipText } from '../lib/kinship';
 import { EraseChildSheet } from '../components/PrivacyData';
-import { AVATARS, Avatar, Badge, Button, Field, IconButton, Loading, MEMBER_COLORS, PageHeader, Sheet, Toggle, useToast } from '../components/ui';
+import { AVATARS, Avatar, Badge, Button, ChoiceList, ChipChoice, Field, IconButton, Loading, MEMBER_COLORS, PageHeader, Sheet, Toggle, useToast } from '../components/ui';
 
 const COLOR_NAMES: Record<string, string> = { tangerine: 'Naranja', leaf: 'Verde', sky: 'Azul claro', indigo: 'Índigo', berry: 'Frambuesa', sun: 'Amarillo', teal: 'Turquesa', slate: 'Gris' };
 const AVATAR_NAMES: Record<string, string> = { fox: 'Zorro', cat: 'Gato', owl: 'Búho', bear: 'Oso', panda: 'Panda', tiger: 'Tigre', frog: 'Rana', octopus: 'Pulpo', rocket: 'Cohete', bolt: 'Rayo', star: 'Estrella', planet: 'Planeta', guitar: 'Guitarra', ball: 'Balón', controller: 'Mando', palette: 'Paleta' };
@@ -122,14 +122,8 @@ function MemberEditor({ member, onClose }: { member: User | null; onClose: () =>
         ) : null}
         {!isNew && member.role === 'adult' && me.is_principal && !member.is_principal ? (
           <div className="space-y-3 rounded-2xl border border-[var(--line)] p-3.5">
-            <Field label="Parentesco">
-              {(id) => (
-                <select id={id} className="field" value={m.relationship} onChange={(e) => setM({ ...m, relationship: e.target.value as Relationship })}>
-                  <option value="">Sin indicar</option>
-                  {KINSHIPS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-                </select>
-              )}
-            </Field>
+            <ChipChoice<Relationship | ''> label="Parentesco" value={m.relationship} onChange={(relationship) => setM({ ...m, relationship: relationship as Relationship })}
+              options={[{ value: '', label: 'Sin indicar' }, ...KINSHIPS.map((k) => ({ value: k.value, label: k.label }))]} />
             {m.relationship === 'other' ? <Field label="¿Qué parentesco?">{(id) => <input id={id} className="field" maxLength={40} value={m.relationshipLabel} onChange={(e) => setM({ ...m, relationshipLabel: e.target.value })} />}</Field> : null}
             <p className="text-sm muted">{KINSHIPS.find((k) => k.value === m.relationship)?.relative ? 'Pariente: puede ver el progreso de los niños y animarles, nada más.' : 'Adulto completo: puede hacer lo mismo que tú, salvo añadir o quitar adultos.'}</p>
           </div>
@@ -169,14 +163,8 @@ function InviteSheet({ onClose }: { onClose: () => void }) {
       <p className="mb-4 muted">Recibirá un correo con un enlace para crear su usuario y su contraseña. Caduca en 7 días. Avísale antes: das su correo y su teléfono con su permiso.</p>
       <div className="space-y-4">
         <Field label="Nombre">{(id) => <input id={id} className="field" maxLength={60} value={f.displayName} onChange={(e) => setF({ ...f, displayName: e.target.value })} />}</Field>
-        <Field label="Parentesco">
-          {(id) => (
-            <select id={id} className="field" value={f.relationship} onChange={(e) => setF({ ...f, relationship: e.target.value as Relationship })}>
-              <option value="">Elige uno…</option>
-              {KINSHIPS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-            </select>
-          )}
-        </Field>
+        <ChipChoice<Relationship | ''> label="Parentesco" value={f.relationship} onChange={(relationship) => setF({ ...f, relationship: relationship as Relationship })}
+          options={KINSHIPS.map((k) => ({ value: k.value, label: k.label }))} />
         {f.relationship === 'other' ? <Field label="¿Qué parentesco?" hint="Por ejemplo: vecina, padrino…">{(id) => <input id={id} className="field" maxLength={40} value={f.relationshipLabel} onChange={(e) => setF({ ...f, relationshipLabel: e.target.value })} />}</Field> : null}
         {kin ? <p role="note" className="rounded-xl bg-[var(--chip)] px-3 py-2 text-sm">{kin.relative ? 'Será pariente: ve el progreso de los niños, les felicita y hace aportes a sus metas. No valida, no paga ni toca ajustes.' : 'Será adulto completo: puede validar, pagar y cambiar ajustes, igual que tú. Solo tú puedes añadir o quitar adultos.'}</p> : null}
         <Field label="Correo">{(id) => <input id={id} className="field" type="email" spellCheck={false} autoComplete="off" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />}</Field>
@@ -203,9 +191,8 @@ function TransferSheet({ adults, onClose }: { adults: User[]; onClose: () => voi
     <Sheet open onClose={onClose} title="Ceder la cuenta principal" footer={<Button className="w-full" variant="danger" loading={go.isPending} disabled={!to || !password} onClick={() => go.mutate()}>Ceder el papel</Button>}>
       <p className="mb-4 muted">La cuenta principal es la única que añade o quita adultos y parientes. Después de cederla, ya no podrás hacerlo tú.</p>
       <div className="space-y-4">
-        <Field label="Nueva cuenta principal">
-          {(id) => <select id={id} className="field" value={to} onChange={(e) => setTo(e.target.value)}>{adults.map((a) => <option key={a.id} value={a.id}>{a.display_name}{kinshipText(a) ? ` (${kinshipText(a)})` : ''}</option>)}</select>}
-        </Field>
+        <ChoiceList label="Nueva cuenta principal" value={to} onChange={setTo}
+          options={adults.map((a) => ({ value: a.id, title: a.display_name, icon: <Avatar name={a.display_name} avatar={a.avatar} colorKey={a.color} size={36} />, meta: kinshipText(a) || undefined }))} />
         <Field label="Tu contraseña">{(id) => <input id={id} className="field" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />}</Field>
         {error ? <p role="alert" className="text-sm font-bold text-berry-deep">{error}</p> : null}
       </div>

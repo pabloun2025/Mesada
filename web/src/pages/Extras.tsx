@@ -6,7 +6,7 @@ import { fmtDate } from '../lib/format';
 import { useInvalidateAll, useUndoToast, useUnmark } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import type { ExtraBoardItem, ExtraCatalogItem } from '../lib/types';
-import { Avatar, Badge, Button, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
+import { Avatar, Badge, Button, ChipChoice, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
 import { BonusChip } from '../components/BonusChip';
 
 const ICONS = ['🧰', '🌿', '🧹', '🧺', '🪟', '🚗', '🧽', '🪴', '🛁', '📦', '🧴', '🐕', '🏡', '🔧', '🛒', '♻️'];
@@ -65,13 +65,9 @@ function ExtraEditor({ initial, onClose }: { initial: Draft; onClose: () => void
         <Field label="Nombre del trabajo">{(id) => <input id={id} className="field" value={d.title} onChange={(e) => set('title', e.target.value)} placeholder="Quitar los hierbajos…" maxLength={100} />}</Field>
         <Field label="Detalles (opcional)">{(id) => <textarea id={id} className="field min-h-18" value={d.description} onChange={(e) => set('description', e.target.value)} maxLength={1000} />}</Field>
         <Field label="Puntos">{(id) => <input id={id} className="field num w-28" type="number" min={0} max={10000} value={d.points} onChange={(e) => set('points', Math.max(0, Number(e.target.value)))} />}</Field>
-        <Field label="Bono extra">
-          {(id) => (
-            <select id={id} className="field" value={d.bonusKind} onChange={(e) => set('bonusKind', e.target.value as Draft['bonusKind'])}>
-              <option value="none">Sin bono</option><option value="points">Puntos extra</option><option value="screen">Minutos de pantalla</option><option value="text">Texto libre (lo cumples tú)</option>
-            </select>
-          )}
-        </Field>
+        <ChipChoice<Draft['bonusKind']> label="Bono extra" value={d.bonusKind} onChange={(v) => set('bonusKind', v)} options={[
+          { value: 'none', label: 'Sin bono' }, { value: 'points', label: 'Puntos extra' }, { value: 'screen', label: 'Minutos de pantalla' }, { value: 'text', label: 'Texto libre (lo cumples tú)' },
+        ]} />
         {d.bonusKind === 'points' ? <Field label="Puntos extra">{(id) => <input id={id} className="field num w-28" type="number" min={1} value={d.bonusPoints} onChange={(e) => set('bonusPoints', Math.max(1, Number(e.target.value)))} />}</Field> : null}
         {d.bonusKind === 'screen' ? <Field label="Minutos de pantalla">{(id) => <input id={id} className="field num w-28" type="number" min={1} value={d.bonusMinutes} onChange={(e) => set('bonusMinutes', Math.max(1, Number(e.target.value)))} />}</Field> : null}
         {d.bonusKind === 'text' ? <Field label="¿Qué gana?">{(id) => <input id={id} className="field" value={d.bonusText} onChange={(e) => set('bonusText', e.target.value)} maxLength={200} />}</Field> : null}

@@ -5,7 +5,7 @@ import { currencySymbol, euros, fmtDate, getCurrency, parseEuros, type Currency 
 import { useInvalidateAll } from '../lib/hooks';
 import type { ExpenseBreakdown, Goal, Loan } from '../lib/types';
 import { ExpenseDetails } from './ExpenseSheet';
-import { Button, Field, Sheet, useToast } from './ui';
+import { Button, ChipChoice, ChoiceList, Field, Sheet, useToast } from './ui';
 
 type Purchase = { type: 'purchase'; title: string; totalCents: number; currency: Currency };
 type Quote = { breakdown: ExpenseBreakdown; token: string; requestId: string };
@@ -74,13 +74,14 @@ export function LoanApprovalSheet({ loan, onClose }: { loan: Loan; onClose: () =
         </dl>
         {review ? <div className="space-y-2"><h3 className="font-bold wrap-anywhere">{review.purchase.title} · {review.purchase.currency}</h3><ExpenseDetails expense={review.quote.breakdown} currency={review.purchase.currency} /></div> : (
           <fieldset disabled={busy} className="space-y-4">
-            <Field label="Destino del préstamo">{(id) => <select id={id} className="field" value={kind} onChange={(e) => { setKind(e.target.value as LoanDestination['type']); setError(''); }}>
-              <option value="balance">Saldo disponible</option><option value="external">Entrega externa</option><option value="goal">Meta de ahorro</option><option value="purchase">Compra</option>
-            </select>}</Field>
-            {kind === 'external' ? <Field label="Medio de entrega" hint="Registra la entrega que ya hiciste.">{(id) => <select id={id} className="field" value={method} onChange={(e) => setMethod(e.target.value as typeof method)}><option value="cash">Efectivo</option><option value="bizum">Bizum</option><option value="transfer">Transferencia</option></select>}</Field> : null}
-            {kind === 'goal' ? <Field label="Meta activa" error={goals.error?.message} hint={!goals.isLoading && !eligibleGoals.length ? 'No hay metas que admitan aportaciones.' : undefined}>{(id) => <select id={id} className="field" value={goalId} onChange={(e) => setGoalId(e.target.value)}>
-              <option value="">Elige la meta</option>{eligibleGoals.map((g) => <option key={g.id} value={g.id}>{g.title}</option>)}
-            </select>}</Field> : null}
+            <ChipChoice label="Destino del préstamo" value={kind} onChange={(v) => { setKind(v); setError(''); }} options={[
+              { value: 'balance', label: 'Saldo disponible' }, { value: 'external', label: 'Entrega externa' }, { value: 'goal', label: 'Meta de ahorro' }, { value: 'purchase', label: 'Compra' },
+            ]} />
+            {kind === 'external' ? <ChipChoice label="Medio de entrega" hint="Registra la entrega que ya hiciste." value={method} onChange={setMethod} options={[{ value: 'cash', label: 'Efectivo' }, { value: 'bizum', label: 'Bizum' }, { value: 'transfer', label: 'Transferencia' }]} /> : null}
+            {kind === 'goal' ? (goals.error ? <p role="alert" className="text-sm font-bold text-berry-deep">{goals.error.message}</p>
+              : !goals.isLoading && !eligibleGoals.length ? <p className="text-sm muted">No hay metas que admitan aportaciones.</p>
+              : <ChoiceList label="Meta activa" value={goalId} onChange={setGoalId} searchLabel="Buscar meta"
+                  options={eligibleGoals.map((g) => ({ value: g.id, title: g.title, icon: g.emoji || '🎯', meta: `Objetivo ${euros(g.target_cents)}` }))} />) : null}
             {kind === 'purchase' ? <>
               <Field label="Artículo">{(id) => <input id={id} className="field" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} />}</Field>
               <Field label={`Precio total (${currencySymbol()})`}>{(id) => <input id={id} className="field" value={price} inputMode="decimal" maxLength={12} onChange={(e) => setPrice(e.target.value)} />}</Field>

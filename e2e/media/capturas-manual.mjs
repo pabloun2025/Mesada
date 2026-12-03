@@ -66,15 +66,14 @@ try {
   });
   await step('anadir-resto', async () => {
     await addMember(A, 'child', KID2.name, KID2.user, KID2.pin);
-    await A.getByRole('button', { name: 'Añadir' }).first().click();
+    // Los adultos y parientes se invitan por correo: se rellena la hoja y se cierra sin enviar.
+    await A.getByRole('button', { name: 'Invitar' }).click();
     const d = A.getByRole('dialog');
-    await d.getByRole('radio', { name: 'Adulto' }).click();
     await d.getByLabel('Nombre', { exact: true }).fill(ADULT2.name);
-    await d.getByLabel('Usuario para entrar').fill(ADULT2.user);
-    await d.getByLabel('Contraseña').fill(ADULT2.pass);
-    await shot(A, '04-anadir-adulto');
-    await d.getByRole('button', { name: 'Añadir' }).click();
-    await A.getByText(`${ADULT2.name} se ha unido a la familia`).waitFor();
+    await d.getByRole('radiogroup', { name: 'Parentesco' }).getByRole('radio', { name: 'Padre' }).click();
+    await d.getByLabel('Correo').fill('javier@example.com');
+    await shot(A, '04-invitar-adulto');
+    await d.getByRole('button', { name: 'Cerrar' }).click();
     await sleep(4500); await shot(A, '05-familia');
   });
   // año de nacimiento para que Nora (12) y Leo (9) tengan edad
@@ -139,7 +138,7 @@ try {
     await scrollTo(d.getByLabel('Lunes a viernes'));
     await shot(A, '11-hora-limite');
     await d.locator('summary', { hasText: 'Bono extra' }).click();
-    await d.getByLabel('Tipo de bono').selectOption('screen');
+    await d.getByRole('radiogroup', { name: 'Tipo de bono' }).getByRole('radio', { name: 'Minutos de pantalla' }).click();
     await d.getByLabel('Minutos de pantalla').fill('30');
     await scrollTo(d.getByLabel('Minutos de pantalla'));
     await shot(A, '12-bono-extra');
@@ -160,6 +159,14 @@ try {
     await A.getByRole('dialog').getByRole('button', { name: /Activar|Guardar|Poner/ }).last().click();
     await sleep(600);
     await sleep(4000); await shot(A, '15-extras-adulto');
+  });
+
+  await step('registrar-tarea', async () => {
+    await A.goto(BASE + '/');
+    await A.getByRole('button', { name: 'Registrar tarea hecha' }).first().click();
+    await A.getByRole('dialog').getByRole('radiogroup', { name: /Qué tarea/ }).waitFor();
+    await shot(A, '55-registrar-tarea');
+    await A.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
   });
 
   // 4. El hijo
@@ -234,6 +241,18 @@ try {
     await A.goto(BASE + '/validar'); await shot(A, '28-validar-premio');
     await A.getByRole('listitem').filter({ hasText: 'Elegir la peli' }).getByRole('button', { name: 'Aprobar' }).click();
     await sleep(600);
+  });
+  await step('anuncio', async () => {
+    await A.goto(BASE + '/premios');
+    await A.getByRole('button', { name: 'Avisar de un premio' }).click();
+    const d = A.getByRole('dialog');
+    await d.getByRole('radio', { name: '🎬' }).click();
+    await d.getByLabel('Anuncio').fill('Si lees 4 libros este mes, vamos al cine');
+    await shot(A, '56-avisar-premio');
+    await d.getByRole('button', { name: 'Enviar anuncio' }).click();
+    await A.getByText('Anuncio enviado').waitFor();
+    await K.goto(BASE + '/'); await K.getByTestId('announcement-card').first().evaluate((el) => el.scrollIntoView({ block: 'start' })); await K.evaluate(() => window.scrollBy(0, -90)); await sleep(300);
+    await shot(K, '57-hijo-anuncio');
   });
   await step('progreso', async () => { await K.goto(BASE + '/progreso'); await shot(K, '29-hijo-progreso'); });
   await step('panel', async () => { await A.goto(BASE + '/'); await shot(A, '30-panel'); });

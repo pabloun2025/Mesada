@@ -249,7 +249,7 @@ test.describe.serial('Familia completa', () => {
     await adult.getByRole('button', { name: 'Invitar' }).click();
     const inv = adult.getByRole('dialog');
     await inv.getByLabel('Nombre', { exact: true }).fill('Carlos');
-    await inv.getByLabel('Parentesco').selectOption('father');
+    await inv.getByRole('radiogroup', { name: 'Parentesco' }).getByRole('radio', { name: 'Padre' }).click();
     await expect(inv.getByRole('note')).toContainText('adulto completo');
     await inv.getByLabel('Correo').fill('carlos@example.com');
     await inv.getByLabel(/Teléfono/).fill('611 22 33 44');
@@ -579,7 +579,7 @@ test.describe.serial('Familia completa', () => {
     await d.getByLabel('Fin de semana y festivos').fill('23:58');
     await d.getByLabel('Valor si llega tarde (%)').fill('50');
     await d.locator('summary', { hasText: 'Bono extra' }).click();
-    await d.getByLabel('Tipo de bono').selectOption('screen');
+    await d.getByRole('radiogroup', { name: 'Tipo de bono' }).getByRole('radio', { name: 'Minutos de pantalla' }).click();
     await d.getByLabel('Minutos de pantalla').fill('30');
     await adult.screenshot({ path: `${SHOTS}/12-tarea-hora-bono.png` });
     await d.getByRole('button', { name: 'Crear tarea' }).click();
@@ -1489,7 +1489,7 @@ test.describe.serial('Familia completa', () => {
     await d.getByRole('radio', { name: /Habitación en orden/ }).click();
     await expect(d.getByLabel('Minutos que se quitan')).toHaveValue('15');
     await d.getByLabel('Nota amable (opcional)').fill('Mañana lo recogemos juntos');
-    await d.getByLabel('Forma de recuperar (opcional)').selectOption({ label: '🧰 Ordenar el trastero' });
+    await d.getByRole('radiogroup', { name: 'Forma de recuperar (opcional)' }).getByRole('radio', { name: 'Ordenar el trastero' }).click();
     await phone.screenshot({ path: `${SHOTS}/79-adulto-ajuste-pantalla-375.png` });
     await d.getByRole('button', { name: 'Aplicar ajuste' }).click();
     await expect(phone.getByText('Ajuste aplicado: −15 min')).toBeVisible();
@@ -2104,7 +2104,7 @@ test.describe.serial('Familia completa', () => {
     await a.getByRole('button', { name: 'Invitar' }).click();
     const inv = a.getByRole('dialog');
     await inv.getByLabel('Nombre', { exact: true }).fill('Rosa');
-    await inv.getByLabel('Parentesco').selectOption('grandparent');
+    await inv.getByRole('radiogroup', { name: 'Parentesco' }).getByRole('radio', { name: 'Abuelo/a' }).click();
     await expect(inv.getByRole('note')).toContainText('Será pariente');
     await inv.getByLabel('Correo').fill('rosa@example.com');
     await inv.getByLabel(/Teléfono/).fill('699 11 22 33');
@@ -2251,7 +2251,7 @@ test.describe.serial('Familia completa', () => {
       await p.goto('/configurar');
       await p.getByLabel('Nombre de la familia').fill('Familia Dólar');
       await p.getByLabel('Tu nombre').fill('Pat');
-      await p.getByLabel('Tu parentesco (opcional)').selectOption('mother');
+      await p.getByRole('radiogroup', { name: 'Tu parentesco (opcional)' }).getByRole('radio', { name: 'Madre' }).click();
       await p.getByRole('radio', { name: '$ Dólar' }).click();
       await p.getByLabel('Usuario').fill('pat.dolar');
       await p.getByLabel('Correo').fill('pat@example.com');
@@ -2650,7 +2650,7 @@ test.describe.serial('Familia completa', () => {
       await p.goto('/mesada');
       await p.getByRole('button', { name: 'Aprobar el préstamo de Nora' }).click();
       const dialog = p.getByRole('dialog');
-      await dialog.getByLabel('Destino del préstamo').selectOption('purchase');
+      await dialog.getByRole('radiogroup', { name: 'Destino del préstamo' }).getByRole('radio', { name: 'Compra' }).click();
       await dialog.getByLabel('Artículo').fill('Robux');
       await dialog.getByLabel('Precio total (€)').fill('9');
       await dialog.getByRole('button', { name: 'Ver desglose' }).click();
@@ -2673,7 +2673,7 @@ test.describe.serial('Familia completa', () => {
       await p.getByRole('article', { name: 'Cuenta de Nora' }).getByRole('button', { name: 'Registrar gasto' }).click();
       await dialog.getByLabel('Motivo', { exact: true }).fill('Salida');
       await dialog.getByLabel('Precio total (€)').fill('5,01');
-      await dialog.getByLabel('Regla de gasto').selectOption({ label: 'Salidas con amigos · 50 %' });
+      await dialog.getByRole('radiogroup', { name: 'Regla de gasto' }).getByRole('radio').filter({ hasText: 'Salidas con amigos' }).filter({ hasText: '50 %' }).click();
       await dialog.getByRole('checkbox', { name: 'Hacer una excepción' }).check();
       await dialog.getByRole('radio', { name: 'Importe fijo' }).click();
       await dialog.getByLabel('Aportación familiar (€)').fill('4');
@@ -2702,7 +2702,7 @@ test.describe.serial('Familia completa', () => {
     await adult.getByRole('button', { name: 'Nueva chapa' }).click();
     const sheet = adult.getByRole('dialog', { name: 'Nueva chapa' });
     await sheet.getByLabel('Nombre de la chapa').fill('Lavavajillas');
-    await sheet.getByLabel('Tarea', { exact: true }).selectOption({ label: TASK });
+    await sheet.getByRole('radiogroup', { name: 'Tarea', exact: true }).getByRole('radio', { name: TASK, exact: true }).click();
     await sheet.getByRole('radio', { name: 'Hechas, en total' }).click();
     await sheet.getByLabel('Cuántas veces').fill('10');
     await sheet.getByRole('radio', { name: 'Otra cosa' }).click();
@@ -2713,7 +2713,7 @@ test.describe.serial('Familia completa', () => {
 
     await adult.getByRole('button', { name: 'Poner reto' }).first().click();
     const reto = adult.getByRole('dialog', { name: 'Reto de esta semana' });
-    await reto.getByLabel('Reto', { exact: true }).selectOption({ label: 'Tareas a la primera' });
+    await reto.getByRole('radiogroup', { name: 'Reto', exact: true }).getByRole('radio', { name: 'Tareas a la primera' }).click();
     await reto.getByLabel('Meta').fill('3');
     await reto.getByRole('radio', { name: 'Puntos' }).click();
     await reto.getByRole('button', { name: 'Guardar reto' }).click();

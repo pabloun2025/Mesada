@@ -4,7 +4,7 @@ import { Gift, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, del, patch, put, post } from '../lib/api';
 import { useInvalidateAll } from '../lib/hooks';
 import type { BadgeTier, ChallengeData, ChallengeKind, PrizeView, Reward, Task } from '../lib/types';
-import { Button, Field, IconButton, Segmented, Sheet, Toggle, useToast } from './ui';
+import { Button, ChoiceList, Field, IconButton, Segmented, Sheet, Toggle, useToast } from './ui';
 import { BadgePin } from './Badges';
 
 /** Administración de chapas y retos (D76): premios por chapa, chapas propias y el reto de la semana. */
@@ -43,11 +43,8 @@ function PrizePicker({ value, onChange }: { value: PrizeInput | null; onChange: 
         <Field label="Qué gana" hint="Lo cumplís vosotros. Os avisamos cuando lo gane">{(id) => <input id={id} className="field" maxLength={200} value={value.text ?? ''} placeholder="Juego F27" onChange={(e) => onChange({ ...value, text: e.target.value })} />}</Field>
       ) : value?.kind === 'reward' ? (
         rewards.data?.rewards.length ? (
-          <Field label="Recompensa">{(id) => (
-            <select id={id} className="field" value={value.rewardId ?? ''} onChange={(e) => onChange({ ...value, rewardId: e.target.value })}>
-              {rewards.data!.rewards.map((r) => <option key={r.id} value={r.id}>{r.title}</option>)}
-            </select>
-          )}</Field>
+          <ChoiceList label="Recompensa" value={value.rewardId ?? ''} onChange={(rewardId) => onChange({ ...value, rewardId })} searchLabel="Buscar recompensa"
+            options={rewards.data!.rewards.map((r) => ({ value: r.id, title: r.title, icon: r.icon || '🎁', meta: `${r.cost_points} pts en Premios` }))} />
         ) : <p className="text-sm muted">No hay recompensas en el catálogo todavía</p>
       ) : null}
     </div>
@@ -132,11 +129,8 @@ function CustomBadgeEditor({ initial, onClose }: { initial: Partial<CustomBadge>
     <Sheet open onClose={onClose} title={initial.id ? 'Editar chapa' : 'Nueva chapa'} footer={<Button className="w-full" loading={save.isPending} disabled={!b.title.trim() || !taskId || !!noDeadline} onClick={() => save.mutate()}>Guardar</Button>}>
       <div className="space-y-4">
         <Field label="Nombre de la chapa">{(id) => <input id={id} className="field" value={b.title} maxLength={40} placeholder="Salir a tiempo" onChange={(e) => setB({ ...b, title: e.target.value })} />}</Field>
-        <Field label="Tarea">{(id) => (
-          <select id={id} className="field" value={taskId} onChange={(e) => setB({ ...b, taskId: e.target.value })}>
-            {list.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
-          </select>
-        )}</Field>
+        <ChoiceList label="Tarea" value={taskId} onChange={(taskId) => setB({ ...b, taskId })} searchLabel="Buscar tarea"
+          options={list.map((t) => ({ value: t.id, title: t.title, icon: t.icon || '✅' }))} />
         <div>
           <p className="mb-1.5 text-sm font-semibold">Cómo se cuenta</p>
           <Segmented label="Cómo se cuenta" value={b.rule} onChange={(rule) => setB({ ...b, rule })} options={[{ value: 'streak_ok', label: 'A tiempo, seguidas' }, { value: 'done_count', label: 'Hechas, en total' }]} wrap />
@@ -211,11 +205,8 @@ function ChallengeSheet({ week, data, onClose }: { week: 'current' | 'next'; dat
     <Sheet open onClose={onClose} title={week === 'current' ? 'Reto de esta semana' : 'Reto de la semana que viene'} subtitle="Cada uno juega contra la meta: pueden ganar los dos"
       footer={<Button className="w-full" loading={save.isPending} onClick={() => save.mutate()}>Guardar reto</Button>}>
       <div className="space-y-4">
-        <Field label="Reto">{(id) => (
-          <select id={id} className="field" value={kind} onChange={(e) => { const k = e.target.value as ChallengeKind; setKind(k); setGoal(KINDS.find((x) => x.value === k)!.goal?.def ?? 0); }}>
-            {KINDS.map((k) => <option key={k.value} value={k.value}>{k.label}</option>)}
-          </select>
-        )}</Field>
+        <ChoiceList label="Reto" value={kind} onChange={(v) => { const k = v as ChallengeKind; setKind(k); setGoal(KINDS.find((x) => x.value === k)!.goal?.def ?? 0); }}
+          options={KINDS.map((k) => ({ value: k.value, title: k.label }))} />
         {meta.goal ? (
           <Field label="Meta" hint={kind === 'ontime_days' ? 'Solo cuentan las tareas con hora límite' : undefined}>{(id) => <input id={id} className="field num w-32" type="number" min={1} max={meta.goal!.max} value={goal} onChange={(e) => setGoal(Number(e.target.value))} />}</Field>
         ) : null}
