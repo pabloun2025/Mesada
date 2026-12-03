@@ -5,7 +5,7 @@ import { api, del, patch, post } from '../lib/api';
 import { euros, fmtDate, parseEuros } from '../lib/format';
 import { useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
-import { Button, Field, IconButton, PageHeader, Segmented, Toggle, useToast } from '../components/ui';
+import { Button, ChipChoice, Field, IconButton, PageHeader, Segmented, Toggle, useToast } from '../components/ui';
 import type { Family } from '../lib/types';
 import { PlanSettings, RatesSettings, ReasonsSettings } from '../components/ScreenSettings';
 import { PrivacySettings } from '../components/PrivacyData';
@@ -118,6 +118,11 @@ function BankSettings({ capOn }: { capOn: boolean }) {
   );
 }
 
+const WEEKDAYS = [
+  { value: '1', label: 'Lunes', long: 'lunes' }, { value: '2', label: 'Martes', long: 'martes' }, { value: '3', label: 'Miércoles', long: 'miércoles' },
+  { value: '4', label: 'Jueves', long: 'jueves' }, { value: '5', label: 'Viernes', long: 'viernes' }, { value: '6', label: 'Sábado', long: 'sábado' }, { value: '7', label: 'Domingo', long: 'domingo' },
+];
+
 export default function Settings() {
   const { family } = useSession();
   const [f, setF] = useState({
@@ -125,6 +130,8 @@ export default function Settings() {
     ratePoints: family.rate_points,
     rateEuros: (family.rate_cents / 100).toFixed(2).replace('.', ','),
     settlementPeriod: family.settlement_period,
+    autoSettleEnabled: family.auto_settle_enabled ?? true,
+    autoSettleWeekday: String(family.auto_settle_weekday ?? 1),
     capOn: family.cap_cents != null,
     capEuros: family.cap_cents != null ? (family.cap_cents / 100).toFixed(2).replace('.', ',') : '10,00',
     leaderboardEnabled: family.leaderboard_enabled,
@@ -142,6 +149,7 @@ export default function Settings() {
       if (f.capOn && capCents == null) throw new Error('El límite no es válido');
       return patch('/family', {
         name: f.name, ratePoints: f.ratePoints, rateCents, settlementPeriod: f.settlementPeriod, capCents,
+        autoSettleEnabled: f.autoSettleEnabled, autoSettleWeekday: Number(f.autoSettleWeekday),
         leaderboardEnabled: f.leaderboardEnabled, celebrationsEnabled: f.celebrationsEnabled, currency: f.currency,
       });
     },
@@ -173,6 +181,17 @@ export default function Settings() {
             <p className="mb-2 text-sm font-bold text-[var(--fg-2)]">Cierre y conversión</p>
             <Segmented label="Periodo de cierre" value={f.settlementPeriod} onChange={(v) => setF({ ...f, settlementPeriod: v })} options={[{ value: 'week', label: 'Semanal' }, { value: 'month', label: 'Mensual' }]} />
           </div>
+          <Toggle
+            checked={f.autoSettleEnabled}
+            onChange={(v) => setF({ ...f, autoSettleEnabled: v })}
+            label="Cierre automático"
+            description={f.settlementPeriod === 'week'
+              ? `Cada ${WEEKDAYS.find((d) => d.value === f.autoSettleWeekday)?.long ?? 'lunes'} a las 8:00 se cierra la semana anterior (de lunes a domingo) y os avisamos de lo que toca pagar.`
+              : 'El día 1 de cada mes a las 8:00 se cierra el mes anterior y os avisamos de lo que toca pagar.'}
+          />
+          {f.autoSettleEnabled && f.settlementPeriod === 'week' ? (
+            <ChipChoice label="Día del cierre" hint="Elegid el día en que pagáis la mesada." value={f.autoSettleWeekday} onChange={(v) => setF({ ...f, autoSettleWeekday: v })} options={WEEKDAYS.map(({ value, label }) => ({ value, label }))} />
+          ) : null}
           <Toggle checked={f.capOn} onChange={(v) => setF({ ...f, capOn: v })} label="Límite por periodo" description="Máximo que se puede convertir en cada cierre. El resto se queda en puntos." />
           {f.capOn ? <Field label={`Límite (${f.currency === 'USD' ? '$' : '€'})`}>{(id) => <input id={id} className="field num w-32 font-bold" inputMode="decimal" value={f.capEuros} onChange={(e) => setF({ ...f, capEuros: e.target.value })} />}</Field> : null}
         </section>

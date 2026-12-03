@@ -496,7 +496,7 @@ export async function applyMatch(db: Db, g: { id: string; user_id: string; famil
 }
 
 /** En un cierre, el % configurado de lo cobrado va solo a cada meta (la que ya llegó al precio no recibe más). */
-export async function applyAutoSave(db: Db, familyId: string, userId: string, settlementId: string, cents: number, currency: string, adultId: string) {
+export async function applyAutoSave(db: Db, familyId: string, userId: string, settlementId: string, cents: number, currency: string, adultId: string | null) {
   if (cents <= 0) return 0;
   const goals = await many(db, `SELECT * FROM savings_goals WHERE user_id = $1 AND status = 'active' AND NOT archived AND auto_percent > 0 ORDER BY created_at`, [userId]);
   let total = 0;

@@ -1,11 +1,11 @@
-import { many, one, tx } from './db.js';
+import { many, one, tx, type Db } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, forbidden, notFound } from './errors.js';
-import { familyToday, getFamily, pointsToCents, centsToPoints } from './family.js';
+import { familyToday, getFamily, pointsToCents, centsToPoints, type Family } from './family.js';
 import { addMoney, addPoints, LIFETIME_POINTS_SQL, lockUser, moneyBalance, pointsBalance } from './ledger.js';
 import { audit } from './audit.js';
 import { notify, notifyAdults } from './notify/dispatch.js';
-import { isValidDate, periodBounds } from './dates.js';
+import { addDays, isValidDate, periodBounds, previousPeriod } from './dates.js';
 import { evaluateBadges } from './gamification.js';
 import { capUsedInPeriod } from './cap.js';
 import { fmtMoney } from './currency.js';
@@ -23,50 +23,115 @@ async function assertChild(db: any, familyId: string, userId: string) {
   return u as { id: string; display_name: string };
 }
 
+/** Quién cierra: un adulto o el propio sistema (cierre automático, sin autor). */
+type Closer = { familyId: string; id: string | null };
+
 /**
  * Cierre de periodo: convierte el saldo de puntos del hijo en euros según la tasa, aplicando el límite
  * por periodo. Los puntos que exceden el límite se quedan como puntos. Un único cierre por hijo y periodo.
  */
 export async function settlePeriod(adult: AuthUser, userId: string, anyDateInPeriod: string) {
-  if (!isValidDate(anyDateInPeriod)) throw badRequest('Fecha no válida');
-  return tx(async (db) => {
-    const fam = await getFamily(db, adult.familyId);
-    const child = await assertChild(db, adult.familyId, userId);
-    const { start, end } = periodBounds(fam.settlement_period, anyDateInPeriod);
-    if (start > familyToday(fam)) throw badRequest('No se puede cerrar un periodo que aún no ha empezado');
-    await lockUser(db, userId);
-    const existing = await one(db, 'SELECT id FROM settlements WHERE user_id = $1 AND period_start = $2', [userId, start]);
-    if (existing) throw conflict('Este periodo ya está cerrado para este hijo', 'already_settled');
+  return tx((db) => settlePeriodTx(db, adult, userId, anyDateInPeriod));
+}
 
-    const points = Math.max(0, await pointsBalance(db, userId));
-    let cents = pointsToCents(fam, points);
-    let converted = points;
-    let capped = false;
-    // El tope del periodo se reparte con los canjes y adelantos ya hechos: el cierre solo convierte lo que quede.
-    const room = fam.cap_cents === null ? null : Math.max(0, fam.cap_cents - (await capUsedInPeriod(db, fam, userId, start, end)));
-    if (room !== null && cents > room) {
-      cents = room;
-      converted = Math.min(points, centsToPoints(fam, cents));
-      capped = true;
-    }
-    const s = await one(
-      db,
-      `INSERT INTO settlements(family_id, user_id, period_start, period_end, points_converted, cents, capped, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
-      [adult.familyId, userId, start, end, converted, cents, capped, adult.id],
-    );
-    if (converted > 0) {
-      await addPoints(db, { familyId: adult.familyId, userId, delta: -converted, kind: 'conversion', refId: s.id, note: `Cierre ${periodLabel(start, end)}`, createdBy: adult.id, idempotencyKey: `settle-pts:${s.id}` });
-    }
-    if (cents > 0) {
-      await addMoney(db, { familyId: adult.familyId, userId, deltaCents: cents, kind: 'conversion', refId: s.id, note: `Cierre ${periodLabel(start, end)}`, createdBy: adult.id, idempotencyKey: `settle-eur:${s.id}` });
-    }
-    // Ahorro automático (I19): el % acordado de lo cobrado va solo a cada meta.
-    const autoSaved = await applyAutoSave(db, adult.familyId, userId, s.id, cents, fam.currency, adult.id);
-    await audit(db, adult.familyId, adult.id, 'allowance.settle', 'settlement', s.id, { userId, start, end, points: converted, cents, capped, autoSaved });
+async function settlePeriodTx(db: any, by: Closer, userId: string, anyDateInPeriod: string, opts: { auto?: boolean } = {}) {
+  if (!isValidDate(anyDateInPeriod)) throw badRequest('Fecha no válida');
+  const fam = await getFamily(db, by.familyId);
+  await assertChild(db, by.familyId, userId);
+  const { start, end } = periodBounds(fam.settlement_period, anyDateInPeriod);
+  if (start > familyToday(fam)) throw badRequest('No se puede cerrar un periodo que aún no ha empezado');
+  await lockUser(db, userId);
+  const existing = await one(db, 'SELECT id FROM settlements WHERE user_id = $1 AND period_start = $2', [userId, start]);
+  if (existing) throw conflict('Este periodo ya está cerrado para este hijo', 'already_settled');
+
+  const points = Math.max(0, await pointsBalance(db, userId));
+  let cents = pointsToCents(fam, points);
+  let converted = points;
+  let capped = false;
+  // El tope del periodo se reparte con los canjes y adelantos ya hechos: el cierre solo convierte lo que quede.
+  const room = fam.cap_cents === null ? null : Math.max(0, fam.cap_cents - (await capUsedInPeriod(db, fam, userId, start, end)));
+  if (room !== null && cents > room) {
+    cents = room;
+    converted = Math.min(points, centsToPoints(fam, cents));
+    capped = true;
+  }
+  const s = await one(
+    db,
+    `INSERT INTO settlements(family_id, user_id, period_start, period_end, points_converted, cents, capped, created_by)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+    [by.familyId, userId, start, end, converted, cents, capped, by.id],
+  );
+  if (converted > 0) {
+    await addPoints(db, { familyId: by.familyId, userId, delta: -converted, kind: 'conversion', refId: s.id, note: `Cierre ${periodLabel(start, end)}`, createdBy: by.id, idempotencyKey: `settle-pts:${s.id}` });
+  }
+  if (cents > 0) {
+    await addMoney(db, { familyId: by.familyId, userId, deltaCents: cents, kind: 'conversion', refId: s.id, note: `Cierre ${periodLabel(start, end)}`, createdBy: by.id, idempotencyKey: `settle-eur:${s.id}` });
+  }
+  // Ahorro automático (I19): el % acordado de lo cobrado va solo a cada meta.
+  const autoSaved = await applyAutoSave(db, by.familyId, userId, s.id, cents, fam.currency, by.id);
+  await audit(db, by.familyId, by.id, 'allowance.settle', 'settlement', s.id, { userId, start, end, points: converted, cents, capped, autoSaved, auto: !!opts.auto });
+  // En el cierre automático no se avisa al hijo de un cierre a cero, que llegaría cada semana sin decir nada.
+  if (!opts.auto || converted > 0) {
     await notify(db, { userId, event: 'settlement', title: 'Cierre de periodo', body: `${converted} puntos convertidos en ${fmtMoney(cents, fam.currency)}`, link: '/mesada', dedupeKey: `settlement:${s.id}` });
-    return s;
-  });
+  }
+  return s;
+}
+
+/** Hora en que corre el cierre automático, en la zona de la familia. */
+export const AUTO_SETTLE_HOUR = 8;
+
+function hourIn(timeZone: string, now: Date) {
+  return Number(new Intl.DateTimeFormat('en-GB', { timeZone, hour: '2-digit', hourCycle: 'h23' }).format(now));
+}
+
+/**
+ * Periodo que toca cerrar solo ahora, o null. La semana (lunes a domingo) se cierra el día elegido de la
+ * semana siguiente desde las 8:00; el mes, el día 1 del siguiente. Si ese día el servidor no corrió, se
+ * recupera en cuanto pueda dentro del periodo nuevo.
+ */
+export function autoSettleDue(fam: Family, now = new Date()): { start: string; end: string } | null {
+  if (!fam.auto_settle_enabled) return null;
+  const today = familyToday(fam, now);
+  const cur = periodBounds(fam.settlement_period, today);
+  const prev = previousPeriod(fam.settlement_period, today);
+  if (prev.end < fam.auto_settle_since) return null;
+  const due = fam.settlement_period === 'week' ? addDays(cur.start, fam.auto_settle_weekday - 1) : cur.start;
+  if (today < due || (today === due && hourIn(fam.timezone, now) < AUTO_SETTLE_HOUR)) return null;
+  return prev;
+}
+
+/** Cierre automático de todos los hijos (idempotente). Devuelve cuántos cierres hizo. */
+export async function runAutoSettle(db: Db, familyId: string, now = new Date()) {
+  const fam = await getFamily(db, familyId);
+  const prev = autoSettleDue(fam, now);
+  if (!prev) return 0;
+  const kids = await many<{ id: string; display_name: string }>(
+    db,
+    `SELECT u.id, u.display_name FROM users u WHERE u.family_id = $1 AND u.role = 'child' AND u.active
+       AND NOT EXISTS (SELECT 1 FROM settlements s WHERE s.user_id = u.id AND s.period_start = $2) ORDER BY u.created_at`,
+    [familyId, prev.start],
+  );
+  const done: { name: string; cents: number }[] = [];
+  for (const k of kids) {
+    try {
+      const s = await tx((c) => settlePeriodTx(c, { familyId, id: null }, k.id, prev.start, { auto: true }));
+      done.push({ name: k.display_name, cents: s.cents });
+    } catch (e: any) {
+      if (e?.code !== 'already_settled') throw e;
+    }
+  }
+  if (done.length) {
+    const total = done.reduce((a, d) => a + d.cents, 0);
+    const word = fam.settlement_period === 'week' ? 'de la semana' : 'del mes';
+    await notifyAdults(db, familyId, {
+      event: 'settlement',
+      title: `Cierre automático ${word}: ${fmtMoney(total, fam.currency)} por pagar`,
+      body: done.map((d) => `${d.name}: ${fmtMoney(d.cents, fam.currency)}`).join(' · '),
+      link: '/mesada',
+      dedupeKey: `autosettle:${familyId}:${prev.start}`,
+    });
+  }
+  return done.length;
 }
 
 const METHOD_PHRASE: Record<string, string> = { cash: ' en efectivo', transfer: ' por transferencia', bizum: ' por Bizum', other: '' };

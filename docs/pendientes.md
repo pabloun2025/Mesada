@@ -33,7 +33,7 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 | P4 | ⬜ Rotación «según quién la hizo la última vez» y repetición «cada X días tras completarla» | Funciones vistas en Nipto; la rotación actual es secuencial |
 | P5 | ⬜ Plantillas de tareas comunes al crear la familia | Arranque más rápido (como GrowTide) |
 | P6 | ⬜ Opción por familia de **no convertir automáticamente** los puntos (permitir ahorrar puntos para recompensas grandes) | Ver decisión D9 |
-| P7 | ⬜ Cierre automático programado (p. ej. lunes 08:00) con aviso a los adultos | Hoy el cierre es manual, con un botón |
+| P7 | ✅ Cierre automático programado (por defecto lunes 08:00) con aviso a los adultos (D79) | Se puede cambiar de día o apagar en Ajustes; el botón manual sigue |
 | P8 | ⬜ Exportación CSV de movimientos y pagos | Transparencia y archivo |
 | P9 | ⬜ Revisar los avisos de `npm audit` de `workbox-build` cuando haya versión corregida | Decisión D14 |
 | P10 | ⬜ Bloqueo de cuenta persistente (en la base de datos) si se despliegan varias instancias | Decisión D15 |
@@ -84,8 +84,9 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 
 - ✅ «Primero las tareas»: pantalla cerrada hasta hacer unas tareas, que se abre sola al cumplirlas (D77).
 - ✅ Avisos de premios y promociones de los padres a los hijos: avisos automáticos de premios, reto y promociones, y anuncio especial en Premios que el hijo ve en Hoy (D78). Manual y capturas al día (apartados «Avisar de un premio especial» y «Marcar tú una tarea como hecha»); los vídeos no muestran estas pantallas y no hace falta regrabarlos.
-- ⬜ Mejoras cortas: confirmación propia con deshacer (P3), cierre automático (P7), CSV (P8), no convertir puntos (P6), plantillas de tareas (P5).
+- ⬜ Mejoras cortas: confirmación propia con deshacer (P3), CSV (P8), no convertir puntos (P6), plantillas de tareas (P5).
 - ⬜ Turnos según quién la hizo la última vez y tareas «cada X días» (P4).
 - ⬜ Especificación v1.0 (P2b).
 - ⬜ Avisos push en el móvil (P2).
 - ✅ Fuera las ruedas del móvil: las listas con nombres (tareas, premios, metas, reglas, retos) se eligen tocando tarjetas, con buscador desde 7; las opciones cortas (parentesco, tipo de bono, categoría, préstamo) son botones a la vista.
+- ✅ Cierre automático de la semana: por defecto el lunes a las 8:00 (día de pago), con aviso a los padres de lo que toca pagar; se cambia el día o se apaga en Ajustes (D79, P7).

@@ -35,6 +35,9 @@ export interface Family {
   rate_points: number;
   rate_cents: number;
   settlement_period: 'week' | 'month';
+  auto_settle_enabled: boolean;
+  /** 1 = lunes … 7 = domingo */
+  auto_settle_weekday: number;
   cap_cents: number | null;
   leaderboard_enabled: boolean;
   celebrations_enabled: boolean;
