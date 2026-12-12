@@ -94,14 +94,16 @@ function BankSettings({ capOn }: { capOn: boolean }) {
     <section className="panel space-y-3 p-5" aria-labelledby="bank-settings">
       <div>
         <h2 id="bank-settings" className="text-lg font-bold">Banco de los hijos</h2>
-        <p className="text-sm muted">El «tope semanal» es el límite por periodo de arriba (si el cierre es mensual, se reparte en semanas).{capOn ? '' : ' Ahora no hay tope: el adelanto y el préstamo no estarán disponibles hasta que pongas uno.'}</p>
+        <p className="text-sm muted">El «tope semanal» es el límite de arriba (si es mensual, se reparte en semanas).{capOn ? '' : ' Ahora no hay tope: el préstamo no estará disponible hasta que pongas uno.'}</p>
       </div>
+      {family.points_instant === false ? <>
       <Toggle checked={b.bank_exchange_enabled} onChange={(v) => setB({ ...b, bank_exchange_enabled: v })} label="Canjear puntos por dinero" description="El hijo cambia puntos por dinero cuando quiere. Cuenta para el tope de la semana." />
       {b.bank_exchange_enabled ? <NumField label="Mínimo por canje" unit="puntos" value={b.bank_exchange_min_points} onChange={(v) => setB({ ...b, bank_exchange_min_points: v })} /> : null}
       <Toggle checked={b.bank_withdraw_enabled} onChange={(v) => setB({ ...b, bank_withdraw_enabled: v })} label="Retirar dinero" description="El hijo pide su saldo y un adulto se lo paga." />
       {b.bank_withdraw_enabled ? <NumField label="Retiros por semana" unit="(de lunes a domingo)" value={b.bank_withdraw_per_week} onChange={(v) => setB({ ...b, bank_withdraw_per_week: v })} /> : null}
       <Toggle checked={b.bank_advance_enabled} onChange={(v) => setB({ ...b, bank_advance_enabled: v })} label="Adelanto" description="Cambia puntos ya ganados por encima del tope de esta semana; se resta del tope de la siguiente. Sin aprobación." />
       {b.bank_advance_enabled ? <NumField label="Máximo adelantable" unit="% del tope de la semana siguiente" value={b.bank_advance_percent} onChange={(v) => setB({ ...b, bank_advance_percent: v })} /> : null}
+      </> : null}
       <Toggle checked={b.bank_loan_enabled} onChange={(v) => setB({ ...b, bank_loan_enabled: v })} label="Préstamo" description="Lo apruebas tú en Validar. Cada lunes se descuenta la cuota y el interés en puntos. Solo uno a la vez." />
       {b.bank_loan_enabled ? (
         <div className="flex flex-wrap gap-4">
@@ -177,11 +179,12 @@ export default function Settings() {
             <Field label={f.currency === 'USD' ? 'Dólares' : 'Euros'}>{(id) => <input id={id} className="field num w-28 font-bold" inputMode="decimal" value={f.rateEuros} onChange={(e) => setF({ ...f, rateEuros: e.target.value })} />}</Field>
           </div>
           {preview != null && f.ratePoints > 0 ? <p className="text-sm muted">Una tarea de 20 puntos vale {euros(Math.floor((20 * preview) / f.ratePoints))}.</p> : null}
+          <p className="text-sm muted">Los puntos pasan a dinero en cuanto se ganan.</p>
           <div>
-            <p className="mb-2 text-sm font-bold text-[var(--fg-2)]">Cierre y conversión</p>
-            <Segmented label="Periodo de cierre" value={f.settlementPeriod} onChange={(v) => setF({ ...f, settlementPeriod: v })} options={[{ value: 'week', label: 'Semanal' }, { value: 'month', label: 'Mensual' }]} />
+            <p className="mb-2 text-sm font-bold text-[var(--fg-2)]">Periodo del tope</p>
+            <Segmented label="Periodo del tope" value={f.settlementPeriod} onChange={(v) => setF({ ...f, settlementPeriod: v })} options={[{ value: 'week', label: 'Semanal' }, { value: 'month', label: 'Mensual' }]} />
           </div>
-          <Toggle
+          {family.points_instant === false ? <Toggle
             checked={f.autoSettleEnabled}
             onChange={(v) => setF({ ...f, autoSettleEnabled: v })}
             label="Cierre automático"
@@ -189,10 +192,11 @@ export default function Settings() {
               ? `Cada ${WEEKDAYS.find((d) => d.value === f.autoSettleWeekday)?.long ?? 'lunes'} a las 8:00 se cierra la semana anterior (de lunes a domingo) y os avisamos de lo que toca pagar.`
               : 'El día 1 de cada mes a las 8:00 se cierra el mes anterior y os avisamos de lo que toca pagar.'}
           />
-          {f.autoSettleEnabled && f.settlementPeriod === 'week' ? (
+          : null}
+          {family.points_instant === false && f.autoSettleEnabled && f.settlementPeriod === 'week' ? (
             <ChipChoice label="Día del cierre" hint="Elegid el día en que pagáis la mesada." value={f.autoSettleWeekday} onChange={(v) => setF({ ...f, autoSettleWeekday: v })} options={WEEKDAYS.map(({ value, label }) => ({ value, label }))} />
           ) : null}
-          <Toggle checked={f.capOn} onChange={(v) => setF({ ...f, capOn: v })} label="Límite por periodo" description="Máximo que se puede convertir en cada cierre. El resto se queda en puntos." />
+          <Toggle checked={f.capOn} onChange={(v) => setF({ ...f, capOn: v })} label="Tope por periodo" description="Máximo de puntos que pasan a dinero en cada semana o mes. Lo que pase del tope se guarda en puntos y pasa cuando haya hueco." />
           {f.capOn ? <Field label={`Límite (${f.currency === 'USD' ? '$' : '€'})`}>{(id) => <input id={id} className="field num w-32 font-bold" inputMode="decimal" value={f.capEuros} onChange={(e) => setF({ ...f, capEuros: e.target.value })} />}</Field> : null}
         </section>
         <section className="panel p-5">

@@ -29,6 +29,8 @@ export interface Family {
   bank_loan_interest_points: number;
   bank_savings_enabled: boolean;
   bank_savings_rate_percent: number;
+  /** D84: los puntos pasan a dinero al momento (sin cierre, canje, hucha ni retiros). */
+  points_instant: boolean;
 }
 
 export async function getFamily(db: Db, id: string): Promise<Family> {

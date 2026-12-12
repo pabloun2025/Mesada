@@ -15,7 +15,7 @@ export default function Activity() {
   const entries = q.data?.pages.flatMap((p: any) => p.entries) ?? [];
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Historial" subtitle="Registro de todo lo que ha pasado: tareas, puntos, cierres, pagos y cambios de ajustes. No se puede borrar." />
+      <PageHeader title="Historial" subtitle="Registro de todo lo que ha pasado: tareas, puntos, dinero, pagos y cambios de ajustes. No se puede borrar." />
       <ol className="card divide-y divide-[var(--line)]">
         {entries.map((a: any) => (
           <li key={a.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 p-3.5 text-sm">

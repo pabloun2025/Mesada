@@ -411,7 +411,7 @@ export async function listGoalProposals(db: Db, familyId: string) {
 }
 
 /**
- * Ahorro automático: % de cada cierre que va solo a la meta. Lo que pide el hijo espera la aprobación de un adulto
+ * Ahorro automático: % de lo que gana que va solo a la meta. Lo que pide el hijo espera la aprobación de un adulto
  * (quitarlo o bajarlo a 0 lo hace al momento); un adulto lo fija directamente. Entre todas las metas de un hijo, 100 % como máximo.
  */
 export async function setAutoSave(actor: AuthUser, goalId: string, percent: number) {
@@ -428,7 +428,7 @@ export async function setAutoSave(actor: AuthUser, goalId: string, percent: numb
       await db.query('UPDATE savings_goals SET auto_pending_percent = $2 WHERE id = $1', [goalId, percent]);
       await audit(db, actor.familyId, actor.id, 'goal.auto_request', 'savings_goal', goalId, { percent, title: g.title, for: g.user_id });
       await notifyAdults(db, actor.familyId, {
-        event: 'goal_proposed', title: `${actor.displayName} quiere ahorrar el ${percent} % de cada cierre para «${g.title}»`,
+        event: 'goal_proposed', title: `${actor.displayName} quiere ahorrar el ${percent} % de lo que gane para «${g.title}»`,
         body: 'Lo apruebas o lo rechazas en Validar.', link: '/validar', dedupeKey: `goal-auto:${goalId}:${randomUUID()}`,
       });
       return { auto_percent: g.auto_percent, auto_pending_percent: percent };
@@ -496,7 +496,7 @@ export async function applyMatch(db: Db, g: { id: string; user_id: string; famil
 }
 
 /** En un cierre, el % configurado de lo cobrado va solo a cada meta (la que ya llegó al precio no recibe más). */
-export async function applyAutoSave(db: Db, familyId: string, userId: string, settlementId: string, cents: number, currency: string, adultId: string | null) {
+export async function applyAutoSave(db: Db, familyId: string, userId: string, settlementId: string, cents: number, currency: string, adultId: string | null, quiet = false) {
   if (cents <= 0) return 0;
   const goals = await many(db, `SELECT * FROM savings_goals WHERE user_id = $1 AND status = 'active' AND NOT archived AND auto_percent > 0 ORDER BY created_at`, [userId]);
   let total = 0;
@@ -511,7 +511,7 @@ export async function applyAutoSave(db: Db, familyId: string, userId: string, se
     const inn = await addMoney(db, { familyId, userId, account: 'savings', goalId: g.id, deltaCents: amt, kind: 'transfer', refId: g.id, note: `Ahorro automático: ${g.title}`, createdBy: adultId, idempotencyKey: `gauto:${settlementId}:${g.id}:in` });
     total += amt;
     await audit(db, familyId, adultId, 'savings.auto', 'savings_goal', g.id, { cents: amt, percent: g.auto_percent, title: g.title, for: userId });
-    await notify(db, { userId, event: 'goal_auto', title: `Ahorro automático: ${fmtMoney(amt, currency)} a «${g.title}»`, body: `Es el ${g.auto_percent} % de este cierre.`, link: '/mesada', dedupeKey: `gauto:${settlementId}:${g.id}` });
+    if (!quiet) await notify(db, { userId, event: 'goal_auto', title: `Ahorro automático: ${fmtMoney(amt, currency)} a «${g.title}»`, body: `Es el ${g.auto_percent} % de este cierre.`, link: '/mesada', dedupeKey: `gauto:${settlementId}:${g.id}` });
     await applyMatch(db, g as any, amt, inn.id ?? randomUUID(), currency);
   }
   return total;

@@ -7,7 +7,7 @@ import { categoryInfo } from '../lib/screen';
 import type { ScreenEntry, ScreenPauseRow, ScreenView } from '../lib/types';
 
 const KIND: Record<string, string> = {
-  task: 'Tarea', adjustment: 'Ajuste', bonus: 'Extra', redemption: 'Recompensa', refund: 'Devolución', conversion: 'Cierre',
+  task: 'Tarea', adjustment: 'Ajuste', bonus: 'Extra', redemption: 'Recompensa', refund: 'Devolución', conversion: 'A dinero',
   payment: 'Pago', transfer: 'Ahorro', exchange: 'Canje', advance: 'Adelanto', loan: 'Préstamo', loan_delivery: 'Entrega del préstamo', loan_repayment: 'Cuota del préstamo',
   loan_interest: 'Interés del préstamo', interest: 'Interés', interest_forfeit: 'Interés perdido', goal_redeem: 'Meta', goal_auto: 'Ahorro automático', goal_match: 'Aporte de los padres', goal_gift: 'Aporte', goal_reversal: 'Aporte anulado',
 };

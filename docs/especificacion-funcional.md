@@ -28,7 +28,7 @@ Familia de referencia: 2 adultos administradores y 2 hijos (11 y 14 años). Se p
 | Crear recompensas / aprobar canjes | ✔ | ✘ | ✘ |
 | Pedir recompensas | — | ✘ | ✔ |
 | Ver monedero, movimientos y progreso | de todos los hijos | ✘ | solo los suyos |
-| Pasar dinero a la hucha | ✔ | ✘ | ✔ (solo meter, no sacar) |
+| Pasar dinero a una meta de ahorro | ✔ | ✘ | ✔ (solo meter, no sacar) |
 | Ver el historial de auditoría y las estadísticas familiares | ✔ | ✘ | ✘ (sus propias estadísticas sí) |
 | Ver fotos de evidencia | ✔ | ✘ | solo las que ha subido |
 | Usar la pantalla (temporizador), pedir tiempo extra, cumplir un reto | — | ✘ | ✔ (solo la suya, dentro de sus días y topes) |
@@ -71,15 +71,16 @@ Los datos de una familia nunca son visibles ni modificables desde otra: todas la
 Tres magnitudes separadas, cada una con su libro de movimientos de solo inserción (inmutable también en la base de datos mediante triggers):
 
 1. **Puntos** (`points_ledger`): tareas (+), extras (+), ajustes (±), canjes (−), devoluciones (+) y conversiones (−).
-2. **Euros convertidos** (`money_ledger`, cuenta `available` o `savings`): conversiones (+), pagos (−), ajustes (±) y traspasos a la hucha.
+2. **Dinero** (`money_ledger`, cuenta `available` o `savings`): conversiones (+), pagos (−), ajustes (±) y traspasos a las metas.
 3. **Pagos reales** (`payments`): importe, forma de pago (efectivo, Bizum, transferencia u otra), quién pagó y nota. No hay pasarela: se registra lo que se entrega.
 
 - **Equivalencia** configurable por familia: `X puntos = Y €` (por defecto 100 pts = 5 €). En el cierre y el canje manual se redondea hacia abajo al céntimo. En los gastos compartidos, el abono de puntos se redondea a favor del hijo.
-- **Cierre** semanal (lunes a domingo) o mensual: convierte el saldo de puntos disponible de cada hijo en euros. Con un **límite por periodo** activado, se convierte como máximo ese importe y el resto se queda en puntos. **Un solo cierre por hijo y periodo** (restricción única). Por defecto se cierra el periodo anterior completo. **Cierre automático** (D79), encendido por defecto: la semana anterior se cierra sola el día elegido (por defecto el lunes, día de pago) a las 8:00 de la zona de la familia; el mes, el día 1. Se puede apagar o cambiar de día en Ajustes.
+- **Puntos = dinero al momento (D84):** cada punto que gana un hijo pasa a dinero en el mismo instante (asiento `conversion`), así que hay **un solo saldo**. Si hay **tope por periodo** (semana o mes), lo que lo supera se queda en puntos «guardados» y pasa solo al periodo siguiente. Los puntos negativos (un ajuste, por ejemplo) bajan el dinero. No hay cierre, canje, adelanto ni retiros pedidos por el hijo: el dinero se pide en persona. Las familias anteriores con `points_instant = false` conservan el modelo de cierres (D79).
+- **Dar o descontar dinero (D84):** un solo botón del adulto con tres motivos: «Le doy dinero» (pago, puede dejar el saldo en negativo), «Pagué algo por él» (gasto compartido) y «Corrección» (suma o resta con motivo, también hasta negativo). Un saldo negativo se muestra como «debe» y se descuenta de lo que gane después.
 - **Canjes:** el hijo pide una recompensa, los puntos se reservan al momento (no puede gastar dos veces) y, si se rechaza, se devuelven. Estados: pedida → aprobada → entregada, o rechazada.
-- **Hucha y metas:** el hijo puede mover saldo convertido a la hucha. Para sacar dinero de la hucha hace falta un adulto.
-- **Gastos compartidos:** un adulto registra el motivo y el precio en Mesada y elige la aportación familiar en dinero o en porcentaje. La fracción de céntimo del reparto la cubre la familia. La parte del hijo se aplica primero al saldo disponible. Si el canje está habilitado, se convierten los puntos necesarios hasta el tope de la familia. Si sobra dinero al convertir el último punto entero, se abona al saldo del hijo. Lo que falte queda como saldo negativo. Antes de confirmar, el adulto ve el desglose que aparecerá en el aviso y en el extracto del hijo.
-- **Meta de ahorro visible (I19):** la tarjeta «¿Para qué ahorras?» de Hoy invita a crear una meta. El hijo la **propone** (nombre, precio, emoji o foto); un adulto la aprueba, ajusta nombre o precio, o la rechaza con un motivo obligatorio; aparece en Validar y avisa. Con meta activa se ve la barra y «Te faltan X semanas» (media de lo ganado en las últimas 4 semanas cerradas; sin datos, no se muestra). **Ahorro automático:** % de cada cierre que va solo a la meta (lo pide el hijo y lo aprueba un adulto; entre todas las metas, 100 % como mucho). **Aporte de los padres:** regla «X por cada Y ahorrados, hasta un tope» y aportes puntuales (también de parientes). Todo va en el libro de dinero con asientos propios (`goal_auto`, `goal_match`, `goal_gift`) y se anula con un asiento contrario (`goal_reversal`), nunca editando. La foto de una meta no caduca mientras la meta esté abierta.
+- **Metas:** el ahorro va siempre a metas; la antigua hucha pasó a una meta «Ahorro» (migración 028). Para sacar dinero de una meta hace falta un adulto.
+- **Gastos compartidos:** un adulto registra el motivo y el precio en Mesada y elige la aportación familiar en dinero o en porcentaje. La fracción de céntimo del reparto la cubre la familia. La parte del hijo se aplica primero al saldo disponible. En el modelo anterior, si el canje está habilitado, se convierten los puntos necesarios hasta el tope de la familia. Si sobra dinero al convertir el último punto entero, se abona al saldo del hijo. Lo que falte queda como saldo negativo. Antes de confirmar, el adulto ve el desglose que aparecerá en el aviso y en el extracto del hijo.
+- **Meta de ahorro visible (I19):** la tarjeta «¿Para qué ahorras?» de Hoy invita a crear una meta. El hijo la **propone** (nombre, precio, emoji o foto); un adulto la aprueba, ajusta nombre o precio, o la rechaza con un motivo obligatorio; aparece en Validar y avisa. Con meta activa se ve la barra y «Te faltan X semanas» (media de lo ganado en las últimas 4 semanas; sin datos, no se muestra). **Ahorro automático:** % de lo que gana que va solo a la meta (lo pide el hijo y lo aprueba un adulto; entre todas las metas, 100 % como mucho). **Aporte de los padres:** regla «X por cada Y ahorrados, hasta un tope» y aportes puntuales (también de parientes). Todo va en el libro de dinero con asientos propios (`goal_auto`, `goal_match`, `goal_gift`) y se anula con un asiento contrario (`goal_reversal`), nunca editando. La foto de una meta no caduca mientras la meta esté abierta.
 - **Idempotencia:** pagos, ajustes y traspasos aceptan la cabecera `Idempotency-Key`. La interfaz genera una por formulario, de modo que un doble toque o un reintento por red no duplica. Las aprobaciones y los canjes son idempotentes por diseño (clave `task:<id>`, `refund:<id>`).
 - **Concurrencia:** las operaciones de saldo bloquean la fila del usuario (`SELECT … FOR UPDATE`). Hay pruebas de aprobaciones y canjes simultáneos.
 - **Potencial del periodo:** «Si lo haces todo, esta semana puedes ganar X €», junto con lo ganado, lo que espera validación y lo perdido.
@@ -108,7 +109,7 @@ Tres magnitudes separadas, cada una con su libro de movimientos de solo inserci�
 ## 7. Panel parental y estadísticas
 
 - Tres cifras: por validar, € ganados esta semana y pendiente de pagar.
-- Tarjeta por hijo: anillo semanal, racha, progreso de hoy, puntos, por pagar y hucha.
+- Tarjeta por hijo: anillo semanal, racha, progreso de hoy, saldo (o «debe») y ahorros.
 - Validación rápida (aprobar o devolver con nota, ajustar puntos, ver foto) y recompensas pedidas.
 - Tareas de hoy de toda la familia y actividad reciente.
 - Estadísticas: barras por semana (8) o mes (6) y por hijo, más una tabla con los totales (ganado, convertido, pagado y racha).

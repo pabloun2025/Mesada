@@ -1,5 +1,9 @@
 import { one, type Db } from './db.js';
 import { badRequest, conflict } from './errors.js';
+import { syncPointsToMoney } from './points-money.js';
+
+/** Movimientos de puntos que pasan al momento a dinero (D84). El canje, el adelanto y la propia conversión no. */
+const SYNC_KINDS = new Set<PointsKind>(['task', 'adjustment', 'bonus', 'redemption', 'refund', 'loan_interest']);
 
 export type PointsKind = 'task' | 'adjustment' | 'bonus' | 'redemption' | 'refund' | 'conversion' | 'exchange' | 'advance' | 'loan_interest';
 export type MoneyKind =
@@ -36,7 +40,7 @@ export async function moneyBalance(db: Db, userId: string, account: 'available' 
  */
 export async function addPoints(
   db: Db,
-  e: { familyId: string; userId: string; delta: number; kind: PointsKind; refId?: string | null; note?: string; createdBy?: string | null; idempotencyKey?: string | null; reversesEarning?: boolean },
+  e: { familyId: string; userId: string; delta: number; kind: PointsKind; refId?: string | null; note?: string; createdBy?: string | null; idempotencyKey?: string | null; reversesEarning?: boolean; noSync?: boolean },
 ) {
   if (!Number.isInteger(e.delta)) throw badRequest('Los puntos deben ser un número entero');
   const r = await db.query(
@@ -44,7 +48,9 @@ export async function addPoints(
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
     [e.familyId, e.userId, e.delta, e.kind, e.refId ?? null, e.note ?? '', e.createdBy ?? null, e.idempotencyKey ?? null, e.reversesEarning ?? false],
   );
-  return { id: r.rows[0]?.id as string | undefined, duplicate: r.rowCount === 0 };
+  const inserted = r.rowCount !== 0;
+  if (inserted && e.delta !== 0 && SYNC_KINDS.has(e.kind) && !e.noSync) await syncPointsToMoney(db, e.familyId, e.userId);
+  return { id: r.rows[0]?.id as string | undefined, duplicate: !inserted };
 }
 
 export async function addMoney(

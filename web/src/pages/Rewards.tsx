@@ -61,7 +61,9 @@ export default function Rewards() {
   });
   const archive = useMutation({ mutationFn: (id: string) => del(`/rewards/${id}`), onSuccess: invalidate });
   if (rewards.isLoading) return <Loading />;
-  const balance = wallet.data?.wallet.points_available ?? 0;
+  // D84: los puntos ya son dinero; se pueden gastar los guardados más lo que vale el saldo.
+  const w = wallet.data?.wallet;
+  const balance = w ? Math.max(w.points_available, w.points_total ?? w.points_available) : 0;
   const list = rewards.data?.rewards ?? [];
   const history = reds.data?.redemptions ?? [];
 
