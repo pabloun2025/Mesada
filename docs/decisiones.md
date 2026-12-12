@@ -353,3 +353,13 @@ Pedido: que los correos salgan de una dirección @juniorinc.app usando la cuenta
 - Actions › **Correo con Brevo** (`deploy/brevo-dominio.py`): añade el dominio en Brevo, crea en Cloudflare solo los registros que faltan (no toca un DMARC o CNAME que ya exista), pide la autenticación y crea el remitente. Se lanza **antes** del despliegue, porque desplegar con la clave cambia ya el remitente.
 - La clave API da acceso a toda la cuenta de Brevo: solo vive en los secretos de GitHub y en `.env.production` (permisos 600), nunca en registros.
 - El contacto de privacidad sigue siendo `privacidad@veryfacil.org`.
+
+## D83 · Pagar sin cerrar la semana, aunque no llegue (12/12)
+
+Pedido: «Pagar» salía apagado porque los puntos de la semana aún no eran dinero. El responsable quiere pagar cuando quiera, decir cuánto, y que se descuente de todo lo que tiene el hijo, hasta quedar en negativo.
+
+- «Pagar» está siempre activo (Panel y Banca familiar) y admite cualquier importe. No cierra la semana.
+- El pago sale, por este orden: del saldo de la cuenta; de los puntos, al cambio de la familia y dentro del tope (como un canje, cuenta en `cap_uses`); de los ahorros, si se marca «Usar también sus ahorros» (primero la hucha, luego lo que puso el hijo en cada meta activa; el interés y los regalos se quedan en la meta); y lo que falte deja la cuenta en negativo.
+- El negativo es un descubierto: se paga solo con lo próximo que entre (cierres, canjes, ajustes). Mientras dure, el hijo no puede retirar ni pedir préstamo (regla que ya existía).
+- La hoja muestra antes de pagar de dónde sale el dinero y cómo queda la cuenta (`POST /api/payments/preview`); el recibo y el aviso al hijo lo repiten.
+- La API solo deja pagar de más con `allowDebt: true`: el retiro que pide el hijo sigue limitado a su saldo.

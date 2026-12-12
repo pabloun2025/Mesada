@@ -7,9 +7,10 @@ import { audit } from './audit.js';
 import { notify, notifyAdults } from './notify/dispatch.js';
 import { addDays, isValidDate, periodBounds, previousPeriod } from './dates.js';
 import { evaluateBadges } from './gamification.js';
-import { capUsedInPeriod } from './cap.js';
 import { fmtMoney } from './currency.js';
-import { applyAutoSave } from './savings.js';
+import { applyAutoSave, goalAmounts } from './savings.js';
+import { pointsToCover } from './expenses.js';
+import { capStatus, capUsedInPeriod } from './cap.js';
 
 function periodLabel(start: string, end: string) {
   const f = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
@@ -136,7 +137,63 @@ export async function runAutoSettle(db: Db, familyId: string, now = new Date()) 
 
 const METHOD_PHRASE: Record<string, string> = { cash: ' en efectivo', transfer: ' por transferencia', bizum: ' por Bizum', other: '' };
 
-type PaymentInput = { userId: string; amountCents: number; method: string; note?: string; idempotencyKey?: string; notifyChild?: boolean };
+type PaymentInput = {
+  userId: string; amountCents: number; method: string; note?: string; idempotencyKey?: string; notifyChild?: boolean;
+  /** El adulto paga más de lo que hay: se usan los puntos (y los ahorros, si se pide) y el resto queda en negativo. */
+  allowDebt?: boolean; useSavings?: boolean;
+};
+
+export type PaymentBreakdown = {
+  amount_cents: number; cash_cents: number; used_points: number; points_cents: number;
+  savings: { goal_id: string | null; title: string; cents: number }[]; savings_cents: number;
+  debt_cents: number; balance_after: number;
+};
+
+/**
+ * Reparte un pago: primero el saldo de la cuenta, luego los puntos (al cambio de la familia y dentro del tope),
+ * luego los ahorros (la hucha y lo que puso el hijo en cada meta; el interés y los regalos se quedan en la meta)
+ * y lo que falte deja la cuenta en negativo, que se descuenta de lo próximo que gane.
+ */
+export async function quotePayment(db: any, fam: Family, userId: string, amountCents: number, useSavings: boolean): Promise<PaymentBreakdown> {
+  const balance = await moneyBalance(db, userId);
+  const cash = Math.min(Math.max(balance, 0), amountCents);
+  let short = amountCents - cash;
+  const cap = await capStatus(db, fam, userId, familyToday(fam));
+  const conv = pointsToCover(fam, Math.max(0, await pointsBalance(db, userId)), short, cap.remaining);
+  short = Math.max(0, short - conv.cents);
+  const savings: PaymentBreakdown['savings'] = [];
+  if (useSavings && short > 0) {
+    const loose = (await one<{ n: number }>(db, `SELECT COALESCE(SUM(delta_cents),0)::int AS n FROM money_ledger WHERE user_id = $1 AND account = 'savings' AND goal_id IS NULL`, [userId]))!.n;
+    if (loose > 0) {
+      const c = Math.min(loose, short);
+      savings.push({ goal_id: null, title: 'Hucha', cents: c });
+      short -= c;
+    }
+    const goals = await many<{ id: string; title: string }>(db, `SELECT id, title FROM savings_goals WHERE user_id = $1 AND status = 'active' AND NOT archived ORDER BY created_at`, [userId]);
+    for (const g of goals) {
+      if (short <= 0) break;
+      const a = await goalAmounts(db, g.id);
+      const c = Math.min(Math.max(0, Math.min(a.principal, a.balance)), short);
+      if (c <= 0) continue;
+      savings.push({ goal_id: g.id, title: g.title, cents: c });
+      short -= c;
+    }
+  }
+  const savingsCents = savings.reduce((t, x) => t + x.cents, 0);
+  return {
+    amount_cents: amountCents, cash_cents: cash, used_points: conv.points, points_cents: conv.cents,
+    savings, savings_cents: savingsCents, debt_cents: short,
+    balance_after: balance + conv.cents + savingsCents - amountCents,
+  };
+}
+
+export async function previewPayment(adult: AuthUser, p: { userId: string; amountCents: number; useSavings?: boolean }) {
+  if (!Number.isInteger(p.amountCents) || p.amountCents <= 0) throw badRequest('Importe no válido');
+  return tx(async (db) => {
+    await assertChild(db, adult.familyId, p.userId);
+    return quotePayment(db, await getFamily(db, adult.familyId), p.userId, p.amountCents, p.useSavings !== false);
+  });
+}
 
 /** Pago dentro de una transacción ya abierta (lo usa también la aprobación de una petición del hijo). */
 export async function recordPaymentTx(db: any, adult: AuthUser, p: PaymentInput) {
@@ -147,28 +204,49 @@ export async function recordPaymentTx(db: any, adult: AuthUser, p: PaymentInput)
     if (dup) return { ...dup, duplicate: true };
   }
   await lockUser(db, p.userId);
-  const available = await moneyBalance(db, p.userId);
-  const cur = (await getFamily(db, adult.familyId)).currency;
-  if (p.amountCents > available) throw conflict('El pago supera el saldo pendiente de este hijo', 'insufficient_balance');
+  const fam = await getFamily(db, adult.familyId);
+  const cur = fam.currency;
+  let b: PaymentBreakdown | null = null;
+  if (p.allowDebt) b = await quotePayment(db, fam, p.userId, p.amountCents, p.useSavings !== false);
+  else if (p.amountCents > (await moneyBalance(db, p.userId))) throw conflict('El pago supera el saldo pendiente de este hijo', 'insufficient_balance');
   const pay = await one(
     db,
     `INSERT INTO payments(family_id, user_id, amount_cents, method, note, paid_by, idempotency_key)
      VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
     [adult.familyId, p.userId, p.amountCents, p.method, p.note ?? '', adult.id, p.idempotencyKey ?? null],
   );
-  await addMoney(db, { familyId: adult.familyId, userId: p.userId, deltaCents: -p.amountCents, kind: 'payment', refId: pay.id, note: p.note ?? 'Pago', createdBy: adult.id, idempotencyKey: `payment:${pay.id}` });
-  await audit(db, adult.familyId, adult.id, 'allowance.payment', 'payment', pay.id, { userId: p.userId, for: p.userId, cents: p.amountCents, method: p.method });
+  const mv = { familyId: adult.familyId, userId: p.userId, refId: pay.id, createdBy: adult.id };
+  if (b && b.used_points > 0) {
+    // Los puntos se cambian por dinero como en un canje: cuentan para el tope de la semana.
+    const cap = await capStatus(db, fam, p.userId, familyToday(fam));
+    await db.query("INSERT INTO cap_uses (family_id, user_id, kind, cap_week, points, cents) VALUES ($1,$2,'exchange',$3,$4,$5)", [adult.familyId, p.userId, cap.weekStart, b.used_points, b.points_cents]);
+    await addPoints(db, { ...mv, delta: -b.used_points, kind: 'exchange', note: 'Canje para un pago', idempotencyKey: `payment-pts:${pay.id}` });
+    await addMoney(db, { ...mv, deltaCents: b.points_cents, kind: 'exchange', note: `Canje de ${b.used_points} puntos para un pago`, idempotencyKey: `payment-exch:${pay.id}` });
+  }
+  for (const [i, s] of (b?.savings ?? []).entries()) {
+    const note = s.goal_id ? `Sacado de «${s.title}» para un pago` : 'Sacado de la hucha para un pago';
+    await addMoney(db, { ...mv, account: 'savings', goalId: s.goal_id, deltaCents: -s.cents, kind: 'transfer', note, idempotencyKey: `payment-sav:${pay.id}:${i}:out` });
+    await addMoney(db, { ...mv, deltaCents: s.cents, kind: 'transfer', note, idempotencyKey: `payment-sav:${pay.id}:${i}:in` });
+  }
+  await addMoney(db, { ...mv, deltaCents: -p.amountCents, kind: 'payment', note: p.note ?? 'Pago', idempotencyKey: `payment:${pay.id}` });
+  await audit(db, adult.familyId, adult.id, 'allowance.payment', 'payment', pay.id, { userId: p.userId, for: p.userId, cents: p.amountCents, method: p.method, ...(b ? { breakdown: b } : {}) });
   if (p.notifyChild !== false) {
-    const left = available - p.amountCents;
+    const left = await moneyBalance(db, p.userId);
     const fmtEur = (c: number) => fmtMoney(c, cur);
+    const from = b ? [
+      b.used_points > 0 ? `${b.used_points} puntos (${fmtEur(b.points_cents)})` : '',
+      ...b.savings.map((s) => `${fmtEur(s.cents)} ${s.goal_id ? `de «${s.title}»` : 'de la hucha'}`),
+    ].filter(Boolean) : [];
+    const used = from.length ? `Se usaron ${from.join(' y ')}. ` : '';
+    const rest = left < 0 ? `Tu cuenta queda en ${fmtEur(left)}: se descontará de lo próximo que ganes.` : `Te quedan ${fmtEur(left)}.`;
     await notify(db, {
       userId: p.userId, event: 'payment',
       title: `${adult.displayName} te ha pagado ${fmtEur(p.amountCents)}${METHOD_PHRASE[p.method] ?? ''}.`,
-      body: `Te quedan ${fmtEur(left)}.${p.note?.trim() ? ` ${p.note.trim()}` : ''}`,
+      body: `${used}${rest}${p.note?.trim() ? ` ${p.note.trim()}` : ''}`,
       link: '/mesada', dedupeKey: `payment:${pay.id}`,
     });
   }
-  return { ...pay, duplicate: false };
+  return { ...pay, duplicate: false, breakdown: b };
 }
 
 export async function recordPayment(adult: AuthUser, p: PaymentInput) {

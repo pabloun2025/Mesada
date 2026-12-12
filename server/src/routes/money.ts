@@ -7,7 +7,7 @@ import { cancelGoal, createGoal, listGoals, updateGoal } from '../lib/savings.js
 import { familyToday, getFamily } from '../lib/family.js';
 import { previousPeriod, isValidDate } from '../lib/dates.js';
 import {
-  adjustMoney, adjustPoints, listSettlements, recordPayment, settlePeriod, transferSavings, walletSummary,
+  adjustMoney, adjustPoints, listSettlements, previewPayment, recordPayment, settlePeriod, transferSavings, walletSummary,
 } from '../lib/money.js';
 import { audit } from '../lib/audit.js';
 
@@ -73,9 +73,18 @@ export default async function moneyRoutes(app: FastifyInstance) {
   app.post('/api/payments', async (req) => {
     const u = requireAdult(req);
     const b = z
-      .object({ userId: uuid, amountCents: z.number().int().positive().max(10000000), method: z.enum(['cash', 'transfer', 'bizum', 'other']).default('cash'), note: z.string().max(300).optional() })
+      .object({
+        userId: uuid, amountCents: z.number().int().positive().max(10000000), method: z.enum(['cash', 'transfer', 'bizum', 'other']).default('cash'), note: z.string().max(300).optional(),
+        allowDebt: z.boolean().optional(), useSavings: z.boolean().optional(),
+      })
       .parse(req.body);
     return { payment: await recordPayment(u, { ...b, idempotencyKey: idemKey(req) }) };
+  });
+
+  app.post('/api/payments/preview', async (req) => {
+    const u = requireAdult(req);
+    const b = z.object({ userId: uuid, amountCents: z.number().int().positive().max(10000000), useSavings: z.boolean().optional() }).parse(req.body);
+    return { breakdown: await previewPayment(u, b) };
   });
 
   app.get('/api/payments', async (req) => {
