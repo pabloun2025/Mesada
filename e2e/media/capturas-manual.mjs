@@ -277,6 +277,17 @@ try {
     await shot(A, '37-recibo-pago');
     await A.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
   });
+  await step('pagar-de-mas', async () => {
+    // Pagar más de lo que tiene: el reparto sale antes de confirmar. Se cierra sin pagar.
+    await api(A, 'post', '/adjustments/points', { userId: nora.id, delta: 60, note: 'Tareas de la semana' });
+    await A.reload(); await settle(A);
+    await A.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true }).click();
+    await A.getByRole('dialog').waitFor();
+    await A.keyboard.press('1'); await A.keyboard.press('2');
+    await sleep(900);
+    await shot(A, '36b-pagar-de-mas', { wait: 900 });
+    await closeDialog(A);
+  });
   await step('banco-hijo', async () => {
     await api(A, 'post', '/adjustments/points', { userId: nora.id, delta: 100, note: 'Premio extra' });
     await K.goto(BASE + '/mesada'); await shot(K, '38-hijo-mi-banco');

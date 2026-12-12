@@ -71,6 +71,8 @@ export interface AmountSheetProps {
   locked?: boolean;
   /** Atajos: «Todo» es el máximo. */
   chips?: number[];
+  /** Importe del atajo «Todo» si no es el máximo (null lo quita). */
+  allChip?: number | null;
   /** Línea de contexto bajo los atajos («Retiros esta semana: 1 de 2»). */
   info?: ReactNode;
   /** Qué pasará con este importe («Te quedarán 7,50 €»). */
@@ -122,9 +124,11 @@ export function AmountSheet(p: AmountSheetProps) {
 
   const chips = useMemo(() => {
     const list = (p.chips ?? []).filter((c) => c <= p.max && c >= min);
-    return p.max >= min ? [...list.map((c) => ({ label: fmt(c), value: c })), { label: 'Todo', value: p.max }] : [];
+    const all = p.allChip === undefined ? p.max : p.allChip;
+    const tail = all !== null && all >= min && all <= p.max ? [{ label: 'Todo', value: all }] : [];
+    return p.max >= min ? [...list.map((c) => ({ label: fmt(c), value: c })), ...tail] : [];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [p.chips, p.max, min, unit]);
+  }, [p.chips, p.max, p.allChip, min, unit]);
 
   return (
     <Sheet

@@ -119,7 +119,7 @@ export default function ParentDashboard() {
                   </dl>
                   <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] p-3">
                     <Button size="sm" className="col-span-2" onClick={() => setSheet({ kind: 'task', child: k })}><CircleCheck size={16} aria-hidden /> Marcar tarea hecha</Button>
-                    <Button variant="success" size="sm" className="!px-2" disabled={k.wallet.cents_pending <= 0} onClick={() => setSheet({ kind: 'pay', child: k, wallet: k.wallet })}><Banknote size={16} aria-hidden /> Pagar</Button>
+                    <Button variant="success" size="sm" className="!px-2" onClick={() => setSheet({ kind: 'pay', child: k, wallet: k.wallet })}><Banknote size={16} aria-hidden /> Pagar</Button>
                     <Button variant="secondary" size="sm" className="min-w-0 !px-2 text-center leading-tight !whitespace-normal" onClick={() => setSheet({ kind: 'expense', child: k, wallet: k.wallet })}><ShoppingBag size={16} className="shrink-0" aria-hidden /> Registrar gasto</Button>
                     <Button variant="secondary" size="sm" className="min-w-0 !px-2 text-center leading-tight !whitespace-normal" onClick={() => setSheet({ kind: 'screen', child: k, wallet: k.wallet })}>Descontar minutos</Button>
                     <Link to={`/pantalla?hijo=${k.id}`} className={`${buttonClass('secondary', 'sm')} !px-2`} aria-label={`Pantalla de ${k.display_name}`}>Pantalla</Link>

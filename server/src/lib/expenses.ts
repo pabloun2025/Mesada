@@ -38,7 +38,13 @@ async function lockChild(db: Db, familyId: string, userId: string) {
 
 /** Abona céntimos hacia arriba y usa el mínimo de puntos enteros para cubrir el gasto. */
 function expenseConversion(fam: Family, availablePoints: number, short: number, capCents: number | null) {
-  if (!fam.bank_exchange_enabled || fam.rate_cents === 0 || availablePoints <= 0 || short <= 0) return { points: 0, cents: 0 };
+  if (!fam.bank_exchange_enabled) return { points: 0, cents: 0 };
+  return pointsToCover(fam, availablePoints, short, capCents);
+}
+
+/** Mínimo de puntos enteros que cubren `short` céntimos, sin pasar del tope (lo usa también el pago de un adulto). */
+export function pointsToCover(fam: Family, availablePoints: number, short: number, capCents: number | null) {
+  if (fam.rate_cents === 0 || availablePoints <= 0 || short <= 0) return { points: 0, cents: 0 };
   const minPoints = (cents: number) => Math.floor(((cents - 1) * fam.rate_points) / fam.rate_cents) + 1;
   const capPoints = capCents == null ? availablePoints : Math.floor((capCents * fam.rate_points) / fam.rate_cents);
   const usable = Math.min(availablePoints, capPoints, minPoints(short));
