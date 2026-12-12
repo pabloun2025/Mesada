@@ -63,7 +63,7 @@ export function NewGoalSheet({ userId, adult = false, onClose }: { userId: strin
 
 const PRESETS = [0, 10, 20, 30, 50];
 
-/** Ahorro automático: qué % de cada cierre va solo a la meta. El hijo lo pide; el adulto lo fija. */
+/** Ahorro automático: qué % de lo que gana va solo a la meta. El hijo lo pide; el adulto lo fija. */
 export function AutoSaveSheet({ goal, adult = false, onClose }: { goal: Goal; adult?: boolean; onClose: () => void }) {
   const [pct, setPct] = useState(goal.auto_pending_percent ?? goal.auto_percent);
   const toast = useToast();
@@ -80,7 +80,7 @@ export function AutoSaveSheet({ goal, adult = false, onClose }: { goal: Goal; ad
   return (
     <Sheet open onClose={onClose} title="Ahorro automático" subtitle={`Meta «${goal.title}»`} footer={<Button className="w-full" loading={save.isPending} onClick={() => save.mutate()}>{adult ? 'Guardar' : pct && pct !== goal.auto_percent ? 'Pedir a mis padres' : 'Guardar'}</Button>}>
       <div className="space-y-4">
-        <p className="muted">En cada cierre de {adult ? 'periodo' : 'tu mesada'}, este porcentaje de lo que cobras va solo a la meta.</p>
+        <p className="muted">Cada vez que {adult ? 'gane' : 'ganes'} dinero, este porcentaje va solo a la meta.</p>
         <div role="radiogroup" aria-label="Porcentaje" className="flex flex-wrap gap-2">
           {PRESETS.map((p) => (
             <button key={p} type="button" role="radio" aria-checked={pct === p} onClick={() => setPct(p)}
@@ -192,7 +192,7 @@ export function ManageGoalSheet({ goal, onClose }: { goal: Goal; onClose: () => 
         </section>
         <section aria-label="Ahorro automático" className="space-y-3 border-t border-[var(--line)] pt-5">
           <h3 className="font-bold">Ahorro automático</h3>
-          <div role="radiogroup" aria-label="Porcentaje de cada cierre" className="flex flex-wrap gap-2">
+          <div role="radiogroup" aria-label="Porcentaje de lo que gana" className="flex flex-wrap gap-2">
             {PRESETS.map((p) => (
               <button key={p} type="button" role="radio" aria-checked={auto === p} onClick={() => setAuto(p)} className={`num h-11 min-w-16 rounded-full border-[1.5px] px-4 font-bold ${auto === p ? 'border-tangerine bg-tangerine-soft text-tangerine-deep dark:bg-tangerine/20' : 'border-transparent bg-[var(--chip)]'}`}>{p === 0 ? 'Nada' : `${p} %`}</button>
             ))}

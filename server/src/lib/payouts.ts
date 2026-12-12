@@ -23,7 +23,10 @@ export async function createPayoutRequest(child: AuthUser, p: NewRequest) {
   if (!isMoney && (!Number.isInteger(p.minutes) || p.minutes! <= 0 || p.minutes! > 1440)) throw badRequest('Minutos no válidos');
   if (!isMoney && !p.category) throw badRequest('Elige en qué quieres usar la pantalla');
   return tx(async (db) => {
-    const currency = (await getFamily(db, child.familyId)).currency;
+    const fam0 = await getFamily(db, child.familyId);
+    // D84: el dinero se pide en persona; lo registra un adulto con «Dar o descontar dinero».
+    if (isMoney && fam0.points_instant) throw conflict('El dinero se pide en persona: díselo a un adulto.', 'money_requests_off');
+    const currency = fam0.currency;
     const fmtEur = (c: number) => fmtMoney(c, currency);
     await lockUser(db, child.id);
     const idem = p.idempotencyKey ? `${child.id}:${p.idempotencyKey}` : null;

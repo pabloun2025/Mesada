@@ -11,6 +11,7 @@ import { fmtMoney } from './currency.js';
 import { applyAutoSave, goalAmounts } from './savings.js';
 import { pointsToCover } from './expenses.js';
 import { capStatus, capUsedInPeriod } from './cap.js';
+import { spendablePoints, sweepPoints } from './points-money.js';
 
 function periodLabel(start: string, end: string) {
   const f = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('es-ES', { ...o, timeZone: 'UTC' }).format(new Date(`${d}T00:00:00Z`));
@@ -104,6 +105,8 @@ export function autoSettleDue(fam: Family, now = new Date()): { start: string; e
 /** Cierre automático de todos los hijos (idempotente). Devuelve cuántos cierres hizo. */
 export async function runAutoSettle(db: Db, familyId: string, now = new Date()) {
   const fam = await getFamily(db, familyId);
+  // D84: sin cierre. Solo se pasan a dinero los puntos guardados cuando el tope deja hueco.
+  if (fam.points_instant) return sweepPoints(db, familyId);
   const prev = autoSettleDue(fam, now);
   if (!prev) return 0;
   const kids = await many<{ id: string; display_name: string }>(
@@ -276,7 +279,8 @@ export async function adjustMoney(adult: AuthUser, p: { userId: string; deltaCen
     await lockUser(db, p.userId);
     const r = await addMoney(db, { familyId: adult.familyId, userId: p.userId, deltaCents: p.deltaCents, kind: 'adjustment', note: p.note, createdBy: adult.id, idempotencyKey: p.idempotencyKey ? `madj:${adult.familyId}:${p.idempotencyKey}` : null });
     if (r.duplicate) return { duplicate: true };
-    if ((await moneyBalance(db, p.userId)) < 0) throw conflict('El ajuste dejaría el saldo en negativo', 'insufficient_balance');
+    // D84: la corrección puede dejar el saldo en negativo («debe»); antes no.
+    if (!(await getFamily(db, adult.familyId)).points_instant && (await moneyBalance(db, p.userId)) < 0) throw conflict('El ajuste dejaría el saldo en negativo', 'insufficient_balance');
     await audit(db, adult.familyId, adult.id, 'money.adjust', 'user', p.userId, { cents: p.deltaCents, note: p.note, for: p.userId });
     return { duplicate: false };
   });
@@ -291,6 +295,8 @@ export async function transferSavings(actor: AuthUser, p: { userId: string; cent
   return tx(async (db) => {
     await assertChild(db, actor.familyId, p.userId);
     await lockUser(db, p.userId);
+    // D84: ya no hay hucha suelta; se ahorra en metas.
+    if (p.direction === 'to_savings' && (await getFamily(db, actor.familyId)).points_instant) throw conflict('Ahora se ahorra en metas: crea o elige una meta.', 'hucha_off');
     const fromAcc = p.direction === 'to_savings' ? 'available' : 'savings';
     const toAcc = p.direction === 'to_savings' ? 'savings' : 'available';
     if ((await moneyBalance(db, p.userId, fromAcc)) < p.cents) throw conflict('No hay saldo suficiente', 'insufficient_balance');
@@ -311,7 +317,7 @@ export async function requestRedemption(child: AuthUser, rewardId: string) {
     const reward = await one(db, 'SELECT * FROM rewards WHERE id = $1 AND family_id = $2 AND active', [rewardId, child.familyId]);
     if (!reward) throw notFound('Recompensa no disponible');
     await lockUser(db, child.id);
-    const bal = await pointsBalance(db, child.id);
+    const bal = await spendablePoints(db, await getFamily(db, child.familyId), child.id);
     if (bal < reward.cost_points) throw conflict(`Te faltan ${reward.cost_points - bal} puntos`, 'insufficient_balance');
     const red = await one(
       db,
@@ -363,7 +369,9 @@ export async function walletSummary(db: any, familyId: string, userId: string) {
     [userId],
   );
   const fam = await getFamily(db, familyId);
-  return { ...r, points_value_cents: pointsToCents(fam, Math.max(0, r.points_available)) };
+  // D84: un solo saldo. points_total = puntos guardados + lo que vale el dinero en puntos (para «12,50 € · 250 pts»).
+  const moneyPts = fam.rate_cents === 0 ? 0 : Math.floor((r.cents_pending * fam.rate_points) / fam.rate_cents);
+  return { ...r, points_value_cents: pointsToCents(fam, Math.max(0, r.points_available)), points_total: r.points_available + moneyPts };
 }
 
 export async function listSettlements(db: any, familyId: string, userId?: string) {

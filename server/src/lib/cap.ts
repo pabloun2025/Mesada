@@ -23,7 +23,7 @@ export async function capUsedInPeriod(db: Db, fam: Family, userId: string, from:
   if (fam.settlement_period === 'week') return capUsedBetween(db, userId, from, to);
   const r = await one<{ n: number }>(db,
     `SELECT COALESCE(SUM(cents),0)::int AS n FROM cap_uses WHERE user_id = $1
-      AND CASE WHEN kind = 'exchange' THEN (created_at AT TIME ZONE $4)::date ELSE cap_week END BETWEEN $2 AND $3`,
+      AND CASE WHEN kind IN ('exchange','conversion') THEN (created_at AT TIME ZONE $4)::date ELSE cap_week END BETWEEN $2 AND $3`,
     [userId, from, to, fam.timezone]);
   return r!.n;
 }

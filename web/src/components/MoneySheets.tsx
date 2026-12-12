@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { newKey, post } from '../lib/api';
-import { euros, refCode } from '../lib/format';
+import { currencySymbol, euros, parseEuros, refCode } from '../lib/format';
 import { useInvalidateAll } from '../lib/hooks';
 import { PAY_METHODS, SCREEN_CATEGORIES } from '../lib/screen';
 import type { PayMethod, ScreenCategory, User, Wallet } from '../lib/types';
-import { Field, useToast } from '../components/ui';
+import { Button, Field, Segmented, Sheet, useToast } from '../components/ui';
+import { Banknote, ShoppingBag, SlidersHorizontal } from 'lucide-react';
 import { AmountSheet } from './AmountSheet';
 import { useReceipt } from './Receipt';
 
@@ -152,5 +153,65 @@ export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wall
       cta={(v) => (v ? `Pagar ${euros(v)}` : 'Pagar')}
       error={error} loading={pay.isPending} onSubmit={(v) => { setError(''); pay.mutate(v); }} onClose={onClose}
     />
+  );
+}
+
+export type MoneyMotive = 'pay' | 'expense' | 'correct';
+
+const MOTIVES: { value: MoneyMotive; title: (name: string) => string; hint: string; icon: typeof Banknote }[] = [
+  { value: 'pay', title: () => 'Le doy dinero', hint: 'En mano, Bizum o transferencia. Sale de su saldo y, si quieres, de sus ahorros.', icon: Banknote },
+  { value: 'expense', title: (n) => `Pagué algo por ${n}`, hint: 'Una compra que pagaste tú. Se reparte según las reglas de gastos.', icon: ShoppingBag },
+  { value: 'correct', title: () => 'Corrección', hint: 'Sumar o restar dinero con un motivo.', icon: SlidersHorizontal },
+];
+
+/** D84 · Un solo botón para todo el dinero que sale o se corrige: primero el motivo. */
+export function MoneyActionSheet({ child, wallet, onPick, onClose }: { child: User; wallet: Wallet; onPick: (m: MoneyMotive) => void; onClose: () => void }) {
+  return (
+    <Sheet open onClose={onClose} title={`Dinero de ${child.display_name}`} subtitle={<>Saldo: <b className={`num ${wallet.cents_pending < 0 ? 'text-berry-deep' : 'text-[var(--fg)]'}`}>{euros(wallet.cents_pending)}</b></>}>
+      <ul className="grid gap-2.5">
+        {MOTIVES.map((m) => (
+          <li key={m.value}>
+            <button type="button" onClick={() => onPick(m.value)} className="flex w-full min-h-16 items-center gap-3 rounded-[1.1rem] border border-[var(--line)] bg-[var(--bg)] p-3.5 text-left hover:border-tangerine focus-visible:outline-2">
+              <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full bg-tangerine-soft text-tangerine-deep dark:bg-tangerine/20"><m.icon size={20} /></span>
+              <span className="min-w-0">
+                <span className="block font-bold">{m.title(child.display_name)}</span>
+                <span className="block text-sm text-[var(--fg-3)]">{m.hint}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Sheet>
+  );
+}
+
+/** Corrección: suma o resta dinero con un motivo. Puede dejar el saldo en negativo («debe»). */
+export function CorrectionSheet({ child, onClose }: { child: User; onClose: () => void }) {
+  const [sign, setSign] = useState<'plus' | 'minus'>('plus');
+  const [value, setValue] = useState('');
+  const [note, setNote] = useState('');
+  const [error, setError] = useState('');
+  const [key] = useState(newKey);
+  const toast = useToast();
+  const invalidate = useInvalidateAll();
+  const save = useMutation({
+    mutationFn: () => {
+      const c = parseEuros(value);
+      if (!c) throw new Error('Escribe un importe válido');
+      if (!note.trim()) throw new Error('Escribe el motivo');
+      return post('/adjustments/money', { userId: child.id, deltaCents: (sign === 'plus' ? 1 : -1) * c, note: note.trim() }, key);
+    },
+    onSuccess: () => { toast('Corrección guardada'); invalidate(); onClose(); },
+    onError: (e: Error) => setError(e.message),
+  });
+  return (
+    <Sheet open onClose={onClose} title={`Corrección para ${child.display_name}`} footer={<Button className="w-full" loading={save.isPending} onClick={() => save.mutate()}>Guardar corrección</Button>}>
+      <div className="space-y-4">
+        <Segmented label="Sentido" value={sign} onChange={setSign} options={[{ value: 'plus', label: 'Sumar' }, { value: 'minus', label: 'Restar' }]} />
+        <Field label={`Importe (${currencySymbol()})`}>{(id) => <input id={id} className="field num text-xl font-bold" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />}</Field>
+        <Field label="Motivo" hint="Queda en el historial y lo verá tu hijo/a.">{(id) => <input id={id} className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Me equivoqué al apuntar la compra…" maxLength={300} />}</Field>
+        {error ? <p role="alert" className="text-sm font-bold text-berry-deep">{error}</p> : null}
+      </div>
+    </Sheet>
   );
 }

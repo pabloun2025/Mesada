@@ -33,7 +33,7 @@ Siete pasos. Cada rótulo lleva arriba «Paso N de 7».
 | 3 · Crear una tarea | Tareas > Nueva. Icono, nombre, asignada a Nora, puntos | Crea una tarea · Elige cuántos puntos vale · ¡Tarea creada! |
 | 4 · El hijo la marca | Nora entra con usuario y PIN (Soy hijo/a) y marca la tarea | Tu hijo entra con su PIN · Y marca la tarea como hecha |
 | 5 · Validar | Validar > «Otras opciones» (parcial, devolver, rechazar) y después «Aprobar» | Tú validas la tarea · Puedes dar solo una parte, devolverla o rechazarla · O aprobarla con un toque |
-| 6 · Puntos y mesada | Progreso de Nora (puntos y nivel). Después, Mesada de los padres: Cerrar semana, convertir en euros, Pagar por Bizum y recibo | Tu hijo ve sus puntos y su nivel · Cierra la semana: los puntos pasan a euros · Anota el pago cuando se lo entregues |
+| 6 · Puntos y mesada | Progreso de Nora (puntos y nivel). Después, Mesada de los padres: Dar o descontar dinero › Le doy dinero, Bizum y recibo | Tu hijo ve sus puntos y su nivel · Cada tarea validada le acerca al siguiente · Mira la mesada de tu hijo · Los puntos pasan a euros al momento · Anota lo que le das |
 | 7 · Pantalla | Ajustes > Plan semanal de pantalla (300 min). Después, «Ajuste de pantalla» con motivos en positivo y, por último, el saldo de Nora | Pon un plan de tiempo de pantalla · 5 horas a la semana · Si hace falta, ajusta con motivos en positivo · Tu hijo ve cuánto le queda · Se recarga cada lunes |
 | Cierre (4 s) | Logo, «Mi mesada» y dirección | Tareas, puntos y mesada para toda la familia · mesada.veryfacil.org |
 

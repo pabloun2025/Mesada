@@ -4,6 +4,7 @@ import { badRequest, conflict, forbidden, notFound } from './errors.js';
 import { addDays, isoWeekday, startOfWeek, todayIn } from './dates.js';
 import { getFamily, type Family } from './family.js';
 import { addMoney, addPoints, lockUser, moneyBalance, pointsBalance } from './ledger.js';
+import { spendablePoints } from './points-money.js';
 import { activePause, addScreen, endLapsedPauses, expireLots, midnightAt, screenBalance, screenBuckets, SCREEN_CATEGORIES, type ScreenCategory } from './screen.js';
 import { hhmmToMinutes, localMinutes } from './notify/time.js';
 import { audit } from './audit.js';
@@ -225,7 +226,7 @@ async function settle(db: Db, s: SessionRow, used: number, now: Date, o: { endRe
     debtMin = shortfall;
     const label = `Pantalla extra: ${shortfall} min${what(s)}`;
     if (s.shortfall_mode === 'points') {
-      const mins = Math.min(shortfall, affordableMinutes(await pointsBalance(db, s.user_id), rates.pointsPer15));
+      const mins = Math.min(shortfall, affordableMinutes(await spendablePoints(db, await getFamily(db, s.family_id), s.user_id), rates.pointsPer15));
       if (mins > 0) {
         paidPoints = costFor(mins, rates.pointsPer15);
         await addPoints(db, { familyId: s.family_id, userId: s.user_id, delta: -paidPoints, kind: 'adjustment', refId: s.id, note: label, createdBy: o.actorId, idempotencyKey: `session-pts:${s.id}` });
@@ -386,7 +387,7 @@ export async function startSession(actor: AuthUser, p: StartInput, opts: { now?:
     if (short > 0) {
       if (isChild && payWith === 'debt') throw badRequest('Elige cómo pagas los minutos que te faltan: puntos o dinero', 'choose_payment');
       const rates = await getRates(db, actor.familyId);
-      if (payWith === 'points' && costFor(short, rates.pointsPer15) > (await pointsBalance(db, userId))) throw conflict(`No hay puntos suficientes: ${short} min cuestan ${costFor(short, rates.pointsPer15)} puntos.`, 'insufficient_funds');
+      if (payWith === 'points' && costFor(short, rates.pointsPer15) > (await spendablePoints(db, fam, userId))) throw conflict(`No hay puntos suficientes: ${short} min cuestan ${costFor(short, rates.pointsPer15)} puntos.`, 'insufficient_funds');
       if (payWith === 'money' && costFor(short, rates.centsPer15) > (await moneyBalance(db, userId))) throw conflict(`No hay dinero suficiente: ${short} min cuestan ${fmtMoney(costFor(short, rates.centsPer15), fam.currency)}.`, 'insufficient_funds');
     } else payWith = 'debt';
 
@@ -874,7 +875,7 @@ export async function screenState(viewer: AuthUser, userId: string, opts: { now?
       debt_minutes: debt!.n,
       expiring: expiring && expiring.m > 0 ? { minutes: expiring.m, expires_at: expiring.first } : null,
       rates,
-      wallet: { points: await pointsBalance(db, userId), cents: await moneyBalance(db, userId) },
+      wallet: { points: await spendablePoints(db, await getFamily(db, viewer.familyId), userId), cents: await moneyBalance(db, userId) },
     };
   });
 }

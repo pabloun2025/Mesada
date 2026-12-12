@@ -163,7 +163,7 @@ export default function ChildToday() {
       ) : null}
       {challenge.data?.current ? <ChallengeStrip data={challenge.data} userId={user.id} /> : null}
 
-      <MiMesada points={wallet.data?.wallet.points_available} cents={wallet.data?.wallet.points_value_cents} />
+      <MiMesada points={wallet.data ? Math.max(wallet.data.wallet.points_available, wallet.data.wallet.points_total ?? 0) : undefined} cents={wallet.data ? wallet.data.wallet.cents_pending + wallet.data.wallet.points_value_cents : undefined} />
 
       <SavingsGoalCard />
 

@@ -353,7 +353,7 @@ test.describe.serial('Familia completa', () => {
     const inst = (await api(kid, 'get', '/instances')).body.instances[0];
     expect((await api(adult, 'post', `/instances/${inst.id}/review`, { approve: true })).status).toBe(409);
     await kid.goto('/mesada');
-    await expect(kid.getByRole('region', { name: 'Cuenta de puntos' })).toContainText('20');
+    await expect(kid.getByRole('region', { name: 'En puntos' })).toContainText('20');
     await kid.goto('/');
     await expect(kid.getByText('Todo hecho por hoy')).toBeVisible();
   });
@@ -380,17 +380,12 @@ test.describe.serial('Familia completa', () => {
     await expect(adult.getByText('Recompensa aprobada')).toBeVisible();
   });
 
-  test('cierre semanal: los puntos se convierten en euros', async () => {
+  test('sin cierre: los puntos ya son dinero en cuanto se ganan', async () => {
     await adult.goto('/mesada');
-    await adult.getByRole('button', { name: 'Cerrar semana' }).click();
-    await adult.getByRole('button', { name: 'Convertir puntos en dinero' }).click();
-    // 10 puntos restantes × (5 € / 100 pts) = 0,50 €
-    await expect(adult.getByText('Periodo cerrado: 0,50 € convertidos')).toBeVisible();
+    await expect(adult.getByRole('button', { name: /^Cerrar (semana|mes)/ })).toHaveCount(0);
+    // 10 puntos restantes × (5 € / 100 pts) = 0,50 €, sin cerrar nada
     const card = adult.getByRole('article').filter({ hasText: KID.name });
-    await expect(card.getByText('Dinero · por pagar').locator('..')).toContainText('0,50 €');
-    // Repetir el cierre no duplica
-    const again = await api(adult, 'post', '/allowance/settle', {});
-    expect(again.body.results.every((r: any) => r.ok === false)).toBe(true);
+    await expect(card.getByText('Saldo', { exact: true }).locator('..')).toContainText('0,50 €');
     await adult.screenshot({ path: `${SHOTS}/06-mesada.png`, fullPage: true });
   });
 
@@ -407,9 +402,10 @@ test.describe.serial('Familia completa', () => {
 
     await adult.goto('/mesada');
     const card = adult.getByRole('article').filter({ hasText: KID.name });
-    await expect(card.getByText('Dinero · por pagar').locator('..')).toContainText('0,30 €');
-    await card.getByRole('button', { name: 'Pagar', exact: true }).click();
-    const d = adult.getByRole('dialog');
+    await expect(card.getByText('Saldo', { exact: true }).locator('..')).toContainText('0,30 €');
+    await card.getByRole('button', { name: 'Dar o descontar dinero' }).click();
+    await adult.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
+    const d = adult.getByRole('dialog', { name: `Pagar a ${KID.name}` });
     // El importe viene ya puesto con lo que debe, y el botón dice la acción y la cantidad
     await d.getByRole('radio', { name: 'Bizum' }).click();
     await d.getByRole('button', { name: 'Pagar 0,30 €' }).click();
@@ -417,11 +413,11 @@ test.describe.serial('Familia completa', () => {
     await expect(receipt).toContainText('0,30 €');
     await expect(receipt).toContainText('Bizum');
     await receipt.getByRole('button', { name: 'Cerrar', exact: true }).click();
-    await expect(card.getByText('Dinero · por pagar').locator('..')).toContainText('0,00 €');
-    await expect(card).toContainText('pagado 0,50 €');
+    await expect(card.getByText('Saldo', { exact: true }).locator('..')).toContainText('0,00 €');
+    await expect(card).toContainText('Dado en total 0,50 €');
 
     const w = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet;
-    expect(w).toMatchObject({ points_available: 0, cents_pending: 0, cents_converted_total: 50, cents_paid_total: 50 });
+    expect(w).toMatchObject({ points_available: 0, cents_pending: 0, cents_paid_total: 50 });
     await kid.goto('/mesada');
     await expect(kid.getByText('Ya cobrado en total: 0,50 €')).toBeVisible();
     await kid.screenshot({ path: `${SHOTS}/07-hijo-dinero.png`, fullPage: true });
@@ -430,7 +426,6 @@ test.describe.serial('Familia completa', () => {
   test('el historial registra las operaciones económicas', async () => {
     await adult.goto('/actividad');
     await expect(adult.getByText(/registró un pago de 0,30/)).toBeVisible();
-    await expect(adult.getByText(/cerró el periodo: 10 pts → 0,50/)).toBeVisible();
     await expect(adult.getByText(/aprobó una tarea \(20 pts\)/)).toBeVisible();
   });
 
@@ -488,7 +483,12 @@ test.describe.serial('Familia completa', () => {
     const p = await newPhonePage(browser);
     await p.goto('/entrar');
     await p.getByRole('link', { name: '¿Has olvidado la contraseña?' }).click();
-    await p.getByLabel('Usuario o correo').fill('no-existe');
+    await expect(p.getByRole('heading', { name: 'Recuperar la contraseña' })).toBeVisible();
+    const who = p.getByLabel('Usuario o correo');
+    await expect(async () => {
+      await who.fill('no-existe');
+      await expect(who).toHaveValue('no-existe', { timeout: 500 });
+    }).toPass();
     await p.getByRole('button', { name: 'Enviar enlace' }).click();
     await expect(p.getByRole('status')).toHaveText('Si la cuenta existe y tiene correo, te hemos enviado un enlace.');
     await p.context().close();
@@ -633,7 +633,7 @@ test.describe.serial('Familia completa', () => {
     expect((await api(kid, 'post', `/instances/${inst.id}/check`, { met: true })).status).toBe(403);
 
     const me0 = (await api(kid, 'get', '/me')).body.user;
-    const pointsBefore = (await api(kid, 'get', `/wallet/${me0.id}`)).body.wallet.points_available;
+    const pointsBefore = (await api(kid, 'get', `/wallet/${me0.id}`)).body.wallet.points_total;
     await adult.goto('/validar');
     await adult.screenshot({ path: `${SHOTS}/15-validar-comprobar.png`, fullPage: true });
     await adult.getByRole('button', { name: `No cumplida: «${COCHE}» de ${KID.name}` }).click();
@@ -651,7 +651,7 @@ test.describe.serial('Familia completa', () => {
     const me = (await api(kid, 'get', '/me')).body.user;
     expect((await api(kid, 'get', `/screen/${me.id}`)).body.balance).toBe(30);
     // Los puntos no se han tocado por la penalización
-    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available).toBe(pointsBefore);
+    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total).toBe(pointsBefore);
   });
 
   test('sorpresa: el hijo no ve su contenido y se revela con animación al abrir la app', async () => {
@@ -689,16 +689,15 @@ test.describe.serial('Familia completa', () => {
 
     await adult.goto('/');
     const card = adult.getByRole('article').filter({ hasText: KID.name });
-    await card.getByRole('button', { name: 'Pagar', exact: true }).click();
-    const d = adult.getByRole('dialog');
+    await card.getByRole('button', { name: 'Dar o descontar dinero' }).click();
+    await adult.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
+    const d = adult.getByRole('dialog', { name: `Pagar a ${KID.name}` });
     await expect(d.getByRole('button', { name: `Pagar ${(before / 100).toFixed(2).replace('.', ',')}`, exact: false })).toBeVisible();
     await keypad(d, '5,00', true);
     await d.getByRole('radio', { name: 'Transferencia' }).click();
     await d.getByRole('button', { name: 'Pagar 5,00 €' }).click();
     await expect(adult.getByRole('dialog', { name: 'Recibo: Pago registrado' })).toContainText('Transferencia');
     await adult.getByRole('dialog', { name: 'Recibo: Pago registrado' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
-    // Tras la hoja de pago y el recibo, el foco vuelve a «Pagar».
-    await expect(card.getByRole('button', { name: 'Pagar', exact: true })).toBeFocused();
     expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending).toBe(before - 500);
 
     // El aviso del hijo (campana) dice quién, cuánto, cómo y cuánto le queda
@@ -750,11 +749,11 @@ test.describe.serial('Familia completa', () => {
   test('lo que el hijo anotaba antes sigue ahí: el adulto lo confirma y gana 5 puntos por honesto', async () => {
     const me = (await api(kid, 'get', '/me')).body.user;
     const bal = (await api(kid, 'get', `/screen/${me.id}`)).body.balance;
-    const pts = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available;
+    const pts = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total;
     // «Anotar pantalla» desapareció de la app (ahora hay temporizador), pero lo anotado antes se conserva y se valida igual.
     expect((await api(kid, 'post', '/screen-logs', { minutes: 20, category: 'videojuegos' })).status).toBe(200);
     expect((await api(kid, 'get', `/screen/${me.id}`)).body.balance).toBe(bal - 20);
-    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available).toBe(pts);
+    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total).toBe(pts);
     await kid.goto('/pantalla');
     await expect(kid.getByRole('button', { name: 'Anotar pantalla' })).toHaveCount(0);
     await expect(kid.getByRole('button', { name: 'Pedir pantalla' })).toHaveCount(0);
@@ -763,122 +762,50 @@ test.describe.serial('Familia completa', () => {
     await expect(adult.getByText(`${KID.name} anotó 20 min de videojuegos`)).toBeVisible();
     await adult.getByRole('button', { name: `Confirmar la pantalla de ${KID.name}` }).click();
     await expect(adult.getByText('Confirmada: +5 puntos por ser honesto')).toBeVisible();
-    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available).toBe(pts + 5);
+    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total).toBe(pts + 5);
     const notes = (await api(kid, 'get', '/notifications')).body.notifications;
     expect(notes.some((x: any) => x.title.includes('+5 puntos por ser honesto'))).toBe(true);
   });
 
-  test('banco: el hijo canjea puntos por dinero al momento y los adultos lo ven', async () => {
+  test('banco: los puntos pasan solos a dinero y el hijo pide el dinero en persona', async () => {
     const me = (await api(kid, 'get', '/me')).body.user;
-    await api(adult, 'post', '/adjustments/points', { userId: me.id, delta: 100, note: 'Para el banco' });
     const before = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet;
+    await api(adult, 'post', '/adjustments/points', { userId: me.id, delta: 100, note: 'Para el banco', bonus: true });
+    const after = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet;
+    expect(after.points_available).toBe(0);
+    expect(after.cents_pending).toBe(before.cents_pending + 500);
 
     await kid.setViewportSize({ width: 375, height: 812 });
     await kid.goto('/mesada');
-    // Dos cuentas con número de cuenta de juguete
     await expect(kid.getByRole('region', { name: 'Cuenta de dinero' })).toContainText(/ES00 DIPL \d{4} \d{4}/);
-    await expect(kid.getByRole('region', { name: 'Cuenta de puntos' })).toContainText(String(before.points_available));
-    await kid.getByRole('button', { name: 'Canjear', exact: true }).click();
-    const d = kid.getByRole('dialog');
-    await keypad(d, '50');
-    await expect(d.getByText('Recibes 2,50 €')).toBeVisible();
-    await d.getByRole('button', { name: 'Canjear 50 pts' }).click();
-    const rc = kid.getByRole('dialog', { name: 'Recibo: Canje hecho' });
-    await expect(rc).toContainText('+2,50 €');
-    await expect(rc).toContainText(/CJ-[0-9A-Z]{5}/);
-    await rc.locator('svg').first().waitFor();
-    await kid.waitForTimeout(400); // deja terminar la animación de las monedas
-    await kid.screenshot({ path: `${SHOTS}/81-recibo-canje-monedas-375.png` });
-    await rc.getByRole('button', { name: 'Cerrar', exact: true }).click();
-    const after = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet;
-    expect(after.points_available).toBe(before.points_available - 50);
-    expect(after.cents_pending).toBe(before.cents_pending + 250);
-    // El extracto lo muestra con el saldo tras el movimiento
-    await expect(kid.getByText('Canje de 50 puntos')).toBeVisible();
-    await expect(kid.getByRole('tab', { name: 'Todo' })).toHaveAttribute('aria-selected', 'true');
+    await expect(kid.getByRole('region', { name: 'En puntos' })).toContainText(String(after.points_total));
+    // Ya no hay canje, adelanto ni retiro: el dinero se pide en persona.
+    for (const name of ['Canjear', 'Adelanto', 'Retirar']) await expect(kid.getByRole('button', { name, exact: true })).toHaveCount(0);
+    await expect(kid.getByText(/Pídeselo a un adulto en persona/)).toBeVisible();
+    expect((await api(kid, 'post', '/payout-requests', { kind: 'money', amountCents: 100 })).status).toBe(409);
     expect(await kid.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await kid.screenshot({ path: `${SHOTS}/20-hijo-banco-375.png`, fullPage: true });
-
-    const n = (await api(adult, 'get', '/notifications')).body.notifications.find((x: any) => x.kind === 'points_exchanged');
-    expect(n.title).toContain(`${KID.name} ha cambiado 50 puntos por 2,50 €`);
   });
 
-  test('banco: el hijo retira dinero y el adulto lo paga', async () => {
-    const me = (await api(kid, 'get', '/me')).body.user;
-    await api(adult, 'post', '/adjustments/money', { userId: me.id, deltaCents: 1000, note: 'Para el banco' });
-    const before = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending;
-
-    await kid.goto('/mesada');
-    await kid.getByRole('button', { name: 'Retirar', exact: true }).click();
-    const kd = kid.getByRole('dialog');
-    // Teclado numérico: el importe se escribe con los botones grandes y el botón principal lo repite
-    await keypad(kd, '4,00');
-    await expect(kd.getByText('Retiros esta semana: 0 de 2')).toBeVisible();
-    await kid.screenshot({ path: `${SHOTS}/26-teclado-retirar-375.png` });
-    await kd.getByRole('button', { name: 'Retirar 4,00 €' }).click();
-    // Recibo en lugar del aviso emergente
-    const rc = kid.getByRole('dialog', { name: 'Recibo: Retiro solicitado' });
-    await expect(rc).toContainText('−4,00 €');
-    await expect(rc).toContainText('Pendiente de pago');
-    await expect(rc).toContainText(/RT-[0-9A-Z]{5}/);
-    await expect(rc).toContainText('Cuenta de dinero');
-    await expect(rc.getByRole('button', { name: 'Compartir' })).toBeVisible();
-    await kid.screenshot({ path: `${SHOTS}/25-recibo-retiro-375.png` });
-    await rc.getByRole('button', { name: 'Cerrar', exact: true }).click();
-    await expect(rc).toBeHidden();
-    await expect(kid.getByText('Retiro de 4,00 €')).toBeVisible();
-
-    await adult.goto('/validar');
-    await expect(adult.getByText('Retiro de 4,00 €')).toBeVisible();
-    await adult.getByRole('button', { name: `Aprobar la petición de ${KID.name}` }).click();
-    await adult.getByRole('dialog').getByRole('button', { name: 'Pagar 4,00 €' }).click();
-    const pr = adult.getByRole('dialog', { name: 'Recibo: Pago registrado' });
-    await expect(pr).toContainText('Efectivo');
-    await pr.getByRole('button', { name: 'Cerrar', exact: true }).click();
-    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending).toBe(before - 400);
-    const n = (await api(kid, 'get', '/notifications')).body.notifications.find((x: any) => x.kind === 'payout_decided' && x.title.includes('4,00'));
-    expect(n.title).toContain(`${ADULT.name} te ha pagado 4,00 € en efectivo.`);
-  });
-
-  test('banca familiar: el adulto aprueba un retiro desde «Por aprobar» eligiendo la forma de pago', async () => {
+  test('banca familiar: corrección con motivo que deja el saldo en negativo', async () => {
     const me = (await api(kid, 'get', '/me')).body.user;
     const before = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending;
-    await kid.goto('/mesada');
-    await kid.getByRole('button', { name: 'Retirar', exact: true }).click();
-    const kd = kid.getByRole('dialog');
-    await keypad(kd, '1,50');
-    await kd.getByRole('button', { name: 'Retirar 1,50 €' }).click();
-    await kid.getByRole('dialog', { name: 'Recibo: Retiro solicitado' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
-    // Ya hay un retiro esperando: el botón lo dice y no se puede pedir otro
-    await expect(kid.getByRole('button', { name: /^Retirar/ })).toHaveAttribute('aria-disabled', 'true');
-
     await adult.goto('/mesada');
-    const list = adult.getByRole('region', { name: 'Por aprobar' });
-    await expect(list).toContainText('Retiro de 1,50 €');
-    await expect(adult.getByRole('heading', { name: /Por aprobar/ })).toContainText('1');
-    await adult.screenshot({ path: `${SHOTS}/27-banca-por-aprobar.png`, fullPage: true });
-    const phone = await newPhonePage(adult.context().browser()!);
-    await login(phone, ADULT.user, ADULT.pass);
-    await expect(phone.getByText(`Hola, ${ADULT.name}`)).toBeVisible();
-    await phone.goto('/mesada');
-    await expect(phone.getByRole('region', { name: 'Por aprobar' })).toContainText('Retiro de 1,50 €');
-    expect(await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
-    await phone.screenshot({ path: `${SHOTS}/27-banca-por-aprobar-375.png`, fullPage: true });
-    await phone.context().close();
-    await adult.getByRole('button', { name: `Aprobar la petición de ${KID.name}` }).click();
-    const pd = adult.getByRole('dialog');
-    await pd.getByRole('radio', { name: 'Bizum' }).click();
-    await pd.getByRole('button', { name: 'Pagar 1,50 €' }).click();
-    const rc = adult.getByRole('dialog', { name: 'Recibo: Pago registrado' });
-    await expect(rc).toContainText('Bizum');
-    await rc.getByRole('button', { name: 'Cerrar', exact: true }).click();
-    await expect(adult.getByText('Nada por aprobar. Todo al día.')).toBeVisible();
-    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending).toBe(before - 150);
-    const n = (await api(kid, 'get', '/notifications')).body.notifications.find((x: any) => x.kind === 'payout_decided' && x.title.includes('1,50'));
-    expect(n.title).toContain(`${ADULT.name} te ha pagado 1,50 € por Bizum.`);
-    // El extracto del hijo lo muestra como retiro pagado
-    await kid.goto('/mesada');
-    await expect(kid.getByText('Retiro', { exact: true }).first()).toBeVisible();
+    const card = adult.getByRole('article', { name: `Cuenta de ${KID.name}` });
+    await card.getByRole('button', { name: 'Dar o descontar dinero' }).click();
+    await adult.getByRole('dialog').getByRole('button', { name: /Corrección/ }).click();
+    const d = adult.getByRole('dialog', { name: `Corrección para ${KID.name}` });
+    await d.getByRole('radio', { name: 'Restar' }).click();
+    const minus = (before + 100) / 100;
+    await d.getByLabel(/Importe/).fill(minus.toFixed(2).replace('.', ','));
+    await d.getByLabel('Motivo').fill('Cristal roto');
+    await d.getByRole('button', { name: 'Guardar corrección' }).click();
+    await expect(adult.getByText('Corrección guardada')).toBeVisible();
+    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending).toBe(-100);
+    await expect(card.getByText('Saldo · debe')).toBeVisible();
+    await adult.screenshot({ path: `${SHOTS}/27-banca-debe.png`, fullPage: true });
+    // Lo deja como estaba para las pruebas siguientes.
+    expect((await api(adult, 'post', '/adjustments/money', { userId: me.id, deltaCents: before + 100, note: 'Vuelta atrás' })).status).toBe(200);
   });
 
   test('banco: el hijo pide un préstamo y el adulto lo aprueba', async () => {
@@ -1406,7 +1333,7 @@ test.describe.serial('Familia completa', () => {
     expect((await mk('Tender la ropa', { requiresApproval: false })).status).toBe(200);
     expect((await mk('Barrer la terraza')).status).toBe(200);
     expect((await mk('Fregar los cacharros')).status).toBe(200);
-    const points = async () => (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available;
+    const points = async () => (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total;
     const p0 = await points();
 
     await kid.setViewportSize({ width: 375, height: 812 });
@@ -1670,7 +1597,7 @@ test.describe.serial('Familia completa', () => {
     // Si el saldo queda corto, se puede cobrar la diferencia con puntos.
     const bal = state.balance;
     await api(adult, 'post', '/screen/adjust', { userId: me.id, delta: -(bal - 5), note: 'Dejar 5 min para probar' });
-    const pts = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available;
+    const pts = (await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total;
     await ap.getByRole('button', { name: /Descontar minutos/ }).click();
     const g = ap.getByRole('dialog');
     await keypad(g, '15');
@@ -1681,7 +1608,7 @@ test.describe.serial('Familia completa', () => {
     await g.getByRole('button', { name: 'Descontar 15 min' }).click();
     await expect(ap.getByText(`15 min descontados a ${KID.name} (7 puntos)`)).toBeVisible();
     expect((await api(kid, 'get', `/screen/${me.id}`)).body.balance).toBe(0);
-    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_available).toBe(pts - 7);
+    expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.points_total).toBe(pts - 7);
     expect((await api(kid, 'get', `/screen/${me.id}/state`)).body.session).toBeNull(); // sin temporizador
     const given = (await api(kid, 'get', '/notifications')).body.notifications.find((n: any) => /te ha dado 15 min de pantalla \(TikTok\)/.test(n.title));
     expect(given.body).toBe('Pagados con 7 puntos.');
@@ -2044,7 +1971,7 @@ test.describe.serial('Familia completa', () => {
     const vinilo = kid.getByRole('listitem', { name: 'Meta Vinilo' });
     await expect(vinilo).toContainText('Aportes de tu familia');
     await expect(vinilo).toContainText(/Tus padres ponen 1,00\s€ por cada 4,00\s€/);
-    await expect(vinilo).toContainText('Ahorro automático: 20 % de cada cierre');
+    await expect(vinilo).toContainText('Ahorro automático: 20 % de lo que gana');
     const vin = (await api(kid, 'get', `/goals/${me.id}`)).body.goals.find((g: any) => g.title === 'Vinilo');
     expect(vin).toMatchObject({ contributions_cents: 200, auto_percent: 20, match_per_cents: 400, match_gives_cents: 100, match_cap_cents: 1000 });
 
@@ -2557,7 +2484,7 @@ test.describe.serial('Familia completa', () => {
     }
   });
 
-  test('gasto compartido: el hijo ve el reparto, los puntos convertidos y lo que queda pendiente', async ({ browser }) => {
+  test('gasto compartido: el hijo ve el reparto y lo que queda pendiente', async ({ browser }) => {
     expect((await api(adult, 'patch', '/family', { ratePoints: 100, rateCents: 500, capCents: 300, settlementPeriod: 'week', bankExchangeEnabled: true })).status).toBe(200);
     const member = await api(adult, 'post', '/members', { role: 'child', displayName: 'Celia', username: 'celia.cine', password: '4321' });
     expect(member.status).toBe(200);
@@ -2577,21 +2504,29 @@ test.describe.serial('Familia completa', () => {
     await ap.keyboard.press('Escape');
     await expect(ap.getByRole('dialog')).toBeHidden();
     await expect(registerTask).toBeFocused();
-    // Atajo en el Panel: «Registrar gasto» en la tarjeta de cada hijo.
-    const panelExpense = ap.getByRole('article').filter({ hasText: 'Celia' }).getByRole('button', { name: 'Registrar gasto' });
+    // Atajo en el Panel: «Dar o descontar dinero» › «Pagué algo por Celia» en la tarjeta de cada hijo.
+    const panelExpense = ap.getByRole('article').filter({ hasText: 'Celia' }).getByRole('button', { name: 'Dar o descontar dinero' });
     await panelExpense.click();
+    await ap.getByRole('dialog').getByRole('button', { name: /Pagué algo por Celia/ }).click();
     await expect(ap.getByRole('dialog', { name: 'Registrar gasto de Celia' })).toBeVisible();
     await ap.getByRole('dialog').getByRole('button', { name: 'Cerrar' }).click();
-    await expect(panelExpense).toBeFocused();
+    await expect(ap.getByRole('dialog')).toBeHidden();
     await ap.goto('/mesada');
-    const register = ap.getByRole('article', { name: 'Cuenta de Celia' }).getByRole('button', { name: 'Registrar gasto' });
+    const register = {
+      click: async () => {
+        await ap.getByRole('article', { name: 'Cuenta de Celia' }).getByRole('button', { name: 'Dar o descontar dinero' }).click();
+        await ap.getByRole('dialog').getByRole('button', { name: /Pagué algo por Celia/ }).click();
+      },
+    };
     await register.click();
     const dialog = ap.getByRole('dialog', { name: 'Registrar gasto de Celia' });
     await dialog.getByLabel('Motivo').fill('Entrada de cine');
     await dialog.getByLabel('Precio total (€)').fill('12,01');
     await dialog.getByRole('button', { name: 'Ver desglose' }).click();
     await expect(dialog.getByText('6,01 € (50 %)')).toBeVisible();
-    await expect(dialog.getByText('60 pts → 3,00 €')).toBeVisible();
+    // Los puntos ya pasaron a dinero al ganarlos (60 con el tope de 3 €; 40 quedan guardados): se paga del saldo.
+    await expect(dialog.getByText('Puntos convertidos')).toBeVisible();
+    await expect(dialog.getByText('Ninguno')).toBeVisible();
     // El servidor guarda el gasto, pero se pierde la respuesta antes de que la reciba el navegador.
     await ap.route('**/api/expenses', async (route) => {
       const response = await route.fetch();
@@ -2615,7 +2550,7 @@ test.describe.serial('Familia completa', () => {
       await login(p, 'celia.cine', '4321', true);
       await p.getByRole('button', { name: /Avisos/ }).click();
       const notice = p.getByRole('button', { name: /registró «Entrada de cine»/ });
-      await expect(notice).toContainText('60 puntos cubren 3,00 €');
+      await expect(notice).toContainText('Del saldo se usaron 5,00 €');
       await notice.click();
       await expect(p.getByRole('heading', { name: 'Mi banco' })).toBeVisible();
       const expense = p.getByRole('listitem').filter({ has: p.getByText('Entrada de cine', { exact: true }) });
@@ -2623,9 +2558,7 @@ test.describe.serial('Familia completa', () => {
       await expect(expense).toContainText('6,01 € (50 %)');
       await expect(expense).toContainText('-1,00 €');
       // Una frase llana antes de las cifras: quién pagó qué, con qué y cuánto queda.
-      await expect(expense).toContainText('Tu familia puso 6,01 € y tú 6,00 € (2,00 € de tu dinero y 3,00 € de tus puntos). Te quedan 1,00 € por pagar.');
-      await expect(expense).toContainText('De tus puntos');
-      await expect(expense).toContainText('60 pts → 3,00 €');
+      await expect(expense).toContainText('Tu familia puso 6,01 € y tú 6,00 €. Te quedan 1,00 € por pagar.');
       await expense.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SHOTS}/127-gasto-compartido-hijo-320.png` });
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -2655,7 +2588,8 @@ test.describe.serial('Familia completa', () => {
       await dialog.getByLabel('Precio total (€)').fill('9');
       await dialog.getByRole('button', { name: 'Ver desglose' }).click();
       await expect(dialog.getByText('Robux · EUR')).toBeVisible();
-      await expect(dialog.getByText('24 pts → 1,20 €')).toBeVisible();
+      // Los 24 puntos ya son 1,20 € del saldo (2,20 € en total): no hay puntos que convertir.
+      await expect(dialog.getByText('24 pts → 1,20 €')).toHaveCount(0);
       await dialog.getByRole('button', { name: 'Aprobar préstamo', exact: true }).click();
       await expect(dialog).toBeHidden();
       await n.goto('/mesada');
@@ -2670,7 +2604,8 @@ test.describe.serial('Familia completa', () => {
       await dialog.getByRole('button', { name: 'Guardar regla' }).click();
       await expect(dialog).toBeHidden();
       await expect(rules).toContainText('Salidas con amigos');
-      await p.getByRole('article', { name: 'Cuenta de Nora' }).getByRole('button', { name: 'Registrar gasto' }).click();
+      await p.getByRole('article', { name: 'Cuenta de Nora' }).getByRole('button', { name: 'Dar o descontar dinero' }).click();
+      await p.getByRole('dialog').getByRole('button', { name: /Pagué algo por Nora/ }).click();
       await dialog.getByLabel('Motivo', { exact: true }).fill('Salida');
       await dialog.getByLabel('Precio total (€)').fill('5,01');
       await dialog.getByRole('radiogroup', { name: 'Regla de gasto' }).getByRole('radio').filter({ hasText: 'Salidas con amigos' }).filter({ hasText: '50 %' }).click();

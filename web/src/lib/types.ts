@@ -53,6 +53,8 @@ export interface Family {
   bank_loan_interest_points: number;
   bank_savings_enabled: boolean;
   bank_savings_rate_percent: number;
+  /** D84: los puntos pasan a dinero al momento. */
+  points_instant?: boolean;
 }
 
 export type InstanceStatus = 'pending' | 'submitted' | 'approved' | 'rejected' | 'expired' | 'declined' | 'skipped';
@@ -187,6 +189,8 @@ export interface Wallet {
   points_lifetime: number;
   points_reserved: number;
   points_value_cents: number;
+  /** D84: puntos guardados más lo que vale su dinero en puntos. */
+  points_total?: number;
   cents_pending: number;
   cents_savings: number;
   cents_converted_total: number;

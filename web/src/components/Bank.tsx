@@ -66,7 +66,7 @@ export function AccountCard({ tone, title, number, children, foot }: { tone: 'mo
 export function AccountRail({ bank, wallet }: { bank: Bank; wallet: Wallet }) {
   const rail = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  const cards = ['Cuenta de dinero', 'Cuenta de puntos'];
+  const cards = ['Cuenta de dinero', 'En puntos'];
   const onScroll = () => {
     const el = rail.current;
     if (!el || el.children.length < 2) return;
@@ -105,8 +105,8 @@ export function AccountRail({ bank, wallet }: { bank: Bank; wallet: Wallet }) {
           <span className={negative ? 'text-[#ffb3c7]' : ''}>{euros(bank.money_cents).replace(/[\s\u00a0]?[€$]/, '')}</span>
           {currencySymbol() === '€' ? <small className="text-xl font-bold">€</small> : null}
         </AccountCard>
-        <AccountCard tone="points" title="Cuenta de puntos" number={bank.accounts.points} foot={<>≈ {euros(wallet.points_value_cents)} por convertir</>}>
-          <span className={bank.points < 0 ? 'text-[#9b1241]' : ''}>{bank.points}</span>
+        <AccountCard tone="points" title="En puntos" number={bank.accounts.points} foot={bank.points > 0 ? <>{bank.points} pts guardados: pasan a dinero cuando haya hueco en el tope</> : <>Tu dinero contado en puntos</>}>
+          <span className={(wallet.points_total ?? bank.points) < 0 ? 'text-[#9b1241]' : ''}>{wallet.points_total ?? bank.points}</span>
           <small className="text-xl font-bold">pts</small>
         </AccountCard>
       </div>
@@ -124,19 +124,17 @@ export function AccountRail({ bank, wallet }: { bank: Bank; wallet: Wallet }) {
 /* ---------- Botones redondos ---------- */
 
 export type AtmKey = 'withdraw' | 'exchange' | 'advance' | 'loan' | 'save';
+// D84: el dinero se pide en persona y los puntos ya son dinero: quedan el préstamo y ahorrar en una meta.
 const ATM: { key: AtmKey; label: string; icon: LucideIcon }[] = [
-  { key: 'withdraw', label: 'Retirar', icon: Banknote },
-  { key: 'exchange', label: 'Canjear', icon: ArrowRightLeft },
-  { key: 'advance', label: 'Adelanto', icon: FastForward },
   { key: 'loan', label: 'Préstamo', icon: HandCoins },
   { key: 'save', label: 'Ahorrar', icon: PiggyBank },
 ];
 
-/** Cinco acciones redondas. Las no disponibles se quedan con un candado y una pista corta; el motivo completo sale al tocarlas. */
+/** Acciones redondas. Las no disponibles se quedan con un candado y una pista corta; el motivo completo sale al tocarlas. */
 export function AtmButtons({ bank, onPick }: { bank: Bank; onPick: (k: AtmKey) => void }) {
   const toast = useToast();
   return (
-    <div role="group" aria-label="Operaciones" className="grid grid-cols-5 gap-1 pt-3.5">
+    <div role="group" aria-label="Operaciones" className="mx-auto grid max-w-56 grid-cols-2 gap-1 pt-3.5">
       {ATM.map((a) => {
         const act: BankAction = bank.actions[a.key];
         const Icon = a.icon;
@@ -443,7 +441,7 @@ export function GoalProduct({ goal, mine, compact = false, manage = false, onDep
             </>
           )}
           <button type="button" onClick={() => setAuto(true)} className="inline-flex min-h-11 basis-full items-center gap-1.5 font-bold text-tangerine">
-            <CalendarClock size={18} aria-hidden /> Ahorro automático: {goal.auto_pending_percent ? `esperando el ${goal.auto_pending_percent} %` : goal.auto_percent ? `${goal.auto_percent} % de cada cierre` : 'sin activar'}
+            <CalendarClock size={18} aria-hidden /> Ahorro automático: {goal.auto_pending_percent ? `esperando el ${goal.auto_pending_percent} %` : goal.auto_percent ? `${goal.auto_percent} % de lo que gana` : 'sin activar'}
           </button>
         </div>
       ) : null}
@@ -480,7 +478,7 @@ function describe(e: StatementEntry): { icon: LucideIcon; tone: Tone; title: str
     case 'redemption': return { icon: Gift, tone: 'sky', title: note || 'Recompensa' };
     case 'refund': return { icon: Undo2, tone: 'chip', title: note || 'Devolución' };
     case 'adjustment': return { icon: SlidersHorizontal, tone: 'chip', title: note || 'Ajuste' };
-    case 'conversion': return { icon: CalendarCheck2, tone: 'leaf', title: note || 'Cierre del periodo' };
+    case 'conversion': return { icon: CalendarCheck2, tone: 'leaf', title: note || 'Puntos a dinero' };
     case 'exchange': return { icon: ArrowRightLeft, tone: 'sun', title: note || 'Canje' };
     case 'advance': return { icon: FastForward, tone: 'sun', title: 'Adelanto' };
     case 'loan': return { icon: HandCoins, tone: 'sky', title: 'Préstamo aprobado' };
@@ -771,7 +769,7 @@ export function LoanSheet({ bank, onClose }: { bank: Bank; onClose: () => void }
             </div>
           </div>
           <Field label="¿Para qué es? (opcional)">{(id) => <input id={id} className="field" value={note} onChange={(e) => setNote(e.target.value)} maxLength={200} />}</Field>
-          <p className="text-sm text-[var(--fg-2)]">Si no tienes saldo para una cuota, la cuenta se queda en negativo y no podrás retirar hasta recuperarla.</p>
+          <p className="text-sm text-[var(--fg-2)]">Si no tienes saldo para una cuota, la cuenta se queda en negativo y se descuenta de lo próximo que ganes.</p>
         </>
       }
       cta={(v) => (v ? `Pedir ${euros(v)}` : 'Pedir préstamo')}

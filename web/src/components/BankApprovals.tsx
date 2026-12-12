@@ -209,7 +209,7 @@ export function BankApprovals({ heading, empty }: { heading: (count: number) => 
     })),
     ...autoRequests.map<Item>((g) => ({
       key: `na${g.id}`, at: g.created_at, icon: CalendarClock, tone: 'sky', title: `Ahorro automático en «${g.title}»`,
-      detail: `${g.display_name} · quiere ahorrar solo el ${g.auto_pending_percent} % de cada cierre`, amount: `${g.auto_pending_percent} %`, who: g.display_name,
+      detail: `${g.display_name} · quiere ahorrar solo el ${g.auto_pending_percent} % de lo que gane`, amount: `${g.auto_pending_percent} %`, who: g.display_name,
       rejectLabel: `Rechazar el ahorro automático de ${g.display_name}`, approveLabel: `Aprobar el ahorro automático de ${g.display_name}`, busy: autoDecide.isPending,
       onReject: () => autoDecide.mutate({ id: g.id, decision: 'reject' }), onApprove: () => autoDecide.mutate({ id: g.id, decision: 'approve' }),
     })),

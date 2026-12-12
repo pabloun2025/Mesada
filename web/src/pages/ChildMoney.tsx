@@ -9,7 +9,7 @@ import { useSession } from '../lib/session';
 import type { Bank, Goal, PayoutRequest, Wallet } from '../lib/types';
 import { screenPhrase } from '../lib/screen';
 import { minutesHM } from '../lib/deadline';
-import { AccountRail, AdvanceSheet, AtmButtons, BalanceTrend, ExchangeSheet, GoalProduct, LoanProduct, LoanSheet, NewGoalSheet, SaveSheet, Statement, WithdrawSheet, type AtmKey } from '../components/Bank';
+import { AccountRail, AtmButtons, BalanceTrend, GoalProduct, LoanProduct, LoanSheet, NewGoalSheet, SaveSheet, Statement, type AtmKey } from '../components/Bank';
 import { ExpenseRules } from '../components/ExpenseRules';
 import { Badge, Button, Loading, PageHeader, SectionTitle, useToast } from '../components/ui';
 import type { ScreenView } from '../lib/types';
@@ -44,16 +44,13 @@ export default function ChildMoney() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Mi banco" subtitle={`${family.rate_points} puntos = ${euros(family.rate_cents)}`} />
+      <PageHeader title="Mi banco" subtitle={`${family.rate_points} puntos = ${euros(family.rate_cents)}. Lo que ganas pasa a dinero al momento.`} />
 
       <AccountRail bank={bank} wallet={w} />
       {negative ? (
         <p role="status" className="mt-3 rounded-2xl bg-berry-soft p-3 text-sm font-bold text-berry-deep dark:bg-berry/20">
-          Tu cuenta de dinero está en negativo. Lo próximo que ganes la irá devolviendo; mientras tanto no puedes retirar ni pedir otro préstamo.
+          Debes {euros(-bank.money_cents)}. Lo próximo que ganes lo irá devolviendo; mientras tanto no puedes pedir otro préstamo.
         </p>
-      ) : null}
-      {bank.points < 0 ? (
-        <p role="status" className="mt-3 rounded-2xl bg-sun-soft p-3 text-sm font-bold dark:bg-sun/15">Tienes {bank.points} puntos: los próximos que ganes pagarán primero esa deuda.</p>
       ) : null}
 
       <div className="mt-4">
@@ -62,7 +59,7 @@ export default function ChildMoney() {
 
       <section className="mt-6" aria-label="Tu saldo">
         <BalanceTrend history={bank.history} />
-        <p className="mt-2 px-1 text-sm muted">Ya cobrado en total: {euros(w.cents_paid_total)}</p>
+        <p className="mt-2 px-1 text-sm muted">Ya cobrado en total: {euros(w.cents_paid_total)}. ¿Necesitas dinero? Pídeselo a un adulto en persona.</p>
       </section>
 
       {reqs.length ? (
@@ -119,9 +116,6 @@ export default function ChildMoney() {
         </Link>
       </section>
 
-      {sheet === 'withdraw' ? <WithdrawSheet bank={bank} onClose={() => setSheet(null)} /> : null}
-      {sheet === 'exchange' ? <ExchangeSheet bank={bank} onClose={() => setSheet(null)} /> : null}
-      {sheet === 'advance' ? <AdvanceSheet bank={bank} onClose={() => setSheet(null)} /> : null}
       {sheet === 'loan' ? <LoanSheet bank={bank} onClose={() => setSheet(null)} /> : null}
       {sheet === 'save' ? <SaveSheet bank={bank} goals={goals} initialGoal={depositGoal} onClose={() => { setSheet(null); setDepositGoal(undefined); }} /> : null}
       {sheet === 'goal' ? <NewGoalSheet userId={user.id} onClose={() => setSheet(null)} /> : null}

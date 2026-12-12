@@ -263,13 +263,12 @@ try {
     await A.goto(BASE + '/ajustes'); await shot(A, '32-ajustes');
   });
   await step('mesada', async () => {
-    await A.goto(BASE + '/mesada'); await shot(A, '33-mesada-adulto');
-    await A.getByRole('button', { name: 'Cerrar semana' }).click();
-    await shot(A, '34-cerrar-semana');
-    await A.getByRole('button', { name: 'Convertir puntos en dinero' }).click();
-    await sleep(900);
+    await A.goto(BASE + '/mesada'); await settle(A);
     await shot(A, '35-mesada-convertida');
-    await A.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true }).click();
+    await shot(A, '33-mesada-adulto');
+    await A.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Dar o descontar dinero' }).click();
+    await A.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
+    await A.getByRole('dialog').waitFor(); await sleep(500);
     await shot(A, '36-pagar');
     await A.getByRole('dialog').getByRole('radio', { name: 'Bizum' }).click();
     await A.getByRole('dialog').getByRole('button', { name: /^Pagar / }).click();
@@ -278,11 +277,12 @@ try {
     await A.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
   });
   await step('pagar-de-mas', async () => {
-    // Pagar más de lo que tiene: el reparto sale antes de confirmar. Se cierra sin pagar.
+    // Dar más de lo que tiene: el reparto sale antes de confirmar. Se cierra sin pagar.
     await api(A, 'post', '/adjustments/points', { userId: nora.id, delta: 60, note: 'Tareas de la semana' });
     await A.reload(); await settle(A);
-    await A.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true }).click();
-    await A.getByRole('dialog').waitFor();
+    await A.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Dar o descontar dinero' }).click();
+    await A.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
+    await A.getByRole('dialog').waitFor(); await sleep(400);
     await A.keyboard.press('1'); await A.keyboard.press('2');
     await sleep(900);
     await shot(A, '36b-pagar-de-mas', { wait: 900 });
@@ -291,9 +291,6 @@ try {
   await step('banco-hijo', async () => {
     await api(A, 'post', '/adjustments/points', { userId: nora.id, delta: 100, note: 'Premio extra' });
     await K.goto(BASE + '/mesada'); await shot(K, '38-hijo-mi-banco');
-    await K.getByRole('button', { name: 'Canjear puntos' }).click().catch(() => K.getByRole('button', { name: /Canjear/ }).first().click());
-    await sleep(500); await shot(K, '39-hijo-canjear-puntos');
-    await closeDialog(K);
   });
   await step('banco-padres', async () => { await A.goto(BASE + '/mesada'); await toTop(A, A.getByRole('article', { name: `Cuenta de ${KID.name}` })); await shot(A, '40-banca-padres'); });
 

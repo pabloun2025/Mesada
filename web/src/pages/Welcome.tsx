@@ -14,7 +14,7 @@ const STEPS = [
 const PARENTS = [
   { icon: ShieldCheck, title: 'Validar tareas', text: 'Aprueban con un toque, dan solo una parte del premio o piden que la arreglen.' },
   { icon: Coins, title: 'Mesada con tope', text: 'Fijan cuánto vale cada punto y un máximo semanal o mensual.' },
-  { icon: Landmark, title: 'Banco familiar', text: 'Saldo de cada hijo, retiros, adelantos, préstamos y ahorro con interés.' },
+  { icon: Landmark, title: 'Banco familiar', text: 'Un solo saldo por hijo, préstamos y metas de ahorro con interés.' },
 ];
 
 const KIDS = [

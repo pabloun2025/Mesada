@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { Banknote, CircleCheck, CircleCheckBig, ShoppingBag, MessageCircle, Flame, Gift, Hourglass, Lock, PartyPopper, TriangleAlert } from 'lucide-react';
+import { Banknote, CircleCheck, CircleCheckBig, MessageCircle, Flame, Gift, Hourglass, Lock, PartyPopper, TriangleAlert } from 'lucide-react';
 import { api } from '../lib/api';
 import { useSession } from '../lib/session';
 import { euros, relative, weekdayLong } from '../lib/format';
@@ -13,7 +13,7 @@ import { BadgePin } from '../components/Badges';
 import { Bar, WeekRing } from '../components/Ring';
 import { ApprovalCard } from '../components/ApprovalCard';
 import { TaskRow } from '../components/TaskRow';
-import { PaySheet } from '../components/MoneySheets';
+import { CorrectionSheet, MoneyActionSheet, PaySheet } from '../components/MoneySheets';
 import { DeductMinutesSheet } from '../components/ScreenSheets';
 import { TaskRegistrationSheet } from '../components/TaskRegistrationSheet';
 import { ExpenseSheet } from '../components/ExpenseSheet';
@@ -21,7 +21,7 @@ import { ParentTaskSuggestions } from '../components/TaskSuggestions';
 
 export default function ParentDashboard() {
   const { user } = useSession();
-  const [sheet, setSheet] = useState<{ kind: 'pay' | 'screen' | 'expense'; child: User; wallet: Wallet } | { kind: 'task'; child?: User } | null>(null);
+  const [sheet, setSheet] = useState<{ kind: 'money' | 'pay' | 'correct' | 'screen' | 'expense'; child: User; wallet: Wallet } | { kind: 'task'; child?: User } | null>(null);
   const { data, isLoading } = useQuery({ queryKey: ['dashboard'], queryFn: () => api('/dashboard') });
   const today = useQuery({
     queryKey: ['instances', 'today-all'],
@@ -99,14 +99,11 @@ export default function ParentDashboard() {
                       </div>
                     </div>
                   </div>
-                  <dl className="grid grid-cols-4 divide-x divide-[var(--line)] border-t border-[var(--line)] text-center">
+                  <dl className="grid grid-cols-3 divide-x divide-[var(--line)] border-t border-[var(--line)] text-center">
                     <div className="p-3">
-                      <dt className="text-xs muted">Puntos</dt>
-                      <dd className="num text-lg font-extrabold">{k.wallet.points_available}</dd>
-                    </div>
-                    <div className="p-3">
-                      <dt className="text-xs muted">Por pagar</dt>
-                      <dd className="num text-lg font-extrabold">{euros(k.wallet.cents_pending)}</dd>
+                      <dt className="text-xs muted">{k.wallet.cents_pending < 0 ? 'Debe' : 'Saldo'}</dt>
+                      <dd className={`num text-lg font-extrabold ${k.wallet.cents_pending < 0 ? 'text-berry-deep' : ''}`}>{euros(k.wallet.cents_pending)}</dd>
+                      {k.wallet.points_total != null ? <dd className="num text-xs muted">{k.wallet.points_total} pts</dd> : null}
                     </div>
                     <div className="p-3">
                       <dt className="text-xs muted">Ahorros</dt>
@@ -119,8 +116,7 @@ export default function ParentDashboard() {
                   </dl>
                   <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] p-3">
                     <Button size="sm" className="col-span-2" onClick={() => setSheet({ kind: 'task', child: k })}><CircleCheck size={16} aria-hidden /> Marcar tarea hecha</Button>
-                    <Button variant="success" size="sm" className="!px-2" onClick={() => setSheet({ kind: 'pay', child: k, wallet: k.wallet })}><Banknote size={16} aria-hidden /> Pagar</Button>
-                    <Button variant="secondary" size="sm" className="min-w-0 !px-2 text-center leading-tight !whitespace-normal" onClick={() => setSheet({ kind: 'expense', child: k, wallet: k.wallet })}><ShoppingBag size={16} className="shrink-0" aria-hidden /> Registrar gasto</Button>
+                    <Button variant="success" size="sm" className="col-span-2 min-w-0 !px-2 leading-tight !whitespace-normal" onClick={() => setSheet({ kind: 'money', child: k, wallet: k.wallet })}><Banknote size={16} className="shrink-0" aria-hidden /> Dar o descontar dinero</Button>
                     <Button variant="secondary" size="sm" className="min-w-0 !px-2 text-center leading-tight !whitespace-normal" onClick={() => setSheet({ kind: 'screen', child: k, wallet: k.wallet })}>Descontar minutos</Button>
                     <Link to={`/pantalla?hijo=${k.id}`} className={`${buttonClass('secondary', 'sm')} !px-2`} aria-label={`Pantalla de ${k.display_name}`}>Pantalla</Link>
                   </div>
@@ -191,6 +187,8 @@ export default function ParentDashboard() {
           </ol>
         </section>
       </div>
+      {sheet?.kind === 'money' ? <MoneyActionSheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} onPick={(m) => setSheet({ ...sheet, kind: m })} /> : null}
+      {sheet?.kind === 'correct' ? <CorrectionSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'pay' ? <PaySheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'screen' ? <DeductMinutesSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'expense' ? <ExpenseSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}

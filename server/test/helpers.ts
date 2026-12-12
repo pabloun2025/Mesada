@@ -67,6 +67,8 @@ export async function createFamily(app: FastifyInstance, prefix = 'f') {
   const mama = new Client(app);
   const s = await mama.post('/api/setup', { familyName: `Familia ${prefix}`, displayName: 'Mamá', username: `${prefix}mama`, password: 'contrasena-segura', email: `${prefix}mama@example.com`, ...consent });
   if (s.status !== 200) throw new Error(JSON.stringify(s.body));
+  // Las pruebas antiguas usan el modelo de antes (cierre, canje, hucha); las de D84 encienden points_instant.
+  await getPool().query('UPDATE families SET points_instant = false WHERE id = $1', [s.body.user.family_id]);
   const mk = async (role: string, name: string, user: string, password: string) =>
     (await mama.post('/api/members', { role, displayName: name, username: user, password, birthYear: 2012, weeklyGoalPoints: 100 })).body.member;
   const papa = await mk('adult', 'Papá', `${prefix}papa`, 'otra-contrasena');

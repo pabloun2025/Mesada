@@ -90,3 +90,9 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 - ⬜ Avisos push en el móvil (P2).
 - ✅ Fuera las ruedas del móvil: las listas con nombres (tareas, premios, metas, reglas, retos) se eligen tocando tarjetas, con buscador desde 7; las opciones cortas (parentesco, tipo de bono, categoría, préstamo) son botones a la vista.
 - ✅ Cierre automático de la semana: por defecto el lunes a las 8:00 (día de pago), con aviso a los padres de lo que toca pagar; se cambia el día o se apaga en Ajustes (D79, P7).
+
+## Dinero más simple (D84, 12/12)
+- ✅ Puntos = dinero al momento, un solo saldo; sin cierre, canje, adelanto ni retiros del hijo. Tope por periodo con puntos guardados.
+- ✅ Un botón «Dar o descontar dinero» (Le doy dinero · Pagué algo por él · Corrección); saldo negativo = «debe».
+- ✅ Ahorro solo en metas (la hucha pasó a la meta «Ahorro»).
+- ⬜ Rehacer el vídeo de presentación y los vídeos de Remotion (v2), que aún muestran «Cerrar semana».

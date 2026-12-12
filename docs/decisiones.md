@@ -363,3 +363,16 @@ Pedido: «Pagar» salía apagado porque los puntos de la semana aún no eran din
 - El negativo es un descubierto: se paga solo con lo próximo que entre (cierres, canjes, ajustes). Mientras dure, el hijo no puede retirar ni pedir préstamo (regla que ya existía).
 - La hoja muestra antes de pagar de dónde sale el dinero y cómo queda la cuenta (`POST /api/payments/preview`); el recibo y el aviso al hijo lo repiten.
 - La API solo deja pagar de más con `allowDebt: true`: el retiro que pide el hijo sigue limitado a su saldo.
+
+## D84 · Un solo saldo: los puntos son dinero al momento (12/12)
+
+Pedido: «simplificar la gestión de pagos, préstamos y dinero en toda la aplicación». Decisiones del responsable: puntos visibles pero que valen dinero al instante (B), préstamo formal como está más saldo negativo (C), un único botón de dinero para los adultos (A), ahorro solo en metas (A) y sin «Pedir dinero» en la app del hijo (C).
+
+- Cada vez que un hijo gana o pierde puntos (tarea, extra, ajuste, premio, pantalla, interés del préstamo) el saldo de puntos pasa a su cuenta de dinero al cambio de la familia (`lib/points-money.ts`, desde `addPoints`). Los libros no se reescriben: queda un asiento `conversion` en puntos y otro en dinero, y una fila `cap_uses` de tipo `conversion`. Las chapas y niveles siguen contando los puntos ganados (la conversión no cuenta).
+- El tope semanal o mensual sigue siendo opcional. Lo que pasa del tope se queda como «puntos guardados» y la tarea periódica (`runAutoSettle`, ahora un barrido) lo pasa a dinero cuando hay hueco. Una familia con cambio 0 conserva los puntos como antes.
+- Si los puntos quedan en negativo (tarea desmarcada, premio sin puntos guardados), se descuenta su valor del dinero y se devuelve el hueco del tope. Los premios y la pantalla con puntos se pueden pagar con los puntos guardados más lo que vale el saldo.
+- No hay cierre de semana (manual ni automático), canje ni adelanto. El ahorro automático de las metas se aplica a cada ingreso, sin aviso cada vez.
+- Adultos: un único botón «Dar o descontar dinero» con tres motivos: «Le doy dinero» (pago de D83, con forma de pago y ahorros opcionales), «Pagué algo por…» (gasto con las reglas de casa) y «Corrección» (sumar o restar con motivo; puede dejar el saldo en negativo, que se muestra como «debe»).
+- Ahorro solo en metas: la hucha suelta pasa a una meta «Ahorro» (migración 028) y ya no se puede meter dinero suelto.
+- El hijo ya no pide dinero desde la app (lo pide en persona): las peticiones de dinero pendientes se cancelan en la migración y la API responde 409. El préstamo sigue igual.
+- `families.points_instant` (por defecto sí, para todas) guarda el modelo; solo las pruebas antiguas lo apagan para seguir probando el cierre y el canje.

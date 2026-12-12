@@ -136,18 +136,15 @@ try {
   clips.push(await recordClip(browser, 't4', async ({ app, cap, pause, pulse }) => {
     await cap(step(6), 'Mira la mesada de tu hijo');
     await pause(2600);
-    const cerrar = app.getByRole('button', { name: 'Cerrar semana' });
-    await pulse(cerrar); await pause(600);
-    await cerrar.click();
-    await cap(step(6), 'Cierra la semana: los puntos pasan a euros');
+    await cap(step(6), 'Los puntos pasan a euros al momento');
     await pause(2600);
-    await app.getByRole('button', { name: 'Convertir puntos en dinero' }).click();
-    await pause(2600);
-    await cap(step(6), 'Anota el pago cuando se lo entregues');
-    const pagar = app.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Pagar', exact: true });
+    await cap(step(6), 'Anota lo que le das');
+    const pagar = app.getByRole('article').filter({ hasText: KID.name }).getByRole('button', { name: 'Dar o descontar dinero' });
     await pagar.scrollIntoViewIfNeeded();
     await pulse(pagar); await pause(900);
     await pagar.click();
+    await pause(1400);
+    await app.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
     await pause(1700);
     await app.getByRole('dialog').getByRole('radio', { name: 'Bizum' }).click();
     await pause(1200);
