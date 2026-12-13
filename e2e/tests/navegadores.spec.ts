@@ -16,6 +16,9 @@ async function api(page: Page, method: 'get' | 'post', path: string, data?: unkn
 
 /** Falla si axe encuentra problemas graves o críticos; los leves quedan para revisarlos a mano. */
 async function a11y(page: Page, name: string) {
+  // Sin transiciones: si un botón acaba de habilitarse, axe lo mediría a media opacidad (pasó en WebKit).
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+  await page.waitForLoadState('networkidle');
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   const bad = r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
   const resumen = bad.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(' ')).join(' | ')}`);
