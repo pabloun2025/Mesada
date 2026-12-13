@@ -202,9 +202,11 @@ export function CorrectionSheet({ child, wallet, onClose }: { child: User; walle
   const cents = parseEuros(value);
   // Cómo queda el saldo antes de guardar: así una resta que lo deja en negativo no sorprende.
   const raw = wallet && cents ? wallet.cents_pending + (sign === 'plus' ? cents : -cents) : null;
-  // Si queda en negativo y tiene ahorros, lo que falta sale de sus metas (lo que puso él; los aportes no se tocan).
-  const fromSavings = raw != null && raw < 0 && sign === 'minus' ? Math.min(-raw, Math.max(0, wallet?.cents_savings ?? 0)) : 0;
-  const after = raw == null ? null : raw + fromSavings;
+  // Si queda en negativo, lo que falta sale primero de sus puntos guardados y después de sus ahorros (D97).
+  const missing = raw != null && raw < 0 && sign === 'minus' ? -raw : 0;
+  const fromPoints = Math.min(missing, Math.max(0, wallet?.points_value_cents ?? 0));
+  const fromSavings = Math.min(missing - fromPoints, Math.max(0, wallet?.cents_savings ?? 0));
+  const after = raw == null ? null : raw + fromPoints + fromSavings;
   return (
     <Sheet open onClose={onClose} title={`Corrección para ${child.display_name}`} footer={<Button className="w-full" loading={save.isPending} onClick={() => save.mutate()}>Guardar corrección</Button>}>
       <div className="space-y-4">
@@ -213,6 +215,7 @@ export function CorrectionSheet({ child, wallet, onClose }: { child: User; walle
         <Field label="Motivo" hint="Queda en el historial y lo verá tu hijo/a.">{(id) => <input id={id} name="motivo" autoComplete="off" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Me equivoqué al apuntar la compra…" maxLength={300} />}</Field>
         {after != null ? (
           <p aria-live="polite" className={`text-sm font-bold ${after < 0 ? 'text-berry-deep' : 'text-[var(--fg-2)]'}`}>
+            {fromPoints > 0 ? `Se usarán ${euros(fromPoints)} de sus puntos guardados. ` : ''}
             {fromSavings > 0 ? `Se sacarán ${euros(fromSavings)} de sus ahorros. ` : ''}
             {after < 0 ? `Su saldo quedará en ${euros(after)} (debe): se descuenta de lo próximo que gane.` : `Su saldo quedará en ${euros(after)}.`}
           </p>

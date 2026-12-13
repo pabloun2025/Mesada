@@ -434,9 +434,13 @@ Pedido: «simplificar la gestión de pagos, préstamos y dinero en toda la aplic
 - Revisar que la cuenta de administración tiene un correo, porque ahí llega el aviso de copias atrasadas.
 
 ## D95 · Con ahorros no se queda «debiendo» (13/12)
-- **Qué:** si un movimiento deja el saldo de un hijo en negativo (corrección, pago, puntos descontados, préstamo…) y tiene ahorros, lo que falta se saca al momento de sus metas, de la más antigua a la más nueva (`coverFromSavings` en `lib/ledger.ts`, desde `addMoney`). Solo se usa lo que puso el propio hijo: el interés y los aportes de padres y parientes no se tocan. Lo que no cubran los ahorros queda como «debe». Un barrido en la tarea periódica (`coverAllDebts`) arregla las deudas que ya existían. «Pendiente de dar» suma solo los saldos positivos. En «Dar dinero» desaparece la casilla «Usar también sus ahorros»: siempre se usan.
+- **Qué:** si un movimiento deja el saldo de un hijo en negativo (corrección, pago, puntos descontados, préstamo…) y tiene ahorros, lo que falta se saca al momento de sus metas, de la más antigua a la más nueva (`coverDebt` en `lib/ledger.ts`, desde `addMoney`). Lo que no cubran los ahorros queda como «debe». Un barrido en la tarea periódica (`coverAllDebts`) arregla las deudas que ya existían. «Pendiente de dar» suma solo los saldos positivos. En «Dar dinero» desaparece la casilla «Usar también sus ahorros»: siempre se usan.
 - **Por qué:** lo pidió el responsable al ver a un hijo con −25,60 € de saldo y 25,50 € en ahorros: un saldo negativo con ahorros no tiene sentido para el hijo.
 
 ## D96 · La pantalla que se enseña es la de hoy (13/12)
 - **Qué:** la ficha de cada hijo en el Panel, la Mesada y «Hoy» del hijo enseñan «Pantalla hoy»: 0 si hoy no toca o está en pausa; con máximo diario, lo que le queda de ese máximo; sin máximo, todo su saldo (`screenTodayMinutes`, campo `screen_today` del monedero). El total sale debajo, en pequeño, cuando es distinto.
 - **Por qué:** lo pidió el responsable: ver 675 min (la suma de la semana) confundía; lo útil es lo que puede usar hoy.
+
+## D97 · Los puntos guardados y todo el ahorro cubren la deuda (13/12)
+- **Qué:** amplía D95. Si el saldo queda en negativo, primero se usan los puntos guardados (los que el tope de la semana no dejó pasar a dinero), aunque se pase el tope: pagar una deuda no gasta tope. Después las metas, de la más antigua a la más nueva; en cada una, primero lo que puso el hijo, luego el interés y al final los aportes de padres y parientes (cada parte sale con su tipo, para que la meta siga sabiendo qué es de quién). El barrido de la tarea periódica también usa los puntos guardados. La corrección avisa antes de guardar de cuánto saldrá de los puntos y cuánto de los ahorros.
+- **Por qué:** lo pidió el responsable al ver a un hijo con −1,10 € de saldo, 198 puntos guardados y 1,00 € de interés en ahorros: «debe» con puntos y ahorros no tiene sentido.
