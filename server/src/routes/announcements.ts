@@ -100,4 +100,14 @@ export default async function announcementRoutes(app: FastifyInstance) {
     await audit(db, u.familyId, u.id, 'announcement.remove', 'announcement', id, {});
     return { ok: true };
   });
+
+  app.post('/api/announcements/:id/restore', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const db = getPool();
+    const r = await db.query('UPDATE announcements SET removed_at = NULL WHERE id = $1 AND family_id = $2 AND removed_at IS NOT NULL', [id, u.familyId]);
+    if (!r.rowCount) throw notFound('Ese anuncio no existe');
+    await audit(db, u.familyId, u.id, 'announcement.restore', 'announcement', id, {});
+    return { ok: true };
+  });
 }

@@ -27,18 +27,17 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 | # | Tarea | Motivo |
 |---|---|---|
 | P1 | 🟡 **Activar correo y WhatsApp reales**: hecho y probado en simulado. Faltan las acciones del usuario en `infraestructura-compartida.md` §4 (clave de Resend propia, teléfono familiar, token de Cloudflare, secreto SSH) y la prueba controlada | Requiere secretos y decisiones del usuario |
-| P2 | ⬜ Web Push (VAPID) como canal adicional del módulo de notificaciones | Avisos del sistema sin WhatsApp |
-| P2b | ⬜ Ampliaciones de la especificación v1.0 del usuario: categorías, estado «cancelada», mesada fija o mixta (modalidades B y C), cierre quincenal, tasa por hijo, calendario mensual con reasignación | Especificación recibida el 21/11 (su apartado 11.4 llegó cortado) |
-| P3 | ⬜ **Confirmación propia** en lugar de `confirm()` del navegador al archivar tareas y recompensas, con opción de deshacer | Auditoría de interfaz (estética y coherencia) |
-| P4 | ⬜ Rotación «según quién la hizo la última vez» y repetición «cada X días tras completarla» | Funciones vistas en Nipto; la rotación actual es secuencial |
-| P5 | ⬜ Plantillas de tareas comunes al crear la familia | Arranque más rápido (como GrowTide) |
-| P6 | ⬜ Opción por familia de **no convertir automáticamente** los puntos (permitir ahorrar puntos para recompensas grandes) | Ver decisión D9 |
+| P2 | ✅ Web Push (VAPID) como canal adicional del módulo de notificaciones (D92) | Avisos del sistema sin WhatsApp |
+| P2b | ✅ Ampliaciones de la especificación v1.0: categorías, mesada fija o mixta, calendario mensual y reasignación (D93). «Cancelada» ya es «No aplica»; cierre quincenal no aplica desde D84; tasa por hijo aplazada | Especificación recibida el 21/11 (su apartado 11.4 llegó cortado) |
+| P3 | ✅ **Confirmación propia** (D86) en lugar de `confirm()` del navegador al archivar tareas y recompensas, con opción de deshacer | Auditoría de interfaz (estética y coherencia) |
+| P4 | ✅ Rotación (D89) «según quién la hizo la última vez» y repetición «cada X días tras completarla» | Funciones vistas en Nipto; la rotación actual es secuencial |
+| P5 | ✅ Plantillas (D88) de tareas comunes al crear la familia | Arranque más rápido (como GrowTide) |
 | P7 | ✅ Cierre automático programado (por defecto lunes 08:00) con aviso a los adultos (D79) | Se puede cambiar de día o apagar en Ajustes; el botón manual sigue |
-| P8 | ⬜ Exportación CSV de movimientos y pagos | Transparencia y archivo |
+| P8 | ✅ Exportación CSV (D87) de movimientos y pagos | Transparencia y archivo |
 | P9 | ⬜ Revisar los avisos de `npm audit` de `workbox-build` cuando haya versión corregida | Decisión D14 |
 | P10 | ⬜ Bloqueo de cuenta persistente (en la base de datos) si se despliegan varias instancias | Decisión D15 |
 | P12 | ⬜ Inspeccionar por dentro play.nipto.app y la app web de KidTask con una cuenta autorizada | No había cuenta autorizada; ver `research/investigacion.md` |
-| P13 | ⬜ Pruebas E2E en Firefox/WebKit y de accesibilidad automatizada (axe) | Hoy solo Chromium |
+| P13 | ✅ Pruebas E2E en Firefox/WebKit y de accesibilidad automatizada (axe) (D91) | En GitHub Actions |
 | P14 | ⬜ Traducciones (la base ya usa `Intl`) | Fuera del alcance inicial |
 
 ## Pendiente tras las ideas I9–I15 y el repaso de calidad (22/11)
@@ -84,10 +83,10 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 
 - ✅ «Primero las tareas»: pantalla cerrada hasta hacer unas tareas, que se abre sola al cumplirlas (D77).
 - ✅ Avisos de premios y promociones de los padres a los hijos: avisos automáticos de premios, reto y promociones, y anuncio especial en Premios que el hijo ve en Hoy (D78). Manual y capturas al día (apartados «Avisar de un premio especial» y «Marcar tú una tarea como hecha»); los vídeos no muestran estas pantallas y no hace falta regrabarlos.
-- ⬜ Mejoras cortas: confirmación propia con deshacer (P3), CSV (P8), no convertir puntos (P6), plantillas de tareas (P5).
-- ⬜ Turnos según quién la hizo la última vez y tareas «cada X días» (P4).
-- ⬜ Especificación v1.0 (P2b).
-- ⬜ Avisos push en el móvil (P2).
+- ✅ Mejoras cortas: confirmación propia con deshacer (P3), CSV (P8), plantillas de tareas (P5). «No convertir puntos» (P6) desaparece con D84.
+- ✅ Turnos según quién la hizo la última vez y tareas «cada X días» (P4).
+- ✅ Especificación v1.0 (P2b).
+- ✅ Avisos push en el móvil (P2).
 - ✅ Fuera las ruedas del móvil: las listas con nombres (tareas, premios, metas, reglas, retos) se eligen tocando tarjetas, con buscador desde 7; las opciones cortas (parentesco, tipo de bono, categoría, préstamo) son botones a la vista.
 - ✅ Cierre automático de la semana: por defecto el lunes a las 8:00 (día de pago), con aviso a los padres de lo que toca pagar; se cambia el día o se apaga en Ajustes (D79, P7).
 
@@ -97,3 +96,7 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 - ✅ Ahorro solo en metas (la hucha pasó a la meta «Ahorro»).
 - ✅ Vídeo de presentación, tutorial y vídeos de Remotion (v2) rehechos con el modelo nuevo; la tarjeta final dice juniorinc.app.
 - ✅ Revisión con las skills del proyecto (13/12): la acción se llama igual en todo el recorrido («Dar dinero» → «Dinero entregado», «Pendiente de dar»); la corrección enseña cómo queda el saldo antes de guardar; campos con nombre y sin autocompletar; sin `transition-all` ni exclamaciones en Mi banco.
+
+## Tanda del 13/12
+- ✅ Mantenimiento diario: aviso si las copias se atrasan, borrado de familias inactivas con aviso previo, aceptar de nuevo los textos al cambiar (D90).
+- ⬜ Lo que solo puede comprobar la familia (D94): avisos push en el iPhone real, mesada fija y categorías, correo de la cuenta de administración para el aviso de copias.

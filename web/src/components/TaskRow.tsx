@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Ban, Camera, Check, Clock, Hourglass, RotateCcw, ShieldCheck, Undo2, Users, X } from 'lucide-react';
-import type { Instance } from '../lib/types';
+import { useQuery } from '@tanstack/react-query';
+import { ArrowRightLeft, Ban, Camera, Check, Clock, Hourglass, RotateCcw, ShieldCheck, Undo2, Users, X } from 'lucide-react';
+import type { Instance, User } from '../lib/types';
+import { api } from '../lib/api';
 import { remaining, useNow } from '../lib/deadline';
 import { backLabel, euros } from '../lib/format';
 import { useSession } from '../lib/session';
-import { useSkip, useUnmark } from '../lib/hooks';
+import { useReassign, useSkip, useUnmark } from '../lib/hooks';
 import { Avatar, Badge, PointsPill } from './ui';
 import { BonusChip } from './BonusChip';
 
@@ -70,6 +72,10 @@ export function TaskRow({
   const [justDone, setJustDone] = useState(false);
   const unmark = useUnmark();
   const skip = useSkip();
+  const reassign = useReassign();
+  const [passing, setPassing] = useState(false);
+  const members = useQuery({ queryKey: ['family'], queryFn: () => api<{ members: User[] }>('/family'), enabled: passing });
+  const others = (members.data?.members ?? []).filter((m) => m.role === 'child' && m.active && m.id !== inst.assignee_id);
   const { family } = useSession();
   const skipped = inst.status === 'skipped';
   const canSkip = !!inst.can_skip;
@@ -150,6 +156,28 @@ export function TaskRow({
           >
             {skipped ? <><Undo2 size={16} aria-hidden /> Sí aplica</> : <><Ban size={16} aria-hidden /> No aplica</>}
           </button>
+        ) : null}
+        {inst.can_reassign ? (
+          <button
+            type="button"
+            onClick={() => setPassing((v) => !v)}
+            aria-expanded={passing}
+            aria-label={`Pasar «${inst.title}» a otro hijo`}
+            className="mt-1 -ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm font-bold text-[var(--fg-2)] underline underline-offset-4 hover:bg-[var(--chip)]"
+          >
+            <ArrowRightLeft size={16} aria-hidden /> Pasar a…
+          </button>
+        ) : null}
+        {passing ? (
+          <div className="mt-1 flex flex-wrap gap-2" role="group" aria-label={`¿Quién hace «${inst.title}»?`}>
+            {members.isLoading ? <span className="text-sm muted">Cargando…</span> : others.length ? others.map((k) => (
+              <button key={k.id} type="button" disabled={reassign.isPending}
+                onClick={() => reassign.mutate({ id: inst.id, userId: k.id, name: k.display_name }, { onSuccess: () => setPassing(false) })}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-[var(--chip)] px-3 text-sm font-bold transition-colors hover:bg-[var(--line)] disabled:opacity-50">
+                <Avatar name={k.display_name} avatar={k.avatar} colorKey={k.color} size={22} /> {k.display_name}
+              </button>
+            )) : <span className="text-sm muted">No hay otro hijo a quien pasarla.</span>}
+          </div>
         ) : null}
         {inst.status === 'declined' && (inst.penalty_points || inst.penalty_screen) ? (
           <p className="mt-1 text-sm font-bold text-berry-deep">

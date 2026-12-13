@@ -68,7 +68,8 @@ if brevo:
 for k in ('R2_ENDPOINT', 'R2_BUCKET', 'R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY', 'BACKUP_PASSPHRASE', 'R2_RETENTION_DAYS', 'R2_PREFIX',
           'R2_INCLUDE_PHOTOS', 'RATE_SETUP_PER_HOUR', 'RATE_INVITE_PER_HOUR', 'RATE_INVITE_ACCEPT_PER_HOUR', 'RATE_RECOVERY_PER_HOUR',
           'RATE_RESET_PER_HOUR', 'RATE_UPLOAD_PER_HOUR', 'RATE_EXPORT_PER_HOUR', 'MAX_MEMBERS_PER_FAMILY', 'MAX_PENDING_INVITATIONS',
-          'MAX_PHOTOS_PER_FAMILY', 'MAX_UPLOAD_MB', 'PHOTO_RETENTION_DAYS', 'CLEAN_NOTIFICATIONS_DAYS', 'CLEAN_OUTBOX_DAYS', 'INACTIVE_FAMILY_MONTHS', 'TRUST_CLOUDFLARE_IP'):
+          'MAX_PHOTOS_PER_FAMILY', 'MAX_UPLOAD_MB', 'PHOTO_RETENTION_DAYS', 'CLEAN_NOTIFICATIONS_DAYS', 'CLEAN_OUTBOX_DAYS', 'INACTIVE_FAMILY_MONTHS', 'TRUST_CLOUDFLARE_IP',
+          'INACTIVE_FAMILY_AUTO_ERASE', 'INACTIVE_FAMILY_NOTICE_DAYS', 'VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT'):
     if old.get(k) and k not in values:
         values[k] = old[k]
 for k, v in values.items():
@@ -81,6 +82,13 @@ rm -f "$BOOTSTRAP"
 
 "${COMPOSE[@]}" config --quiet
 "${COMPOSE[@]}" build app
+# Avisos push (E): las claves VAPID se crean una sola vez aquí, en el servidor, con la imagen recién construida.
+# Nunca pasan por el repositorio, GitHub ni la salida del despliegue. Si se cambian, los móviles tienen que volver a activar los avisos.
+if ! grep -q '^VAPID_PRIVATE_KEY=' "$ENV_FILE"; then
+  keys=$(docker run --rm --entrypoint node mesada:local -e "const k=require('web-push').generateVAPIDKeys();process.stdout.write(k.publicKey+' '+k.privateKey)")
+  printf "VAPID_PUBLIC_KEY='%s'\nVAPID_PRIVATE_KEY='%s'\nVAPID_SUBJECT='mailto:avisos@juniorinc.app'\n" "${keys%% *}" "${keys##* }" >> "$ENV_FILE"
+  unset keys
+fi
 "${COMPOSE[@]}" up -d db
 "${COMPOSE[@]}" up -d app backup
 "${COMPOSE[@]}" up -d --force-recreate --no-deps backup

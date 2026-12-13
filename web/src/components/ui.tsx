@@ -356,6 +356,51 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/* ---------- Confirmación propia (en lugar de confirm() del navegador) ---------- */
+
+/** Pregunta antes de algo que no se puede deshacer. Devuelve true si se confirma. */
+export type ConfirmOpts = { title: string; body?: ReactNode; confirm: string; danger?: boolean };
+const ConfirmCtx = createContext<(o: ConfirmOpts) => Promise<boolean>>(async () => false);
+export const useConfirm = () => useContext(ConfirmCtx);
+
+export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const [ask, setAsk] = useState<(ConfirmOpts & { resolve: (v: boolean) => void }) | null>(null);
+  const open = useCallback((o: ConfirmOpts) => new Promise<boolean>((resolve) => setAsk({ ...o, resolve })), []);
+  const done = (v: boolean) => { ask?.resolve(v); setAsk(null); };
+  return (
+    <ConfirmCtx.Provider value={open}>
+      {children}
+      <Sheet
+        open={!!ask}
+        onClose={() => done(false)}
+        title={ask?.title ?? ''}
+        footer={
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={() => done(false)}>Cancelar</Button>
+            <Button variant={ask?.danger ? 'danger' : 'primary'} className="flex-1" onClick={() => done(true)}>{ask?.confirm}</Button>
+          </div>
+        }
+      >
+        {ask?.body ? <p className="text-[var(--fg-2)]">{ask.body}</p> : null}
+      </Sheet>
+    </ConfirmCtx.Provider>
+  );
+}
+
+/**
+ * Archivar sin preguntar y ofrecer «Deshacer» unos segundos: más rápido que un «¿Seguro?» y
+ * igual de seguro, porque lo archivado vuelve tal como estaba.
+ */
+export function useArchiveWithUndo() {
+  const toast = useToast();
+  return useCallback((text: string, undo: () => Promise<unknown>) => {
+    toast(text, 'ok', {
+      ms: 7000,
+      action: { label: 'Deshacer', onClick: () => { undo().then(() => toast('Recuperado'), () => toast('No se pudo deshacer', 'error')); } },
+    });
+  }, [toast]);
+}
+
 /* ---------- Estados ---------- */
 
 /** Estado vacío. Con `mascot`, aparece el osito Junior en lugar del icono (momentos de «todo hecho» o bienvenida). */

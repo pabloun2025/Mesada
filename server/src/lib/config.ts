@@ -36,12 +36,21 @@ export const config = {
     uploadPerHour: Number(process.env.RATE_UPLOAD_PER_HOUR ?? 60),
     exportPerHour: Number(process.env.RATE_EXPORT_PER_HOUR ?? 6),
   },
+  /** Avisos push (Web Push). Sin las dos claves VAPID, la función está apagada. Las claves van solo en el servidor, nunca en el repositorio. */
+  push: {
+    publicKey: process.env.VAPID_PUBLIC_KEY ?? '',
+    privateKey: process.env.VAPID_PRIVATE_KEY ?? '',
+    subject: process.env.VAPID_SUBJECT ?? '',
+  },
   /** Limpieza y conservación (D56-D57), en días. */
   retention: {
     photoDays: Number(process.env.PHOTO_RETENTION_DAYS ?? 7),
     notificationDays: Number(process.env.CLEAN_NOTIFICATIONS_DAYS ?? 90),
     outboxDays: Number(process.env.CLEAN_OUTBOX_DAYS ?? 90),
     inactiveFamilyMonths: Number(process.env.INACTIVE_FAMILY_MONTHS ?? 6),
+    /** Borrado automático de familias inactivas: aviso por correo y, si nadie entra en 30 días, se borran. «off» lo apaga. */
+    inactiveAutoErase: process.env.INACTIVE_FAMILY_AUTO_ERASE !== 'off',
+    inactiveNoticeDays: Number(process.env.INACTIVE_FAMILY_NOTICE_DAYS ?? 30),
   },
   /** Topes por familia (D50). */
   caps: {

@@ -9,7 +9,35 @@ interface TaskRow extends TaskSchedule {
   title: string;
   points: number;
   assignment_mode: 'individual' | 'shared' | 'rotation';
+  rotation_fair: boolean;
   assignees: string[]; // ordenados por position
+}
+
+/**
+ * Turnos «a quien hace más tiempo que no la hace» (P4): de los asignados, el que lleva más sin hacerla;
+ * quien nunca la hizo va primero y, a igualdad, manda el orden elegido. Solo se decide el día de hoy.
+ */
+async function fairTurns(db: Db, tasks: TaskRow[], today: string) {
+  const out = new Map<string, string>();
+  if (!tasks.length) return out;
+  const ids = tasks.map((t) => t.id);
+  const taken = new Set((await many<{ task_id: string }>(db,
+    `SELECT DISTINCT task_id FROM task_instances WHERE task_id = ANY($1::uuid[]) AND due_date = $2 AND NOT is_extra`, [ids, today])).map((r) => r.task_id));
+  const last = new Map((await many<{ task_id: string; user_id: string; last: Date }>(db,
+    `SELECT task_id, assignee_id AS user_id, max(COALESCE(completed_at, due_date::timestamptz)) AS last
+       FROM task_instances WHERE task_id = ANY($1::uuid[]) AND status IN ('submitted','approved') AND assignee_id IS NOT NULL AND NOT is_extra
+      GROUP BY task_id, assignee_id`, [ids])).map((r) => [`${r.task_id}:${r.user_id}`, new Date(r.last).getTime()]));
+  for (const t of tasks) {
+    if (taken.has(t.id)) continue;
+    let pick = t.assignees[0];
+    let best = last.get(`${t.id}:${pick}`) ?? -Infinity;
+    for (const a of t.assignees.slice(1)) {
+      const v = last.get(`${t.id}:${a}`) ?? -Infinity;
+      if (v < best) { pick = a; best = v; }
+    }
+    out.set(t.id, pick);
+  }
+  return out;
 }
 
 /**
@@ -47,7 +75,7 @@ export async function ensureInstances(db: Db, familyId: string, opts: { from?: s
 
   const tasks = await many<TaskRow>(
     db,
-    `SELECT t.id, t.title, t.points, t.recurrence, t.weekdays, t.month_day, t.start_date, t.end_date, t.assignment_mode,
+    `SELECT t.id, t.title, t.points, t.recurrence, t.weekdays, t.month_day, t.start_date, t.end_date, t.assignment_mode, t.rotation_fair,
             COALESCE(array_agg(a.user_id ORDER BY a.position, a.user_id) FILTER (WHERE a.user_id IS NOT NULL AND u.active), '{}') AS assignees
        FROM tasks t
        LEFT JOIN task_assignees a ON a.task_id = t.id
@@ -58,8 +86,16 @@ export async function ensureInstances(db: Db, familyId: string, opts: { from?: s
   );
 
   const rows: [string, string | null, string, number, boolean][] = []; // task_id, assignee, date, points, reconstructed_history
+  const isFair = (t: TaskRow) => t.assignment_mode === 'rotation' && t.rotation_fair && t.assignees.length > 0;
+  const fair = await fairTurns(db, tasks.filter((t) => isFair(t) && from <= today && today <= to && occursOn(t, today)), today);
   for (const t of tasks) {
     if (t.assignees.length === 0) continue;
+    if (isFair(t)) {
+      // El turno depende de quién la haga antes: no se puede adelantar a otros días ni reconstruir los pasados.
+      const who = fair.get(t.id);
+      if (who) rows.push([t.id, who, today, t.points, false]);
+      continue;
+    }
     // Las tareas puntuales vencidas también se materializan aunque queden fuera de la ventana.
     const start = t.recurrence === 'once' ? t.start_date : from;
     const end = t.recurrence === 'once' ? t.start_date : to;
@@ -90,6 +126,8 @@ export async function ensureInstances(db: Db, familyId: string, opts: { from?: s
       `INSERT INTO task_instances(task_id, family_id, assignee_id, due_date, points, reconstructed_history)
        SELECT x.task_id, $1, x.assignee_id, x.due_date, x.points, x.reconstructed_history
          FROM unnest($2::uuid[], $3::uuid[], $4::date[], $5::int[], $6::boolean[]) AS x(task_id, assignee_id, due_date, points, reconstructed_history)
+        -- Si un adulto pasó esa ocurrencia a otro hijo, no se vuelve a crear para el original.
+        WHERE NOT EXISTS (SELECT 1 FROM task_instances r WHERE r.task_id = x.task_id AND r.due_date = x.due_date AND r.reassigned_from = x.assignee_id)
        ON CONFLICT DO NOTHING`,
       [familyId, rows.map((r) => r[0]), rows.map((r) => r[1]), rows.map((r) => r[2]), rows.map((r) => r[3]), rows.map((r) => r[4])],
     );
@@ -135,7 +173,7 @@ export function invalidateThrottle(familyId: string) {
 export async function regenerateTask(db: Db, familyId: string, taskId: string, preservePromotion = false) {
   const fam = await getFamily(db, familyId);
   const today = familyToday(fam);
-  await db.query(`DELETE FROM task_instances i WHERE task_id = $1 AND status = 'pending' AND due_date >= $2
+  await db.query(`DELETE FROM task_instances i WHERE task_id = $1 AND status = 'pending' AND due_date >= $2 AND reassigned_from IS NULL
     AND NOT ($3::boolean AND EXISTS (SELECT 1 FROM task_promotions p WHERE p.instance_id = i.id AND p.day = $2 AND p.expires_at > clock_timestamp()))`,
   [taskId, today, preservePromotion]);
   await ensureInstances(db, familyId, { taskId, from: today });

@@ -181,10 +181,15 @@ Las migraciones de la base de datos se aplican solas al arrancar. Haz una copia 
 | `MAX_UPLOAD_MB` | 5 | Tamaño máximo de una foto subida (después se reduce a 1280 px) |
 | `PHOTO_RETENTION_DAYS` | 7 | Días que se conserva una foto tras validar la tarea |
 | `CLEAN_NOTIFICATIONS_DAYS` / `CLEAN_OUTBOX_DAYS` | 90 / 90 | Antigüedad a partir de la cual la limpieza nocturna borra avisos y envíos ya resueltos |
-| `INACTIVE_FAMILY_MONTHS` | 6 | Meses sin uso para listar una familia como inactiva en Administración › Sistema |
+| `INACTIVE_FAMILY_MONTHS` | 6 | Meses sin uso para listar una familia como inactiva en Administración › Sistema y avisarla |
+| `INACTIVE_FAMILY_AUTO_ERASE` | on | Con `off` no se avisa ni se borra ninguna familia inactiva (D90) |
+| `INACTIVE_FAMILY_NOTICE_DAYS` | 30 | Días entre el aviso por correo y el borrado completo si nadie entra |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | — | Avisos push (D92). `deploy-oracle.sh` las crea solas la primera vez en `.env.production` y nunca las imprime. Sin ellas, la tarjeta de avisos en el móvil no aparece |
 | `R2_ENDPOINT`, `R2_BUCKET`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `BACKUP_PASSPHRASE` | — | Copia externa cifrada en R2 (apartado 0.b). Las cinco a la vez, o ninguna |
 | `R2_RETENTION_DAYS` | 30 | Días que se conservan las copias en R2 |
 | `R2_PREFIX` / `R2_INCLUDE_PHOTOS` | mesada / true | Carpeta dentro del bucket y si también se suben las fotos |
+
+Las pruebas E2E suben `RATE_SETUP_PER_HOUR` a 100 (`e2e/start-server.sh`) porque crean muchas familias. El flujo de GitHub «Navegadores» corre la prueba de accesibilidad en Chromium, Firefox y WebKit (D91).
 
 Los límites de IP son por hora y por instancia (se cuentan en memoria; con un valor `0` se desactiva ese límite). Pasado el límite la respuesta es 429 «Demasiados intentos desde tu conexión». Las respuestas de «he olvidado la contraseña» son siempre iguales, exista o no la cuenta.
 

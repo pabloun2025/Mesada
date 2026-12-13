@@ -1,6 +1,7 @@
 import { many, one, type Db } from '../db.js';
 import { CHANNELS, EVENTS, type Channel, type EventKey } from './events.js';
 import { nextAllowedTime } from './time.js';
+import { queuePush } from './push.js';
 
 export interface NotifyInput {
   userId: string;
@@ -88,10 +89,12 @@ export async function notify(db: Db, n0: NotifyInput) {
   );
   if (inApp.rowCount === 0) return; // ya avisado
   const key = n.dedupeKey ?? `${n.event}:${inApp.rows[0].id}`;
-  const channels = await effectiveChannels(db, r, n.event);
-  if (!channels.length) return;
   const critical = 'critical' in EVENTS[n.event] && Boolean((EVENTS[n.event] as { critical?: boolean }).critical);
   const notBefore = critical ? new Date() : nextAllowedTime(new Date(), r.timezone, r.quiet_start, r.quiet_end);
+  // Push: copia de la campana en los móviles donde la persona lo activó (gratis, sin topes ni preferencias por evento).
+  await queuePush(db, r.id, { title: n.title, body: n.body ?? '', link: n.link ?? null, notBefore });
+  const channels = await effectiveChannels(db, r, n.event);
+  if (!channels.length) return;
   for (const channel of channels) {
     await db.query(
       `INSERT INTO notification_outbox(family_id, user_id, to_address, event, channel, subject, body, link, critical, dedupe_key, not_before)
@@ -110,7 +113,7 @@ export async function notifyAdults(db: Db, familyId: string, n: Omit<NotifyInput
 /** Correo de sistema (recuperación, invitación): no depende de preferencias ni del horario de silencio. */
 export async function sendSystemEmail(
   db: Db,
-  m: { familyId: string; userId?: string | null; to: string; event: 'password_reset' | 'invitation'; subject: string; body: string; link: string; dedupeKey: string },
+  m: { familyId: string; userId?: string | null; to: string; event: 'password_reset' | 'invitation' | 'backup_stale' | 'inactive_notice'; subject: string; body: string; link: string; dedupeKey: string },
 ) {
   await db.query(
     `INSERT INTO notification_outbox(family_id, user_id, to_address, event, channel, subject, body, link, critical, dedupe_key)

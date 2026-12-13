@@ -3,10 +3,13 @@ import { config } from './lib/config.js';
 import { getPool, many, migrate } from './lib/db.js';
 import { ensureInstances } from './lib/instances.js';
 import { processOutbox } from './lib/notify/worker.js';
+import { processPush } from './lib/notify/push.js';
 import { runWeeklyBank } from './lib/savings.js';
 import { runAutoSettle } from './lib/money.js';
 import { closeChallenges } from './lib/challenges.js';
 import { maybeNightlyCleanup } from './lib/cleanup.js';
+import { maybeDailyMaintenance } from './lib/maintenance.js';
+import { runFixedAllowances } from './lib/fixed-allowance.js';
 import { runScreenExpiry, runScreenPlans } from './lib/screen.js';
 import { runScreenDebts, runScreenSessions } from './lib/screen-sessions.js';
 
@@ -32,6 +35,8 @@ async function tick() {
       // Y lo que se pasó de tiempo la semana anterior se descuenta de la semana nueva.
       await runScreenDebts(getPool(), f.id);
     }
+    // Mesada fija semanal (idempotente por hijo y semana).
+    await runFixedAllowances();
   } catch (e) {
     app.log.error(e, 'Fallo en la tarea periódica');
   }
@@ -40,6 +45,13 @@ async function tick() {
     if (rep) app.log.info({ cleanup: rep }, 'Limpieza nocturna');
   } catch (e) {
     app.log.error(e, 'Fallo en la limpieza nocturna');
+  }
+  try {
+    // Una vez al día: aviso si las copias están atrasadas y familias inactivas (aviso y, a los 30 días, borrado).
+    const rep = await maybeDailyMaintenance();
+    if (rep) app.log.info({ maintenance: rep }, 'Mantenimiento diario');
+  } catch (e) {
+    app.log.error(e, 'Fallo en el mantenimiento diario');
   }
 }
 await tick();
@@ -51,6 +63,7 @@ const outboxTimer = setInterval(async () => {
   sending = true;
   try {
     await processOutbox();
+    await processPush();
   } catch (e) {
     app.log.error(e, 'Fallo al procesar la cola de avisos');
   } finally {

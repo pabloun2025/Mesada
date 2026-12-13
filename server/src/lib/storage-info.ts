@@ -61,14 +61,14 @@ export function backupsInfo(now = new Date()) {
   };
 }
 
-export interface InactiveFamily { id: string; name: string; members: number; created_at: string; last_use: string }
+export interface InactiveFamily { id: string; name: string; members: number; created_at: string; last_use: string; notice_at: string | null }
 
 /** Familias sin sesión ni actividad en N meses. Solo nombre, nº de miembros y fechas; nunca datos de los menores. */
-export async function inactiveFamilies(months = config.retention.inactiveFamilyMonths, onlyId?: string): Promise<InactiveFamily[]> {
+export async function inactiveFamilies(months = config.retention.inactiveFamilyMonths, onlyId?: string, now = new Date()): Promise<InactiveFamily[]> {
   return many<InactiveFamily>(
     getPool(),
     `SELECT * FROM (
-       SELECT f.id, f.name, f.created_at,
+       SELECT f.id, f.name, f.created_at, f.inactive_notice_at AS notice_at,
               (SELECT count(*)::int FROM users u WHERE u.family_id = f.id) AS members,
               GREATEST(f.created_at,
                 (SELECT max(last_login_at) FROM users WHERE family_id = f.id),
@@ -77,7 +77,7 @@ export async function inactiveFamilies(months = config.retention.inactiveFamilyM
          FROM families f
         WHERE NOT EXISTS (SELECT 1 FROM users WHERE family_id = f.id AND is_superadmin)
           AND ($2::uuid IS NULL OR f.id = $2)
-     ) x WHERE last_use < now() - make_interval(months => $1) ORDER BY last_use`,
-    [months, onlyId ?? null],
+     ) x WHERE last_use < $3::timestamptz - make_interval(months => $1) ORDER BY last_use`,
+    [months, onlyId ?? null, now],
   );
 }

@@ -29,6 +29,8 @@ export default defineConfig({
       },
       workbox: {
         navigateFallback: '/index.html',
+        // Avisos push: el manejo de «push» y del toque en el aviso vive en public/push-sw.js.
+        importScripts: ['/push-sw.js'],
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2}'],
         // La API nunca se cachea: los saldos siempre vienen del servidor.

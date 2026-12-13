@@ -105,7 +105,7 @@ export function BadgeAlbum({ badges }: { badges: Badge[] }) {
               ) : null}
               {next ? (
                 <>
-                  {next.tier || next.family === 'custom' ? <div className="mt-2"><Bar value={next.value} max={next.threshold} /></div> : null}
+                  {next.tier || next.family === 'custom' ? <div className="mt-2"><Bar value={next.value} max={next.threshold} label={`Progreso de ${name}`} /></div> : null}
                   <p className="mt-1.5 text-sm text-[var(--fg-2)]">{missing(next)}</p>
                   {next.prize ? <p className="mt-0.5 text-sm muted">{next.tier ? `Premio de la de ${next.tier}` : 'Premio'}: {prizeText(next.prize.label)}</p> : null}
                 </>
@@ -154,7 +154,7 @@ export function ChallengeCard({ data, userId }: { data: ChallengeData; userId: s
                   {k.counts ? <span className="num text-sm tabular-nums text-[var(--fg-2)]">{k.value} de {k.goal} {c.unit}{done ? ', conseguido' : ''}</span> : null}
                 </p>
                 {k.counts ? (
-                  <div className="mt-1.5">{k.goal <= 7 ? <Dots value={Math.min(k.value, k.goal)} goal={k.goal} /> : <Bar value={k.value} max={k.goal} />}</div>
+                  <div className="mt-1.5">{k.goal <= 7 ? <Dots value={Math.min(k.value, k.goal)} goal={k.goal} /> : <Bar value={k.value} max={k.goal} label={`Progreso de ${me ? 'ti' : k.display_name}`} />}</div>
                 ) : (
                   <p className="mt-0.5 text-sm muted">{me ? `Esta semana no cuenta para ti: ${notCounting(c)}` : 'Esta semana no cuenta'}</p>
                 )}

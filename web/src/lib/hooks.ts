@@ -71,6 +71,16 @@ export function useSkip() {
   });
 }
 
+export function useReassign() {
+  const toast = useToast();
+  const invalidate = useInvalidateAll();
+  return useMutation({
+    mutationFn: (v: { id: string; userId: string; name: string }) => post(`/instances/${v.id}/assign`, { userId: v.userId }),
+    onSuccess: (_r, v) => { toast(`Ahora la hace ${v.name}`); invalidate(); },
+    onError: (e: Error) => { toast(e.message, 'error'); invalidate(); },
+  });
+}
+
 export function useUnmark() {
   const toast = useToast();
   const invalidate = useInvalidateAll();

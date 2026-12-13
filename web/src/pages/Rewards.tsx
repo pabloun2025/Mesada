@@ -6,7 +6,7 @@ import { relative } from '../lib/format';
 import { useDecideRedemption, useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import type { Redemption, Reward, Wallet } from '../lib/types';
-import { Avatar, Badge, Button, Disclosure, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
+import { Avatar, Badge, Button, Disclosure, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useArchiveWithUndo, useToast } from '../components/ui';
 import { MyCatalogProposals } from '../components/CatalogProposals';
 import { Bar } from '../components/Ring';
 import { BadgePrizesList, ChallengeAdmin, CustomBadges } from '../components/BadgeAdmin';
@@ -59,7 +59,11 @@ export default function Rewards() {
     onSuccess: () => { toast('¡Pedida! Un adulto tiene que aprobarla.'); setConfirming(null); invalidate(); },
     onError: (e: Error) => { toast(e.message, 'error'); setConfirming(null); },
   });
-  const archive = useMutation({ mutationFn: (id: string) => del(`/rewards/${id}`), onSuccess: invalidate });
+  const undoable = useArchiveWithUndo();
+  const archive = useMutation({
+    mutationFn: (r: { id: string; title: string }) => del(`/rewards/${r.id}`),
+    onSuccess: (_x, r) => { undoable(`«${r.title}» retirado`, () => post(`/rewards/${r.id}/restore`).then(invalidate)); invalidate(); },
+  });
   if (rewards.isLoading) return <Loading />;
   // D84: los puntos ya son dinero; se pueden gastar los guardados más lo que vale el saldo.
   const w = wallet.data?.wallet;
@@ -92,11 +96,11 @@ export default function Rewards() {
                   {isAdult ? (
                     <div className="flex justify-end gap-1">
                       <IconButton label={`Editar «${r.title}»`} onClick={() => setEditing(r)}><Pencil size={17} /></IconButton>
-                      <IconButton label={`Retirar «${r.title}»`} onClick={() => confirm(`¿Retirar «${r.title}»?`) && archive.mutate(r.id)}><Trash2 size={17} /></IconButton>
+                      <IconButton label={`Retirar «${r.title}»`} onClick={() => archive.mutate(r)}><Trash2 size={17} /></IconButton>
                     </div>
                   ) : missing > 0 ? (
                     <div>
-                      <Bar value={balance} max={r.cost_points} />
+                      <Bar value={balance} max={r.cost_points} label={`Puntos para «${r.title}»`} />
                       <p className="mt-1.5 text-sm muted">Te faltan {missing} puntos</p>
                     </div>
                   ) : (

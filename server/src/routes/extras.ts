@@ -131,6 +131,15 @@ export default async function extraRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  app.post('/api/extras/:id/restore', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const r = await getPool().query('UPDATE tasks SET active = true, updated_at = now() WHERE id = $1 AND family_id = $2 AND is_extra AND NOT active', [id, u.familyId]);
+    if (!r.rowCount) throw notFound('Trabajo extra no encontrado');
+    await audit(getPool(), u.familyId, u.id, 'extra.restore', 'task', id);
+    return { ok: true };
+  });
+
   // El adulto lo pone en el tablón, con plazo opcional.
   app.post('/api/extras/:id/activate', async (req) => {
     const u = requireAdult(req);

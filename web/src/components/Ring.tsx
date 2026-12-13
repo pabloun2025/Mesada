@@ -43,11 +43,11 @@ export function WeekRing({ points, goal, cents, size = 196, label = 'esta semana
   );
 }
 
-export function Bar({ value, max, tone = 'tangerine' }: { value: number; max: number; tone?: 'tangerine' | 'leaf' | 'sky' }) {
+export function Bar({ value, max, label, tone = 'tangerine' }: { value: number; max: number; label: string; tone?: 'tangerine' | 'leaf' | 'sky' }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
   const colors = { tangerine: '#FFB800', leaf: '#1E9E6A', sky: '#4F8DF7' };
   return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--chip)]" role="progressbar" aria-valuenow={value} aria-valuemax={max}>
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-[var(--chip)]" role="progressbar" aria-valuenow={value} aria-valuemin={0} aria-valuemax={max} aria-label={label}>
       <div className="h-full rounded-full transition-[width] duration-700" style={{ width: `${pct}%`, background: colors[tone] }} />
     </div>
   );

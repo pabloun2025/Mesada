@@ -23,6 +23,8 @@ import { notify } from '../lib/notify/dispatch.js';
 import { activateTaskPromotion, taskSuggestions } from '../lib/task-promotions.js';
 
 export const dateStr = z.string().refine(isValidDate, 'fecha no válida');
+/** Categorías de tareas (F, especificación v1.0). La web tiene la misma lista con sus nombres. */
+export const TASK_CATEGORIES = ['casa', 'cocina', 'ropa', 'limpieza', 'mascotas', 'estudios', 'jardin', 'compras', 'otros'] as const;
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 
@@ -69,6 +71,9 @@ export const taskBody = z
     repeatable: z.boolean().default(false),
     maxPerDay: z.number().int().min(2).max(50).nullable().default(null),
     cooldownDays: z.number().int().min(1).max(365).nullable().default(null),
+    // Turnos: le toca a quien hace más tiempo que no la hace (en vez de seguir el orden).
+    rotationFair: z.boolean().default(false),
+    category: z.enum(TASK_CATEGORIES).nullable().default(null),
   })
   .refine((t) => !t.endDate || t.endDate >= t.startDate, { message: 'la fecha de fin es anterior al inicio', path: ['endDate'] })
   .refine((t) => t.recurrence !== 'weekly' || t.weekdays.length > 0, { message: 'elige al menos un día de la semana', path: ['weekdays'] })
@@ -93,6 +98,8 @@ function taskParams(b0: z.infer<typeof taskBody>) {
     // Espera tras hacerla: solo «Cuando haga falta» y manda sobre las repeticiones del día.
     b.recurrence === 'as_needed' ? b.cooldownDays : null,
     b.bonus?.allowSwap ?? false,
+    b.assignmentMode === 'rotation' && b.rotationFair,
+    b.category,
   ];
 }
 
@@ -197,8 +204,8 @@ export async function createTask(db: Db, u: AuthUser, b: z.infer<typeof taskBody
   await validateAssignees(u.familyId, b.assignees, db);
   await validateReward(u.familyId, b, db);
   const t = (await one<{ id: string }>(db,
-    `INSERT INTO tasks(family_id, title, description, icon, difficulty, points, recurrence, weekdays, month_day, start_date, end_date, due_time, due_time_weekend, late_percent, assignment_mode, requires_approval, requires_photo, check_mode, penalty_minutes, success_minutes, bonus_kind, bonus_points, bonus_minutes, bonus_text, bonus_reward_id, bonus_surprise, bonus_on_time_only, repeatable, max_per_day, cooldown_days, bonus_allow_swap, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32) RETURNING id`,
+    `INSERT INTO tasks(family_id, title, description, icon, difficulty, points, recurrence, weekdays, month_day, start_date, end_date, due_time, due_time_weekend, late_percent, assignment_mode, requires_approval, requires_photo, check_mode, penalty_minutes, success_minutes, bonus_kind, bonus_points, bonus_minutes, bonus_text, bonus_reward_id, bonus_surprise, bonus_on_time_only, repeatable, max_per_day, cooldown_days, bonus_allow_swap, rotation_fair, category, created_by)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $27, $28, $29, $30, $31, $32, $33, $34) RETURNING id`,
     [u.familyId, ...taskParams(b), u.id],
   ))!;
   await db.query(`INSERT INTO task_assignees(task_id, user_id, position) SELECT $1, x, ord FROM unnest($2::uuid[]) WITH ORDINALITY AS y(x, ord)`, [t.id, b.assignees]);
@@ -263,7 +270,7 @@ export default async function taskRoutes(app: FastifyInstance) {
         && previous.repeatable === b.repeatable && previous.max_per_day === (b.repeatable ? b.maxPerDay : null)
         && previous.assignees.length === b.assignees.length && previous.assignees.every((member) => b.assignees.includes(member));
       const r = await db.query(
-        `UPDATE tasks SET title=$3, description=$4, icon=$5, difficulty=$6, points=$7, recurrence=$8, weekdays=$9, month_day=$10, start_date=$11, end_date=$12, due_time=$13, due_time_weekend=$14, late_percent=$15, assignment_mode=$16, requires_approval=$17, requires_photo=$18, check_mode=$19, penalty_minutes=$20, success_minutes=$21, bonus_kind=$22, bonus_points=$23, bonus_minutes=$24, bonus_text=$25, bonus_reward_id=$26, bonus_surprise=$27, bonus_on_time_only=$28, repeatable=$29, max_per_day=$30, cooldown_days=$31, bonus_allow_swap=$32, updated_at=now()
+        `UPDATE tasks SET title=$3, description=$4, icon=$5, difficulty=$6, points=$7, recurrence=$8, weekdays=$9, month_day=$10, start_date=$11, end_date=$12, due_time=$13, due_time_weekend=$14, late_percent=$15, assignment_mode=$16, requires_approval=$17, requires_photo=$18, check_mode=$19, penalty_minutes=$20, success_minutes=$21, bonus_kind=$22, bonus_points=$23, bonus_minutes=$24, bonus_text=$25, bonus_reward_id=$26, bonus_surprise=$27, bonus_on_time_only=$28, repeatable=$29, max_per_day=$30, cooldown_days=$31, bonus_allow_swap=$32, rotation_fair=$33, category=$34, updated_at=now()
           WHERE id=$1 AND family_id=$2 AND active AND NOT is_extra`,
         [id, u.familyId, ...taskParams(b)],
       );
@@ -316,6 +323,19 @@ export default async function taskRoutes(app: FastifyInstance) {
       await audit(db, u.familyId, u.id, 'task.archive', 'task', id);
     });
     return { ok: true };
+  });
+
+  // «Deshacer» tras archivar: vuelve activa y se generan otra vez sus próximas apariciones.
+  app.post('/api/tasks/:id/restore', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    await tx(async (db) => {
+      const r = await db.query('UPDATE tasks SET active = true, updated_at = now() WHERE id = $1 AND family_id = $2 AND NOT active AND NOT is_extra', [id, u.familyId]);
+      if (!r.rowCount) throw notFound('Tarea no encontrada');
+      await audit(db, u.familyId, u.id, 'task.restore', 'task', id);
+      await regenerateTask(db, u.familyId, id);
+    });
+    return { task: await one(getPool(), `${TASK_SELECT} WHERE t.id = $1 GROUP BY t.id, rw.id`, [id]) };
   });
 
   app.get('/api/instances', async (req) => {
@@ -377,6 +397,8 @@ export default async function taskRoutes(app: FastifyInstance) {
         blocked_until: blockedUntil,
         can_unmark: canUnmark(u, r, fam.timezone, today),
         // Un adulto puede marcar «No aplica» (o deshacerlo) en una tarea normal sin hacer de hoy o de antes.
+        // Un adulto puede pasar a otro hijo una de hoy o de un día próximo que siga sin hacer.
+        can_reassign: u.role !== 'child' && !r.is_extra && !!r.assignee_id && r.assignment_mode !== 'shared' && r.due_date >= today && ['pending', 'rejected'].includes(r.status),
         can_skip: u.role !== 'child' && !r.check_mode && !r.is_extra && r.recurrence !== 'as_needed' && r.due_date <= today
           && ['pending', 'expired', 'rejected', 'skipped'].includes(r.status),
       };
@@ -398,6 +420,30 @@ export default async function taskRoutes(app: FastifyInstance) {
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
     const b = z.object({ skip: z.boolean() }).parse(req.body);
     return skipInstance(u, id, b.skip);
+  });
+
+  // Pasar una ocurrencia sin hacer a otro hijo (p. ej. si el titular está de excursión). Solo adultos.
+  app.post('/api/instances/:id/assign', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const b = z.object({ userId: z.string().uuid() }).parse(req.body);
+    return tx(async (db) => {
+      const inst = await one<{ id: string; task_id: string; assignee_id: string | null; due_date: string; status: string; is_extra: boolean; title: string; points: number }>(db,
+        `SELECT i.id, i.task_id, i.assignee_id, i.due_date::text AS due_date, i.status, i.is_extra, t.title, i.points
+           FROM task_instances i JOIN tasks t ON t.id = i.task_id WHERE i.id = $1 AND i.family_id = $2 FOR UPDATE OF i`, [id, u.familyId]);
+      if (!inst) throw notFound();
+      if (!['pending', 'rejected'].includes(inst.status) || inst.is_extra || !inst.assignee_id) throw conflict('Solo se puede pasar una tarea sin hacer de un hijo concreto.', 'not_reassignable');
+      const target = await one<{ id: string; display_name: string }>(db,
+        `SELECT id, display_name FROM users WHERE id = $1 AND family_id = $2 AND role = 'child' AND active`, [b.userId, u.familyId]);
+      if (!target) throw badRequest('Elige a uno de los hijos de la familia.');
+      if (target.id === inst.assignee_id) return { ok: true };
+      const dup = await one(db, `SELECT 1 FROM task_instances WHERE task_id = $1 AND due_date = $2 AND assignee_id = $3`, [inst.task_id, inst.due_date, target.id]);
+      if (dup) throw conflict('Ese hijo ya tiene esta tarea ese día.', 'already_assigned');
+      await db.query(`UPDATE task_instances SET assignee_id = $2, reassigned_from = COALESCE(reassigned_from, $3) WHERE id = $1`, [id, target.id, inst.assignee_id]);
+      await audit(db, u.familyId, u.id, 'instance.reassign', 'task_instance', id, { from: inst.assignee_id, to: target.id });
+      await notify(db, { userId: target.id, event: 'task_assigned', title: `Nueva tarea: ${inst.title}`, body: `+${inst.points} puntos en juego ✨`, link: '/', dedupeKey: `reassigned:${id}:${target.id}` });
+      return { ok: true };
+    });
   });
 
   app.post('/api/instances/:id/register', async (req) => {

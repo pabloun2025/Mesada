@@ -10,6 +10,7 @@ import {
   adjustMoney, adjustPoints, listSettlements, previewPayment, recordPayment, settlePeriod, transferSavings, walletSummary,
 } from '../lib/money.js';
 import { audit } from '../lib/audit.js';
+import { movementsCsv } from '../lib/export-csv.js';
 
 const uuid = z.string().uuid();
 
@@ -43,6 +44,19 @@ export default async function moneyRoutes(app: FastifyInstance) {
         ? await many(getPool(), `SELECT l.id, l.delta, l.kind, l.note, l.created_at, c.display_name AS created_by_name FROM points_ledger l LEFT JOIN users c ON c.id = l.created_by WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 200`, [userId])
         : await many(getPool(), `SELECT l.id, l.delta_cents, l.account, l.kind, l.note, l.created_at, c.display_name AS created_by_name FROM money_ledger l LEFT JOIN users c ON c.id = l.created_by WHERE l.user_id = $1 ORDER BY l.created_at DESC LIMIT 200`, [userId]);
     return { entries: rows };
+  });
+
+  // Movimientos y pagos para Excel. El hijo solo los suyos; el adulto, toda la familia o un hijo.
+  app.get('/api/export/movements.csv', async (req, reply) => {
+    const u = requireUser(req);
+    const { userId } = z.object({ userId: uuid.optional() }).parse(req.query);
+    if (userId) await assertCanView(u, userId);
+    const fam = await getFamily(getPool(), u.familyId);
+    const csv = await movementsCsv(getPool(), u.familyId, u.role === 'child' ? u.id : userId ?? null, fam.timezone);
+    reply.header('Content-Type', 'text/csv; charset=utf-8');
+    reply.header('Content-Disposition', `attachment; filename="junior-inc-movimientos-${familyToday(fam)}.csv"`);
+    reply.header('Cache-Control', 'no-store');
+    return reply.send(csv);
   });
 
   app.post('/api/allowance/settle', async (req) => {

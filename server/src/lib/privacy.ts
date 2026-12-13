@@ -13,6 +13,7 @@ const OMIT: Record<string, string[]> = {
   users: ['password_hash', 'totp_secret', 'totp_pending', 'totp_last_counter'],
   invitations: ['token_hash'],
   child_expenses: ['request_id', 'quote_token', 'input_digest'],
+  push_subscriptions: ['endpoint', 'p256dh', 'auth'],
 };
 
 type Spec = { key: string; table: string; where: string };
@@ -32,14 +33,14 @@ const FILES: { file: string; about: string; specs: Spec[] }[] = [
   { file: 'recompensas.json', about: 'Recompensas, canjes, premios por bono y anuncios de premios', specs: [BY_FAMILY('rewards', 'recompensas'), BY_FAMILY('redemptions', 'canjes'), BY_FAMILY('bonus_grants', 'bonos'), BY_USER('bonus_claims', 'sorpresas_reclamadas'), BY_FAMILY('announcements', 'anuncios'), BY_USER('announcement_recipients', 'destinatarios_de_anuncios')] },
   { file: 'chapas.json', about: 'Premios de las chapas, chapas propias y retos de la semana con sus resultados', specs: [BY_FAMILY('badge_prizes', 'premios_de_chapas'), BY_FAMILY('custom_badges', 'chapas_propias'), BY_FAMILY('challenges', 'retos'), { key: 'resultados_de_retos', table: 'challenge_results', where: 't.challenge_id IN (SELECT id FROM challenges WHERE family_id = $1)' }] },
   { file: 'pantalla.json', about: 'Minutos de pantalla, planes, ajustes y usos', specs: [BY_FAMILY('screen_ledger', 'movimientos'), BY_FAMILY('screen_lots', 'lotes'), BY_FAMILY('screen_plans', 'planes'), BY_FAMILY('screen_adjust_reasons', 'motivos_de_ajuste'), BY_FAMILY('screen_adjustments', 'ajustes'), BY_FAMILY('screen_usage_logs', 'usos'), BY_FAMILY('honesty_days', 'dias_de_honestidad'), BY_FAMILY('screen_sessions', 'sesiones'), BY_FAMILY('screen_debts', 'excesos'), BY_FAMILY('screen_blocks', 'bloqueos'), BY_FAMILY('screen_block_tasks', 'tareas_de_los_bloqueos')] },
-  { file: 'avisos.json', about: 'Avisos dentro de la app, envíos por correo o WhatsApp y preferencias', specs: [BY_USER('notifications', 'avisos'), BY_FAMILY('notification_outbox', 'envios'), BY_USER('notification_prefs', 'preferencias'), BY_FAMILY('cheers', 'felicitaciones')] },
+  { file: 'avisos.json', about: 'Avisos dentro de la app, envíos por correo o WhatsApp y preferencias', specs: [BY_USER('notifications', 'avisos'), BY_FAMILY('notification_outbox', 'envios'), BY_USER('notification_prefs', 'preferencias'), BY_USER('push_subscriptions', 'moviles_con_avisos'), BY_FAMILY('cheers', 'felicitaciones')] },
   { file: 'invitaciones.json', about: 'Invitaciones a otros adultos y parientes (con su correo, teléfono y parentesco)', specs: [BY_FAMILY('invitations', 'invitaciones')] },
   { file: 'historial.json', about: 'Historial de todo lo que se ha hecho', specs: [BY_FAMILY('audit_log', 'historial')] },
 ];
 
 /** Tablas que se descargan y tablas que se dejan fuera a propósito (secretos, sesiones y registros de administración). */
 export const EXPORTED_TABLES = FILES.flatMap((f) => f.specs.map((x) => x.table));
-export const NOT_EXPORTED_TABLES = ['sessions', 'password_resets', 'admin_audit', 'admin_recovery_codes', 'admin_trusted_devices', 'install_settings', 'notification_usage', 'schema_migrations', 'server_errors'];
+export const NOT_EXPORTED_TABLES = ['sessions', 'password_resets', 'admin_audit', 'admin_recovery_codes', 'admin_trusted_devices', 'install_settings', 'notification_usage', 'schema_migrations', 'server_errors', 'push_outbox'];
 
 function omit(table: string, rows: Record<string, unknown>[]) {
   const drop = OMIT[table];

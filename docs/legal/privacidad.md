@@ -1,6 +1,6 @@
 # Política de privacidad
 
-_Versión 2026-11-24 · Última actualización: 24 de noviembre de 2026_
+_Versión 2026-12-13 · Última actualización: 13 de diciembre de 2026_
 
 Junior Inc. es una aplicación para que las familias reparta tareas, puntos y mesada. Aquí te contamos, con frases cortas, qué datos guardamos, para qué, cuánto tiempo, dónde y cómo ejercer tus derechos.
 
@@ -37,13 +37,13 @@ Junior Inc. guarda datos de niños y niñas. Por eso:
 
 **Qué ve un pariente:** un abuelo/a, tío/a u otra persona invitada como «pariente» ve el nombre, el avatar, los puntos de la semana, la racha, el nivel y las metas de ahorro (nombre, precio, progreso y foto) de los niños, y puede felicitarles y hacer aportes a sus metas. No ve tareas, dinero de la cuenta, fotos de evidencia, historial ni datos de contacto de nadie, y no puede cambiar ni descargar nada.
 
-**Datos técnicos:** una sesión por dispositivo (con una huella del identificador, el navegador y la fecha de caducidad), registros del servidor con la dirección IP para detectar abusos y fallos, y los errores del servidor con un código y sin datos personales.
+**Datos técnicos:** una sesión por dispositivo (con una huella del identificador, el navegador y la fecha de caducidad), registros del servidor con la dirección IP para detectar abusos y fallos, y los errores del servidor con un código y sin datos personales. Si activas los **avisos en el móvil**, guardamos la dirección de envío que da tu navegador para ese aparato y la fecha del último aviso; se borra al desactivarlos o si el navegador dice que ya no existe.
 
 ## Para qué los usamos y con qué base legal
 
 - **Prestarte el servicio** (crear la familia, repartir tareas, calcular puntos y mesada): ejecución de las condiciones de uso que aceptas (art. 6.1.b RGPD).
 - **Enviar avisos por correo** (recuperar la contraseña, invitaciones, recordatorios): ejecución del servicio.
-- **Enviar avisos por WhatsApp:** solo si lo activas tú; es tu consentimiento (art. 6.1.a) y puedes retirarlo cuando quieras.
+- **Enviar avisos por WhatsApp o avisos en el móvil:** solo si los activas tú; es tu consentimiento (art. 6.1.a) y puedes retirarlo cuando quieras.
 - **Seguridad y prevención de abusos** (límites de uso, registro de errores): interés legítimo en que el servicio funcione y sea seguro (art. 6.1.f).
 - **Cumplir la ley** si una autoridad nos lo exige (art. 6.1.c).
 
@@ -68,6 +68,7 @@ No cedemos tus datos a nadie para sus propios fines. Usamos estos proveedores, q
 - **Cloudflare:** el tráfico entre tu dispositivo y Junior Inc. pasa por Cloudflare (DNS y túnel seguro). También guarda **copias de seguridad cifradas** en su almacenamiento R2; el contenido va cifrado antes de salir del servidor y solo el responsable tiene la clave.
 - **Resend:** envía los correos (recuperación de contraseña, invitaciones y avisos).
 - **WhatsApp (Meta):** si activas los avisos por WhatsApp, el mensaje sale de un número del responsable a través de WhatsApp.
+- **Servicio de avisos de tu navegador** (Apple, Google o Mozilla, según el aparato): si activas los avisos en el móvil, el aviso pasa por ese servicio para llegar a tu aparato. Va cifrado de extremo a extremo: el servicio no puede leer su contenido.
 
 Algunos de estos proveedores tienen sede o servicios fuera de la Unión Europea. En ese caso se apoyan en garantías adecuadas, como las cláusulas contractuales tipo de la Comisión Europea o el Marco de Privacidad de Datos UE–EE. UU.
 

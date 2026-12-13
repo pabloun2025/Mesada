@@ -4,7 +4,7 @@ import QRCode from 'qrcode';
 import { Ban, Copy, HardDrive, KeyRound, Lock, LogOut, ShieldCheck, Trash2, TriangleAlert, UserX } from 'lucide-react';
 import { api, post, put } from '../lib/api';
 import { relative } from '../lib/format';
-import { Badge, Button, Field, Loading, PageHeader, Segmented, Sheet, Toggle, useToast } from '../components/ui';
+import { Badge, Button, Field, Loading, PageHeader, Segmented, Sheet, Toggle, useConfirm, useToast } from '../components/ui';
 
 /*
  * Administración de la instalación. Solo cuentas, bloqueos, ajustes y estado:
@@ -182,6 +182,7 @@ function Overview() {
 }
 
 function FamilyDetail({ id, onClose }: { id: string; onClose: () => void }) {
+  const ask = useConfirm();
   const qc = useQueryClient();
   const toast = useToast();
   const { data } = useQuery({ queryKey: ['admin', 'family', id], queryFn: () => api(`/admin/families/${id}`) });
@@ -234,7 +235,7 @@ function FamilyDetail({ id, onClose }: { id: string; onClose: () => void }) {
             ) : (
               <>
                 <Field label="Motivo del bloqueo (opcional)">{(fid) => <input id={fid} className="field" value={reason} maxLength={200} onChange={(e) => setReason(e.target.value)} />}</Field>
-                <Button variant="danger" onClick={() => { if (confirm(`¿Bloquear «${f.name}»? Nadie de esa familia podrá entrar.`)) act.mutate(() => post(`/admin/families/${id}/block`, { blocked: true, reason: reason || undefined })); }}><Ban size={16} /> Bloquear familia</Button>
+                <Button variant="danger" onClick={async () => { if (await ask({ title: `Bloquear «${f.name}»`, body: 'Nadie de esa familia podrá entrar hasta que la desbloquees.', confirm: 'Bloquear', danger: true })) act.mutate(() => post(`/admin/families/${id}/block`, { blocked: true, reason: reason || undefined })); }}><Ban size={16} /> Bloquear familia</Button>
               </>
             )}
           </section>
@@ -271,6 +272,7 @@ function Families() {
 }
 
 function AdminSettings({ onLock, onForget, deviceTrusted }: { onLock: () => void; onForget: () => void; deviceTrusted: boolean }) {
+  const ask = useConfirm();
   const qc = useQueryClient();
   const toast = useToast();
   const { data } = useQuery({ queryKey: ['admin', 'overview'], queryFn: () => api('/admin/overview') });
@@ -301,7 +303,7 @@ function AdminSettings({ onLock, onForget, deviceTrusted }: { onLock: () => void
         <section className="panel space-y-3 p-5">
           <h2 className="text-lg font-bold">Este dispositivo</h2>
           <p className="muted">Está recordado: entras sin código durante 90 días desde la última vez que lo escribiste.</p>
-          <Button variant="secondary" onClick={() => confirm('¿Olvidar este dispositivo? Se te volverá a pedir el código aquí.') && onForget()}>Olvidar este dispositivo</Button>
+          <Button variant="secondary" onClick={async () => { if (await ask({ title: 'Olvidar este dispositivo', body: 'Se te volverá a pedir el código aquí.', confirm: 'Olvidar' })) onForget(); }}>Olvidar este dispositivo</Button>
         </section>
       ) : null}
       <div className="space-y-2">
@@ -425,14 +427,14 @@ function Inactive() {
   return (
     <section className="panel space-y-3 p-5" aria-labelledby="adm-inactivas">
       <h2 id="adm-inactivas" className="text-lg font-bold">Familias inactivas</h2>
-      <p className="text-sm muted">Sin sesión ni actividad en {data?.months ?? 6} meses. Solo se ve el nombre, cuántas personas son y las fechas.</p>
+      <p className="text-sm muted">Sin sesión ni actividad en {data?.months ?? 6} meses. Solo se ve el nombre, cuántas personas son y las fechas. Se les avisa por correo y, si en 30 días nadie entra, se borran solas.</p>
       {!data ? <Loading /> : !data.families.length ? <p className="text-sm font-bold">Ninguna familia inactiva.</p> : (
         <ul className="divide-y divide-[var(--line)]">
           {data.families.map((f: any) => (
             <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
               <div className="min-w-0 flex-[1_1_12rem]">
                 <p className="font-bold break-words">{f.name}</p>
-                <p className="text-sm muted">{f.members} {f.members === 1 ? 'persona' : 'personas'} · creada {fmtDay(f.created_at)} · último uso {fmtDay(f.last_use)}</p>
+                <p className="text-sm muted">{f.members} {f.members === 1 ? 'persona' : 'personas'} · creada {fmtDay(f.created_at)} · último uso {fmtDay(f.last_use)}{f.notice_at ? ` · avisada ${fmtDay(f.notice_at)}` : ''}</p>
               </div>
               <Button variant="danger" size="sm" onClick={() => setTarget(f)} aria-label={`Borrar la familia ${f.name}`}><Trash2 size={16} aria-hidden /> Borrar…</Button>
             </li>

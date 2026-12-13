@@ -300,8 +300,16 @@ test.describe.serial('Familia completa', () => {
 
   test('el adulto crea una tarea diaria y la asigna a un hijo', async () => {
     await adult.goto('/tareas');
+    // P5: sin tareas, salen ideas para empezar; en el formulario, una idea rellena nombre, icono, puntos y repetición.
+    await expect(adult.getByRole('list', { name: 'Ideas para empezar' })).toContainText('Hacer la cama');
     await adult.getByRole('button', { name: 'Nueva', exact: true }).click();
     const d = adult.getByRole('dialog');
+    await d.getByRole('button', { name: /Hacer la cama/ }).click();
+    await expect(d.getByLabel('Nombre de la tarea')).toHaveValue('Hacer la cama');
+    await expect(d.getByLabel('Puntos', { exact: true })).toHaveValue('10');
+    // F: la idea trae también su categoría.
+    await expect(d.getByLabel('Categoría (opcional)')).toHaveValue('casa');
+    await d.getByRole('radio', { name: 'Media' }).click();
     await d.getByRole('radio', { name: '🍽️' }).click();
     await d.getByLabel('Nombre de la tarea').fill(TASK);
     await d.getByRole('button', { name: KID.name }).click();
@@ -310,6 +318,12 @@ test.describe.serial('Familia completa', () => {
     await d.getByRole('button', { name: 'Crear tarea' }).click();
     await expect(adult.getByText('Tarea creada')).toBeVisible();
     await expect(adult.getByRole('listitem').filter({ hasText: TASK })).toContainText('Cada día');
+    await expect(adult.getByRole('listitem').filter({ hasText: TASK })).toContainText('Casa');
+    // F: calendario por mes, con la tarea de hoy en la lista del día.
+    await adult.getByRole('radio', { name: 'Calendario' }).click();
+    await adult.getByRole('radio', { name: 'Mes' }).click();
+    await expect(adult.getByRole('listitem').filter({ hasText: TASK })).toBeVisible();
+    await adult.getByRole('radio', { name: 'Todas' }).click();
   });
 
   test('el hijo entra desde el móvil y marca la tarea como hecha', async () => {
@@ -559,8 +573,8 @@ test.describe.serial('Familia completa', () => {
     await other.context().close();
     // Olvidar este dispositivo.
     await adult.getByRole('radio', { name: 'Ajustes' }).click();
-    adult.once('dialog', (d) => d.accept());
     await adult.getByRole('button', { name: 'Olvidar este dispositivo' }).click();
+    await adult.getByRole('dialog', { name: 'Olvidar este dispositivo' }).getByRole('button', { name: 'Olvidar', exact: true }).click();
     await expect(adult.getByText('Confirma que eres tú')).toBeVisible();
     await adult.goto('/administracion');
     await expect(adult.getByText('Confirma que eres tú')).toBeVisible();
@@ -783,6 +797,12 @@ test.describe.serial('Familia completa', () => {
     for (const name of ['Canjear', 'Adelanto', 'Retirar']) await expect(kid.getByRole('button', { name, exact: true })).toHaveCount(0);
     await expect(kid.getByText(/Pídeselo a un adulto en persona/)).toBeVisible();
     expect((await api(kid, 'post', '/payout-requests', { kind: 'money', amountCents: 100 })).status).toBe(409);
+    // P8: el hijo descarga sus movimientos en un CSV que abre Excel (punto y coma, coma decimal).
+    const [dl] = await Promise.all([kid.waitForEvent('download'), kid.getByRole('link', { name: 'Descargar movimientos (Excel)' }).click()]);
+    expect(dl.suggestedFilename()).toMatch(/^junior-inc-movimientos-\d{4}-\d{2}-\d{2}\.csv$/);
+    const csv = await (await import('node:fs/promises')).readFile(await dl.path(), 'utf8');
+    expect(csv).toContain('Fecha;Hora;Persona;Cuenta;Tipo;Concepto;Importe;Puntos');
+    expect(csv).toContain('Para el banco');
     expect(await kid.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await kid.screenshot({ path: `${SHOTS}/20-hijo-banco-375.png`, fullPage: true });
   });
@@ -2691,6 +2711,19 @@ test.describe.serial('Familia completa', () => {
 
     await adult.reload();
     await expect(adult.getByTestId('announcement-row').filter({ hasText: 'vamos al cine' })).toContainText('Visto por Lucía');
+  });
+
+  test('archivar una tarea no pregunta y se puede deshacer (P3)', async () => {
+    await adult.goto('/tareas');
+    const archive = adult.getByRole('button', { name: /^Archivar «/ }).first();
+    const label = (await archive.getAttribute('aria-label'))!;
+    const title = label.slice('Archivar «'.length, -1);
+    await archive.click();
+    await expect(adult.getByText(`«${title}» archivada`)).toBeVisible();
+    await expect(adult.getByRole('button', { name: label })).toHaveCount(0);
+    await adult.getByRole('button', { name: 'Deshacer' }).click();
+    await expect(adult.getByText('Recuperado')).toBeVisible();
+    await expect(adult.getByRole('button', { name: label })).toBeVisible();
   });
 
   test('la app es instalable (manifest y service worker)', async () => {
