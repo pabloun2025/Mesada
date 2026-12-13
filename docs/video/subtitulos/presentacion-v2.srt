@@ -40,16 +40,16 @@ Cada familia decide
 cuánto valen los puntos.
 
 10
-00:00:34,532 --> 00:00:38,351
-Al cerrar el periodo, la aplicación
-registra la conversión a euros.
+00:00:34,532 --> 00:00:37,945
+Los puntos pasan a euros en
+el momento, en un solo saldo.
 
 11
-00:00:39,553 --> 00:00:43,927
+00:00:39,153 --> 00:00:43,527
 Crea tu familia, añade una primera
 tarea y probad juntos el recorrido
 
 12
-00:00:44,147 --> 00:00:46,301
+00:00:43,747 --> 00:00:45,901
 completo. Empieza en Junior Inc..
 
