@@ -621,7 +621,7 @@ test.describe.serial('Familia completa', () => {
     await kid.screenshot({ path: `${SHOTS}/14-hijo-pantalla-375.png`, fullPage: true });
     // El adulto ve el saldo en la mesada
     await adult.goto('/mesada');
-    await expect(adult.getByText('Pantalla:').first()).toContainText('30 min');
+    await expect(adult.getByText('Pantalla hoy:').first()).toContainText('30 min');
   });
 
   test('tarea que marca un adulto: «No cumplida» resta minutos y el hijo no puede reportarla', async () => {

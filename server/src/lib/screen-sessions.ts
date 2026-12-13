@@ -135,6 +135,22 @@ async function sessionMinutesToday(db: Db, userId: string, today: string) {
   ))!;
 }
 
+/**
+ * Minutos de pantalla que el hijo puede usar hoy (para enseñarlo en su ficha): 0 si hoy no toca o está en pausa;
+ * con máximo diario, lo que le queda de ese máximo; si no, todo su saldo. Solo lee, no cambia nada.
+ */
+export async function screenTodayMinutes(db: Db, familyId: string, userId: string, now = new Date()): Promise<number> {
+  const today = todayIn((await getFamily(db, familyId)).timezone, now);
+  const balance = await screenBalance(db, userId);
+  if (balance <= 0 || (await activePause(db, userId, today))) return 0;
+  const rules = await getRules(db, userId);
+  const dow = isoWeekday(today);
+  if (!rules.allowedDays.includes(dow)) return 0;
+  const cap = rules.dayMax[String(dow)];
+  if (cap == null) return balance;
+  return Math.min(balance, Math.max(0, cap - (await sessionMinutesToday(db, userId, today)).plan));
+}
+
 async function openSession(db: Db, userId: string) {
   return one<{ id: string; status: string }>(db, `SELECT id, status FROM screen_sessions WHERE user_id = $1 AND kind = 'timer' AND status IN ('pending','running')`, [userId]);
 }

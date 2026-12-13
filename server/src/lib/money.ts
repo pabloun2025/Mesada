@@ -1,3 +1,4 @@
+import { screenTodayMinutes } from './screen-sessions.js';
 import { many, one, tx, type Db } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, forbidden, notFound } from './errors.js';
@@ -371,7 +372,7 @@ export async function walletSummary(db: any, familyId: string, userId: string) {
   const fam = await getFamily(db, familyId);
   // D84: un solo saldo. points_total = puntos guardados + lo que vale el dinero en puntos (para «12,50 € · 250 pts»).
   const moneyPts = fam.rate_cents === 0 ? 0 : Math.floor((r.cents_pending * fam.rate_points) / fam.rate_cents);
-  return { ...r, points_value_cents: pointsToCents(fam, Math.max(0, r.points_available)), points_total: r.points_available + moneyPts };
+  return { ...r, screen_today: await screenTodayMinutes(db, familyId, userId), points_value_cents: pointsToCents(fam, Math.max(0, r.points_available)), points_total: r.points_available + moneyPts };
 }
 
 export async function listSettlements(db: any, familyId: string, userId?: string) {
