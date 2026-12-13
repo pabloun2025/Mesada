@@ -95,4 +95,5 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 - ✅ Puntos = dinero al momento, un solo saldo; sin cierre, canje, adelanto ni retiros del hijo. Tope por periodo con puntos guardados.
 - ✅ Un botón «Dar o descontar dinero» (Le doy dinero · Pagué algo por él · Corrección); saldo negativo = «debe».
 - ✅ Ahorro solo en metas (la hucha pasó a la meta «Ahorro»).
-- ⬜ Rehacer el vídeo de presentación y los vídeos de Remotion (v2), que aún muestran «Cerrar semana».
+- ✅ Vídeo de presentación, tutorial y vídeos de Remotion (v2) rehechos con el modelo nuevo; la tarjeta final dice juniorinc.app.
+- ✅ Revisión con las skills del proyecto (13/12): la acción se llama igual en todo el recorrido («Dar dinero» → «Dinero entregado», «Pendiente de dar»); la corrección enseña cómo queda el saldo antes de guardar; campos con nombre y sin autocompletar; sin `transition-all` ni exclamaciones en Mi banco.

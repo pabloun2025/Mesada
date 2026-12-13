@@ -53,7 +53,7 @@ export default function ParentDashboard() {
           <span className="num mt-auto pt-2 text-2xl font-extrabold text-leaf-text sm:text-4xl">{euros(data.totals.weekCents)}</span>
         </div>
         <Link to="/mesada" className="card flex flex-col p-3.5 sm:p-5">
-          <span className="text-sm font-bold text-[var(--fg-2)]">Pendiente de pagar</span>
+          <span className="text-sm font-bold text-[var(--fg-2)]">Pendiente de dar</span>
           <span className="num mt-auto pt-2 text-2xl font-extrabold sm:text-4xl">{euros(data.totals.pendingCents)}</span>
         </Link>
       </section>
@@ -188,7 +188,7 @@ export default function ParentDashboard() {
         </section>
       </div>
       {sheet?.kind === 'money' ? <MoneyActionSheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} onPick={(m) => setSheet({ ...sheet, kind: m })} /> : null}
-      {sheet?.kind === 'correct' ? <CorrectionSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === 'correct' ? <CorrectionSheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'pay' ? <PaySheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'screen' ? <DeductMinutesSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'expense' ? <ExpenseSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}

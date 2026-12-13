@@ -376,3 +376,7 @@ Pedido: «simplificar la gestión de pagos, préstamos y dinero en toda la aplic
 - Ahorro solo en metas: la hucha suelta pasa a una meta «Ahorro» (migración 028) y ya no se puede meter dinero suelto.
 - El hijo ya no pide dinero desde la app (lo pide en persona): las peticiones de dinero pendientes se cancelan en la migración y la API responde 409. El préstamo sigue igual.
 - `families.points_instant` (por defecto sí, para todas) guarda el modelo; solo las pruebas antiguas lo apagan para seguir probando el cierre y el canje.
+
+## D85 · Un mismo nombre para dar dinero (13/12)
+- **Qué:** el botón «Le doy dinero» abre «Dar dinero a X», el botón de confirmar dice «Dar 6,00 €», el recibo «Dinero entregado» y la Banca familiar «Pendiente de dar». La corrección enseña antes de guardar cómo quedará el saldo, y avisa si queda en negativo («debe»).
+- **Por qué:** la revisión con las skills de diseño (web-design-guidelines, frontend-design, ui-ux-pro-max, unslop) señaló que la acción cambiaba de nombre por el camino («Le doy dinero» → «Pagar a X» → «Pago registrado»), y que una resta que deja el saldo en negativo no debía sorprender.

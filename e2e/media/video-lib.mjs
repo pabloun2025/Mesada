@@ -71,7 +71,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#17163a}
 </style></head><body><div id="root"><img class="bear" src="/brand/mascot.png" alt="">
 <div class="wm">Junior <i>Inc.</i></div>
 <div class="t">${kind === 'outro' ? 'Tareas, puntos y paga<br>para adolescentes' : 'Haz tus tareas, cobra y<br>aprende a llevar tu dinero'}</div>
-${kind === 'outro' ? '<div class="u"><span>mesada.veryfacil.org</span></div>' : ''}
+${kind === 'outro' ? '<div class="u"><span>juniorinc.app</span></div>' : ''}
 <div class="fade"></div></div></body></html>`;
 
 /** Rutas falsas del escenario y las tarjetas (mismo origen que la app). */

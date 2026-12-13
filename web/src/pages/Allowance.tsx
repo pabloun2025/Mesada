@@ -35,7 +35,7 @@ function BalanceTile({ tone, label, value, note }: { tone: 'money' | 'points'; l
 
 type SheetKind = 'money' | 'pay' | 'correct' | 'history' | 'screen' | 'screen-adjust' | 'screen-history' | 'expense';
 
-/** Panel de banca de un hijo: sus dos cuentas, retiros de la semana, préstamo, metas y acciones. */
+/** Panel de banca de un hijo: su saldo único (D84), préstamo, metas, pantalla y acciones. */
 function KidPanel({ child: k, wallet: w, pending, onSheet }: { child: User; wallet?: Wallet; pending: number; onSheet: (kind: SheetKind, w: Wallet, bank?: Bank) => void }) {
   const { family } = useSession();
   const toast = useToast();
@@ -101,7 +101,7 @@ function KidPanel({ child: k, wallet: w, pending, onSheet }: { child: User; wall
   );
 }
 
-/** Tarjeta del resumen de arriba. La destacada («Pendiente de pagar») va en marino con los rayos del sol. */
+/** Tarjeta del resumen de arriba. La destacada («Pendiente de dar») va en marino con los rayos del sol. */
 function Tile({ label, value, note, hero, wide }: { label: string; value: React.ReactNode; note: React.ReactNode; hero?: boolean; wide?: boolean }) {
   return (
     <div className={`relative isolate overflow-hidden rounded-[var(--radius-card)] px-[1.125rem] py-4 ${hero ? 'bg-[linear-gradient(150deg,#4b44c4,#1c1a47)] text-white shadow-[0_18px_30px_-18px_rgb(42_38_112/0.8)] max-[1099px]:col-span-2' : `card ${wide ? 'max-[1099px]:col-span-2' : ''}`}`}>
@@ -137,7 +137,7 @@ export default function Allowance() {
       />
 
       <section aria-label="Resumen" className="mb-7 grid grid-cols-2 gap-3 min-[1100px]:grid-cols-[1.5fr_1fr_1fr_1fr]">
-        <Tile hero label="Pendiente de pagar" value={sm ? euros(sm.owed_cents) : '—'} note={sm ? <>Dinero de los hijos {euros(sm.money_cents)} · Ahorros {euros(sm.savings_cents)}</> : ' '} />
+        <Tile hero label="Pendiente de dar" value={sm ? euros(sm.owed_cents) : '—'} note={sm ? <>Dinero de los hijos {euros(sm.money_cents)} · Ahorros {euros(sm.savings_cents)}</> : ' '} />
         <Tile label="Por aprobar" value={approvals.count} note={approvals.count === 1 ? 'Operación' : 'Operaciones'} />
         <Tile label="Préstamos activos" value={sm ? euros(sm.loans_remaining_cents) : '—'} note={sm?.loans_active ? `${sm.loans_active} por devolver` : 'Ninguno'} />
         <Tile wide label="Interés de esta semana" value={sm ? euros(sm.interest_week_cents) : '—'} note="A cargo de los padres" />
@@ -158,7 +158,7 @@ export default function Allowance() {
       <ExpenseRules manage />
 
       {sheet?.kind === 'money' ? <MoneyActionSheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} onPick={(m) => setSheet({ ...sheet, kind: m })} /> : null}
-      {sheet?.kind === 'correct' ? <CorrectionSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === 'correct' ? <CorrectionSheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'pay' ? <PaySheet child={sheet.child} wallet={sheet.wallet} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'expense' ? <ExpenseSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === 'screen' ? <DeductMinutesSheet child={sheet.child} onClose={() => setSheet(null)} /> : null}

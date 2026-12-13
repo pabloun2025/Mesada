@@ -145,7 +145,7 @@ function PayRequestSheet({ req, onClose }: { req: PayoutRequest; onClose: () => 
       onClose();
       const paid = r.granted ?? grant;
       showReceipt({
-        title: 'Pago registrado', amount: euros(paid), at: new Date(), ref: refCode('PG', req.id),
+        title: 'Dinero entregado', amount: euros(paid), at: new Date(), ref: refCode('PG', req.id),
         rows: [{ label: 'A', value: req.display_name }, { label: 'Forma de pago', value: PAY_METHODS.find((m) => m.value === method)?.label ?? '' }, { label: 'Importe', value: euros(paid) }],
         total: w ? { label: 'Le quedan', value: euros(w.cents_pending - paid) } : undefined,
         notice: { title: `Avisamos a ${req.display_name}.`, sub: 'Retiro aprobado y pagado.', avatar: { name: req.display_name, avatar: req.avatar, color: req.color } },
@@ -155,7 +155,7 @@ function PayRequestSheet({ req, onClose }: { req: PayoutRequest; onClose: () => 
   });
   return (
     <AmountSheet
-      title={`Pagar a ${req.display_name}`} subtitle={<>Retiro pedido de la cuenta de dinero{req.note ? ` · «${req.note}»` : ''}</>}
+      title={`Dar dinero a ${req.display_name}`} subtitle={<>Retiro pedido de la cuenta de dinero{req.note ? ` · «${req.note}»` : ''}</>}
       unit="eur" max={grant} min={1} initial={grant} locked variant="success" blocked={!w || grant <= 0}
       info={reduced ? <span role="status" className="rounded-2xl bg-sun-soft px-3 py-2 text-center font-bold text-sun-ink">Pidió {euros(asked)}, pero ahora solo tiene {euros(grant)}. Se paga eso.</span> : undefined}
       extra={<><MethodPicker value={method} onChange={setMethod} /><Field label="Nota (opcional)">{(id) => <input id={id} className="field" value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />}</Field></>}

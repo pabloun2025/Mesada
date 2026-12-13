@@ -271,7 +271,7 @@ try {
     await A.getByRole('dialog').waitFor(); await sleep(500);
     await shot(A, '36-pagar');
     await A.getByRole('dialog').getByRole('radio', { name: 'Bizum' }).click();
-    await A.getByRole('dialog').getByRole('button', { name: /^Pagar / }).click();
+    await A.getByRole('dialog').getByRole('button', { name: /^Dar \d/ }).click();
     await sleep(700);
     await shot(A, '37-recibo-pago');
     await A.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();

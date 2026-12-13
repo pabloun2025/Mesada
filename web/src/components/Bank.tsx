@@ -113,7 +113,7 @@ export function AccountRail({ bank, wallet }: { bank: Bank; wallet: Wallet }) {
       <div className="flex justify-center gap-1 pt-1 md:hidden" role="group" aria-label="Elegir cuenta">
         {cards.map((c, i) => (
           <button key={c} type="button" aria-label={c} aria-current={index === i} onClick={() => go(i)} className="flex h-11 w-11 items-center justify-center rounded-full">
-            <i className={`block h-1.5 rounded-full transition-all duration-300 ${index === i ? 'w-5 bg-tangerine' : 'w-1.5 bg-[#c3cde0] dark:bg-[#3a4a6e]'}`} />
+            <i className={`block h-1.5 rounded-full transition-[width,background-color] duration-300 ${index === i ? 'w-5 bg-tangerine' : 'w-1.5 bg-[#c3cde0] dark:bg-[#3a4a6e]'}`} />
           </button>
         ))}
       </div>
@@ -411,7 +411,7 @@ export function GoalProduct({ goal, mine, compact = false, manage = false, onDep
       {goal.contributions_cents > 0 ? <p className="mt-2 text-sm text-[var(--fg-2)]">Aportes de tu familia: <b className="num text-leaf-deep dark:text-[#7fe0b2]">+{euros(goal.contributions_cents)}</b></p> : null}
       {weeks && !goal.reached ? <p className="mt-2 text-sm font-bold">{weeks}</p> : null}
       {goal.match_per_cents ? <p className="mt-1 text-sm text-[var(--fg-2)]">Tus padres ponen {euros(goal.match_gives_cents!)} por cada {euros(goal.match_per_cents)} que ahorres (hasta {euros(goal.match_cap_cents!)}).</p> : null}
-      {goal.reached ? <p className="mt-2 text-sm text-[var(--fg-2)]">¡Meta alcanzada! Sigue ganando interés hasta que la canjees.</p> : null}
+      {goal.reached ? <p className="mt-2 text-sm text-[var(--fg-2)]">Meta alcanzada. Sigue ganando interés hasta que la canjees.</p> : null}
       {mine ? (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-3 text-sm">
           {goal.pending_request ? (

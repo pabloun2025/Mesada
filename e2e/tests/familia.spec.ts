@@ -405,11 +405,11 @@ test.describe.serial('Familia completa', () => {
     await expect(card.getByText('Saldo', { exact: true }).locator('..')).toContainText('0,30 €');
     await card.getByRole('button', { name: 'Dar o descontar dinero' }).click();
     await adult.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
-    const d = adult.getByRole('dialog', { name: `Pagar a ${KID.name}` });
+    const d = adult.getByRole('dialog', { name: `Dar dinero a ${KID.name}` });
     // El importe viene ya puesto con lo que debe, y el botón dice la acción y la cantidad
     await d.getByRole('radio', { name: 'Bizum' }).click();
-    await d.getByRole('button', { name: 'Pagar 0,30 €' }).click();
-    const receipt = adult.getByRole('dialog', { name: 'Recibo: Pago registrado' });
+    await d.getByRole('button', { name: 'Dar 0,30 €' }).click();
+    const receipt = adult.getByRole('dialog', { name: 'Recibo: Dinero entregado' });
     await expect(receipt).toContainText('0,30 €');
     await expect(receipt).toContainText('Bizum');
     await receipt.getByRole('button', { name: 'Cerrar', exact: true }).click();
@@ -691,13 +691,13 @@ test.describe.serial('Familia completa', () => {
     const card = adult.getByRole('article').filter({ hasText: KID.name });
     await card.getByRole('button', { name: 'Dar o descontar dinero' }).click();
     await adult.getByRole('dialog').getByRole('button', { name: /Le doy dinero/ }).click();
-    const d = adult.getByRole('dialog', { name: `Pagar a ${KID.name}` });
-    await expect(d.getByRole('button', { name: `Pagar ${(before / 100).toFixed(2).replace('.', ',')}`, exact: false })).toBeVisible();
+    const d = adult.getByRole('dialog', { name: `Dar dinero a ${KID.name}` });
+    await expect(d.getByRole('button', { name: `Dar ${(before / 100).toFixed(2).replace('.', ',')}`, exact: false })).toBeVisible();
     await keypad(d, '5,00', true);
     await d.getByRole('radio', { name: 'Transferencia' }).click();
-    await d.getByRole('button', { name: 'Pagar 5,00 €' }).click();
-    await expect(adult.getByRole('dialog', { name: 'Recibo: Pago registrado' })).toContainText('Transferencia');
-    await adult.getByRole('dialog', { name: 'Recibo: Pago registrado' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    await d.getByRole('button', { name: 'Dar 5,00 €' }).click();
+    await expect(adult.getByRole('dialog', { name: 'Recibo: Dinero entregado' })).toContainText('Transferencia');
+    await adult.getByRole('dialog', { name: 'Recibo: Dinero entregado' }).getByRole('button', { name: 'Cerrar', exact: true }).click();
     expect((await api(kid, 'get', `/wallet/${me.id}`)).body.wallet.cents_pending).toBe(before - 500);
 
     // El aviso del hijo (campana) dice quién, cuánto, cómo y cuánto le queda
@@ -883,7 +883,7 @@ test.describe.serial('Familia completa', () => {
     await adult.goto('/mesada');
     const card = adult.getByRole('article').filter({ hasText: KID.name });
     await expect(adult.getByRole('heading', { name: 'Banca familiar' })).toBeVisible();
-    await expect(adult.getByText('Pendiente de pagar')).toBeVisible();
+    await expect(adult.getByText('Pendiente de dar')).toBeVisible();
     await expect(card).toContainText('Vinilo');
     await expect(card).toContainText('Préstamo');
     await expect(card).toContainText('Quedan 3 cuotas');
@@ -895,7 +895,7 @@ test.describe.serial('Familia completa', () => {
     await expect(phone.getByText(`Hola, ${ADULT.name}`)).toBeVisible();
     await phone.goto('/mesada');
     await expect(phone.getByRole('heading', { name: 'Banca familiar' })).toBeVisible();
-    await expect(phone.getByText('Pendiente de pagar')).toBeVisible();
+    await expect(phone.getByText('Pendiente de dar')).toBeVisible();
     expect(await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     await phone.screenshot({ path: `${SHOTS}/23-mesada-banco-padres-375.png`, fullPage: true });
     await phone.context().close();

@@ -14,12 +14,12 @@ Marta la revisa y aprueba. Los
 puntos se suman al progreso.
 
 4
-00:00:16,687 --> 00:00:20,164
-Al cerrar la semana, los puntos
-se pueden convertir en euros.
+00:00:16,687 --> 00:00:20,036
+Los puntos pasan a euros al
+momento, en un solo saldo.
 
 5
-00:00:21,387 --> 00:00:24,928
+00:00:21,253 --> 00:00:24,795
 Crea tu familia y apunta la
 primera tarea en Junior Inc..
 

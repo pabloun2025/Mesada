@@ -148,7 +148,7 @@ try {
     await pause(1700);
     await app.getByRole('dialog').getByRole('radio', { name: 'Bizum' }).click();
     await pause(1200);
-    await app.getByRole('dialog').getByRole('button', { name: /^Pagar / }).click();
+    await app.getByRole('dialog').getByRole('button', { name: /^Dar \d/ }).click();
     await pause(4000);
     await app.getByRole('dialog').getByRole('button', { name: 'Cerrar', exact: true }).click();
     await pause(1500);

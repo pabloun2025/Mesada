@@ -98,7 +98,7 @@ function PayPreview({ childId, cents, useSavings }: { childId: string; cents: nu
 }
 
 /**
- * Pagar a un hijo (Panel y Banca familiar). Se puede pagar más de lo que tiene: primero su saldo, luego sus puntos,
+ * Dar dinero a un hijo (Panel y Banca familiar). Se puede pagar más de lo que tiene: primero su saldo, luego sus puntos,
  * luego sus ahorros (si se marca) y el resto deja la cuenta en negativo. Misma clave en reintentos = sin pagos duplicados.
  */
 export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wallet; onClose: () => void }) {
@@ -119,7 +119,7 @@ export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wall
       const b: PayBreakdown | null = r.payment.breakdown ?? null;
       const after = b ? b.balance_after : wallet.cents_pending - r.payment.amount_cents;
       showReceipt({
-        title: 'Pago registrado', amount: euros(r.payment.amount_cents), at: new Date(r.payment.created_at ?? Date.now()), ref: refCode('PG', r.payment.id),
+        title: 'Dinero entregado', amount: euros(r.payment.amount_cents), at: new Date(r.payment.created_at ?? Date.now()), ref: refCode('PG', r.payment.id),
         rows: [
           { label: 'A', value: child.display_name },
           { label: 'Forma de pago', value: PAY_METHODS.find((m) => m.value === method)?.label ?? '' },
@@ -135,7 +135,7 @@ export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wall
   const pts = Math.max(0, wallet.points_available);
   return (
     <AmountSheet
-      title={`Pagar a ${child.display_name}`}
+      title={`Dar dinero a ${child.display_name}`}
       subtitle={<>Saldo <b className="text-[var(--fg)]">{euros(wallet.cents_pending)}</b>{pts > 0 ? <> · {pts} puntos ({euros(wallet.points_value_cents)})</> : null}{wallet.cents_savings > 0 ? <> · ahorros {euros(wallet.cents_savings)}</> : null}</>}
       unit="eur" max={10_000_000} initial={Math.max(0, wallet.cents_pending)} chips={[500, 1000, 3000]} variant="success"
       allChip={wallet.cents_pending > 0 ? wallet.cents_pending : null}
@@ -150,7 +150,7 @@ export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wall
         <MethodPicker value={method} onChange={setMethod} />
         <NoteField value={note} onChange={setNote} max={300} />
       </>}
-      cta={(v) => (v ? `Pagar ${euros(v)}` : 'Pagar')}
+      cta={(v) => (v ? `Dar ${euros(v)}` : 'Dar dinero')}
       error={error} loading={pay.isPending} onSubmit={(v) => { setError(''); pay.mutate(v); }} onClose={onClose}
     />
   );
@@ -186,7 +186,7 @@ export function MoneyActionSheet({ child, wallet, onPick, onClose }: { child: Us
 }
 
 /** Corrección: suma o resta dinero con un motivo. Puede dejar el saldo en negativo («debe»). */
-export function CorrectionSheet({ child, onClose }: { child: User; onClose: () => void }) {
+export function CorrectionSheet({ child, wallet, onClose }: { child: User; wallet?: Wallet; onClose: () => void }) {
   const [sign, setSign] = useState<'plus' | 'minus'>('plus');
   const [value, setValue] = useState('');
   const [note, setNote] = useState('');
@@ -204,12 +204,20 @@ export function CorrectionSheet({ child, onClose }: { child: User; onClose: () =
     onSuccess: () => { toast('Corrección guardada'); invalidate(); onClose(); },
     onError: (e: Error) => setError(e.message),
   });
+  const cents = parseEuros(value);
+  // Cómo queda el saldo antes de guardar: así una resta que lo deja en negativo no sorprende.
+  const after = wallet && cents ? wallet.cents_pending + (sign === 'plus' ? cents : -cents) : null;
   return (
     <Sheet open onClose={onClose} title={`Corrección para ${child.display_name}`} footer={<Button className="w-full" loading={save.isPending} onClick={() => save.mutate()}>Guardar corrección</Button>}>
       <div className="space-y-4">
         <Segmented label="Sentido" value={sign} onChange={setSign} options={[{ value: 'plus', label: 'Sumar' }, { value: 'minus', label: 'Restar' }]} />
-        <Field label={`Importe (${currencySymbol()})`}>{(id) => <input id={id} className="field num text-xl font-bold" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />}</Field>
-        <Field label="Motivo" hint="Queda en el historial y lo verá tu hijo/a.">{(id) => <input id={id} className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Me equivoqué al apuntar la compra…" maxLength={300} />}</Field>
+        <Field label={`Importe (${currencySymbol()})`}>{(id) => <input id={id} name="importe" autoComplete="off" placeholder="0,00" className="field num text-xl font-bold" inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} />}</Field>
+        <Field label="Motivo" hint="Queda en el historial y lo verá tu hijo/a.">{(id) => <input id={id} name="motivo" autoComplete="off" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Me equivoqué al apuntar la compra…" maxLength={300} />}</Field>
+        {after != null ? (
+          <p aria-live="polite" className={`text-sm font-bold ${after < 0 ? 'text-berry-deep' : 'text-[var(--fg-2)]'}`}>
+            {after < 0 ? `Su saldo quedará en ${euros(after)} (debe): se descuenta de lo próximo que gane.` : `Su saldo quedará en ${euros(after)}.`}
+          </p>
+        ) : null}
         {error ? <p role="alert" className="text-sm font-bold text-berry-deep">{error}</p> : null}
       </div>
     </Sheet>
