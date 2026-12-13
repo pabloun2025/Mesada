@@ -204,6 +204,8 @@ export interface Wallet {
   cents_converted_total: number;
   cents_paid_total: number;
   screen_minutes: number;
+  /** Lo que puede usar hoy (días permitidos, máximo diario y pausa). */
+  screen_today?: number;
 }
 
 export interface Reward {

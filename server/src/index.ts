@@ -10,6 +10,7 @@ import { closeChallenges } from './lib/challenges.js';
 import { maybeNightlyCleanup } from './lib/cleanup.js';
 import { maybeDailyMaintenance } from './lib/maintenance.js';
 import { runFixedAllowances } from './lib/fixed-allowance.js';
+import { coverAllDebts } from './lib/ledger.js';
 import { runScreenExpiry, runScreenPlans } from './lib/screen.js';
 import { runScreenDebts, runScreenSessions } from './lib/screen-sessions.js';
 
@@ -37,6 +38,8 @@ async function tick() {
     }
     // Mesada fija semanal (idempotente por hijo y semana).
     await runFixedAllowances();
+    // Un hijo con ahorros no se queda «debiendo»: lo que falta se saca de sus metas.
+    await coverAllDebts();
   } catch (e) {
     app.log.error(e, 'Fallo en la tarea periódica');
   }

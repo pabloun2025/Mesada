@@ -101,7 +101,7 @@ export default function ChildToday() {
   const freeExtras = (extras.data?.board ?? []).filter((e) => !e.assignee_id && e.status === 'pending').length;
   const open = items.filter((i) => (i.status === 'pending' || i.status === 'rejected') && !i.check_mode && i.repeat_no === 1);
   const doneCount = firsts.filter((i) => i.status === 'approved' || i.status === 'submitted').length;
-  const screenMin = wallet.data?.wallet.screen_minutes;
+  const screenMin = wallet.data?.wallet.screen_today ?? wallet.data?.wallet.screen_minutes;
   const pendingGrants = grants.data?.grants ?? [];
   const p = progress.data;
 
@@ -124,7 +124,7 @@ export default function ChildToday() {
             </span>
             {screenMin != null ? (
               <Link to="/pantalla" data-minutes-target className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--chip)] px-3 py-1 text-sm font-bold">
-                <Smartphone size={16} aria-hidden /> {minutesLabel(screenMin)} de pantalla
+                <Smartphone size={16} aria-hidden /> {minutesLabel(screenMin)} de pantalla hoy
               </Link>
             ) : null}
             {screen.data?.pause ? (

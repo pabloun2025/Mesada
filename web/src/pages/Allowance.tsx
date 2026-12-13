@@ -77,7 +77,8 @@ function KidPanel({ child: k, wallet: w, pending, onSheet }: { child: User; wall
             {goals.length ? <ul className="grid gap-2.5">{goals.map((g) => <GoalProduct key={g.id} goal={g} mine={false} compact manage />)}</ul> : null}
           </div>
           <p className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-[var(--fg-2)]">
-            <MonitorSmartphone size={16} aria-hidden /> Pantalla: <b className="num text-[var(--fg)]">{minutesLabel(w.screen_minutes)}</b>
+            <MonitorSmartphone size={16} aria-hidden /> Pantalla hoy: <b className="num text-[var(--fg)]">{minutesLabel(w.screen_today ?? w.screen_minutes)}</b>
+            {w.screen_today != null && w.screen_today !== w.screen_minutes ? <span className="num">· {minutesLabel(w.screen_minutes)} en total</span> : null}
             {screenQ.data && screenQ.data.buckets.plan.minutes > 0 ? <span className="num">· plan {minutesLabel(screenQ.data.buckets.plan.minutes)}</span> : null}
             <button type="button" onClick={() => onSheet('screen-history', w)} className="inline-flex min-h-11 items-center font-bold text-tangerine-deep underline underline-offset-4">Ver historial</button>
           </p>

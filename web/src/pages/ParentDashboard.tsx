@@ -110,8 +110,9 @@ export default function ParentDashboard() {
                       <dd className="num text-lg font-extrabold">{euros(k.wallet.cents_savings)}</dd>
                     </div>
                     <div className="p-3">
-                      <dt className="text-xs muted">Pantalla</dt>
-                      <dd className="num text-lg font-extrabold">{minutesLabel(k.wallet.screen_minutes)}</dd>
+                      <dt className="text-xs muted">Pantalla hoy</dt>
+                      <dd className="num text-lg font-extrabold">{minutesLabel(k.wallet.screen_today ?? k.wallet.screen_minutes)}</dd>
+                      {k.wallet.screen_today != null && k.wallet.screen_today !== k.wallet.screen_minutes ? <dd className="num text-xs muted">{minutesLabel(k.wallet.screen_minutes)} en total</dd> : null}
                     </div>
                   </dl>
                   <div className="grid grid-cols-2 gap-2 border-t border-[var(--line)] p-3">

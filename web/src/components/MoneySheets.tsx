@@ -99,12 +99,13 @@ function PayPreview({ childId, cents, useSavings }: { childId: string; cents: nu
 
 /**
  * Dar dinero a un hijo (Panel y Banca familiar). Se puede pagar más de lo que tiene: primero su saldo, luego sus puntos,
- * luego sus ahorros (si se marca) y el resto deja la cuenta en negativo. Misma clave en reintentos = sin pagos duplicados.
+ * luego sus ahorros y el resto deja la cuenta en negativo. Misma clave en reintentos = sin pagos duplicados.
  */
 export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wallet; onClose: () => void }) {
   const [method, setMethod] = useState<PayMethod>('cash');
   const [note, setNote] = useState('');
-  const [useSavings, setUseSavings] = useState(true);
+  // Si el saldo no llega, siempre se usan sus ahorros: con ahorros no se queda «debiendo».
+  const useSavings = true;
   const [error, setError] = useState('');
   const [key] = useState(newKey);
   const toast = useToast();
@@ -141,12 +142,6 @@ export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wall
       allChip={wallet.cents_pending > 0 ? wallet.cents_pending : null}
       after={(v) => <PayPreview childId={child.id} cents={v} useSavings={useSavings} />}
       extra={<>
-        {wallet.cents_savings > 0 ? (
-          <label className="flex min-h-11 items-center gap-3 rounded-2xl bg-[var(--chip)] px-3.5 py-2 text-sm font-bold">
-            <input type="checkbox" className="size-5 accent-[var(--color-tangerine)]" checked={useSavings} onChange={(e) => setUseSavings(e.target.checked)} />
-            Usar también sus ahorros si no llega
-          </label>
-        ) : null}
         <MethodPicker value={method} onChange={setMethod} />
         <NoteField value={note} onChange={setNote} max={300} />
       </>}
@@ -159,7 +154,7 @@ export function PaySheet({ child, wallet, onClose }: { child: User; wallet: Wall
 export type MoneyMotive = 'pay' | 'expense' | 'correct';
 
 const MOTIVES: { value: MoneyMotive; title: (name: string) => string; hint: string; icon: typeof Banknote }[] = [
-  { value: 'pay', title: () => 'Le doy dinero', hint: 'En mano, Bizum o transferencia. Sale de su saldo y, si quieres, de sus ahorros.', icon: Banknote },
+  { value: 'pay', title: () => 'Le doy dinero', hint: 'En mano, Bizum o transferencia. Sale de su saldo y, si no llega, de sus ahorros.', icon: Banknote },
   { value: 'expense', title: (n) => `Pagué algo por ${n}`, hint: 'Una compra que pagaste tú. Se reparte según las reglas de gastos.', icon: ShoppingBag },
   { value: 'correct', title: () => 'Corrección', hint: 'Sumar o restar dinero con un motivo.', icon: SlidersHorizontal },
 ];
@@ -185,7 +180,7 @@ export function MoneyActionSheet({ child, wallet, onPick, onClose }: { child: Us
   );
 }
 
-/** Corrección: suma o resta dinero con un motivo. Puede dejar el saldo en negativo («debe»). */
+/** Corrección: suma o resta dinero con un motivo. Si el saldo no llega, se saca de sus ahorros y, si tampoco, queda en negativo («debe»). */
 export function CorrectionSheet({ child, wallet, onClose }: { child: User; wallet?: Wallet; onClose: () => void }) {
   const [sign, setSign] = useState<'plus' | 'minus'>('plus');
   const [value, setValue] = useState('');
@@ -206,7 +201,10 @@ export function CorrectionSheet({ child, wallet, onClose }: { child: User; walle
   });
   const cents = parseEuros(value);
   // Cómo queda el saldo antes de guardar: así una resta que lo deja en negativo no sorprende.
-  const after = wallet && cents ? wallet.cents_pending + (sign === 'plus' ? cents : -cents) : null;
+  const raw = wallet && cents ? wallet.cents_pending + (sign === 'plus' ? cents : -cents) : null;
+  // Si queda en negativo y tiene ahorros, lo que falta sale de sus metas (lo que puso él; los aportes no se tocan).
+  const fromSavings = raw != null && raw < 0 && sign === 'minus' ? Math.min(-raw, Math.max(0, wallet?.cents_savings ?? 0)) : 0;
+  const after = raw == null ? null : raw + fromSavings;
   return (
     <Sheet open onClose={onClose} title={`Corrección para ${child.display_name}`} footer={<Button className="w-full" loading={save.isPending} onClick={() => save.mutate()}>Guardar corrección</Button>}>
       <div className="space-y-4">
@@ -215,6 +213,7 @@ export function CorrectionSheet({ child, wallet, onClose }: { child: User; walle
         <Field label="Motivo" hint="Queda en el historial y lo verá tu hijo/a.">{(id) => <input id={id} name="motivo" autoComplete="off" className="field" value={note} onChange={(e) => setNote(e.target.value)} placeholder="Me equivoqué al apuntar la compra…" maxLength={300} />}</Field>
         {after != null ? (
           <p aria-live="polite" className={`text-sm font-bold ${after < 0 ? 'text-berry-deep' : 'text-[var(--fg-2)]'}`}>
+            {fromSavings > 0 ? `Se sacarán ${euros(fromSavings)} de sus ahorros. ` : ''}
             {after < 0 ? `Su saldo quedará en ${euros(after)} (debe): se descuenta de lo próximo que gane.` : `Su saldo quedará en ${euros(after)}.`}
           </p>
         ) : null}

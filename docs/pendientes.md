@@ -65,11 +65,11 @@ Estado: ✅ hecho y probado · 🟡 parcial · ⬜ pendiente
 - ✅ Vídeos y manual al día (D54).
 - ✅ Fotos reducidas, sin EXIF/GPS y con caducidad de 7 días tras validar (D56); limpieza nocturna y manual (D57); Administración › Sistema con disco, copias y familias inactivas (D58).
 - 👤 **Del dueño (a mano):** activar R2 y la contraseña de cifrado (§0.b), notificaciones de Actions por correo, buzón `privacidad@veryfacil.org`, confirmar la región del servidor de Oracle y las garantías de Resend y Cloudflare citadas en la política, y completar el aviso legal con nombre, domicilio y NIF si el servicio llega a tener actividad económica.
-- ⬜ Pedir de nuevo la aceptación a las cuentas anteriores y a todas cuando suba `LEGAL_VERSION`.
-- ⬜ Borrado automático (con aviso previo) de familias inactivas; hoy la administración las ve y las borra a mano.
+- ✅ Pedir de nuevo la aceptación a las cuentas anteriores y a todas cuando suba `LEGAL_VERSION`.
+- ✅ Borrado automático (con aviso previo) de familias inactivas (D90).
 - ⬜ Límites compartidos entre instancias (hoy en memoria, una sola instancia; ver P10).
 - ⬜ Pantalla en Administración para consultar los errores con código (hoy: `GET /api/admin/errors?id=` o el registro del contenedor).
-- ⬜ La app no avisa por correo si las copias llevan más de 26 h sin hacerse (hoy solo se ve en Administración › Sistema).
+- ✅ Aviso por correo si las copias llevan más de 26 h sin hacerse (D90).
 - ⬜ Alta de adultos añadidos por otro adulto (no por invitación): hoy no aceptan los textos ellos mismos; usar la invitación por correo lo resuelve.
 
 ## Chapas y retos (01/12)
