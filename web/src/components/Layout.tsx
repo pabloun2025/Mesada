@@ -14,6 +14,7 @@ import { RevealModal } from './RevealModal';
 import { MinutesFlight, ScreenAlarm } from './ScreenAlarm';
 import { ErrorBoundary } from './ErrorBoundary';
 import { LegalLinks } from './LegalLinks';
+import { TermsUpdate } from './TermsUpdate';
 
 type NavItem = { to: string; label: string; icon: ReactNode; badge?: number; end?: boolean };
 
@@ -230,6 +231,7 @@ export function Layout() {
 
         <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 px-[max(1rem,env(safe-area-inset-left))] pt-5 pb-[calc(7rem+env(safe-area-inset-bottom))] lg:px-8 lg:pb-12">
           <ConnectionBanner />
+          <TermsUpdate />
           <ErrorBoundary resetKey={location.pathname}><Outlet /></ErrorBoundary>
           {/* En escritorio, los textos legales van al pie (en el móvil están en «Más»). */}
           <LegalLinks className="mt-10 hidden justify-center lg:flex" />

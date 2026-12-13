@@ -11,6 +11,8 @@ export interface User {
   color: string;
   birth_year: number | null;
   weekly_goal_points: number;
+  /** Mesada fija semanal en céntimos (0 = solo puntos). */
+  fixed_weekly_cents?: number;
   active: boolean;
   email?: string | null;
   phone?: string | null;
@@ -66,6 +68,8 @@ export interface Instance {
   can_unmark?: boolean;
   /** Un adulto puede marcarla como «No aplica» o deshacerlo. */
   can_skip?: boolean;
+  /** Un adulto puede pasarla a otro hijo (sin hacer, de hoy o de un día próximo). */
+  can_reassign?: boolean;
   task_id: string;
   assignee_id: string | null;
   due_date: string;
@@ -148,6 +152,8 @@ export interface BonusGrant {
   color: string;
 }
 
+export type TaskCategory = 'casa' | 'cocina' | 'ropa' | 'limpieza' | 'mascotas' | 'estudios' | 'jardin' | 'compras' | 'otros';
+
 export interface Task {
   id: string;
   title: string;
@@ -179,6 +185,8 @@ export interface Task {
   bonus_on_time_only?: boolean;
   bonus_allow_swap?: boolean;
   assignment_mode: 'individual' | 'shared' | 'rotation';
+  rotation_fair?: boolean;
+  category?: TaskCategory | null;
   requires_approval: boolean;
   requires_photo: boolean;
   assignees: { id: string; display_name: string; avatar: string; color: string }[];

@@ -159,6 +159,16 @@ export default async function badgeRoutes(app: FastifyInstance) {
     return { badges: await listCustom(db, u.familyId) };
   });
 
+  app.post('/api/custom-badges/:id/restore', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const db = getPool();
+    const r = await db.query('UPDATE custom_badges SET archived_at = NULL WHERE id = $1 AND family_id = $2 AND archived_at IS NOT NULL', [id, u.familyId]);
+    if (!r.rowCount) throw notFound('Esa chapa no existe');
+    await audit(db, u.familyId, u.id, 'badge.custom_restore', 'custom_badge', id, {});
+    return { badges: await listCustom(db, u.familyId) };
+  });
+
   // Reto de la semana.
   const challengeView = async (db: Db, c: ChallengeRow | null | undefined, adult: boolean) => {
     if (!c) return null;

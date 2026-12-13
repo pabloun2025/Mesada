@@ -380,3 +380,55 @@ Pedido: «simplificar la gestión de pagos, préstamos y dinero en toda la aplic
 ## D85 · Un mismo nombre para dar dinero (13/12)
 - **Qué:** el botón «Le doy dinero» abre «Dar dinero a X», el botón de confirmar dice «Dar 6,00 €», el recibo «Dinero entregado» y la Banca familiar «Pendiente de dar». La corrección enseña antes de guardar cómo quedará el saldo, y avisa si queda en negativo («debe»).
 - **Por qué:** la revisión con las skills de diseño (web-design-guidelines, frontend-design, ui-ux-pro-max, unslop) señaló que la acción cambiaba de nombre por el camino («Le doy dinero» → «Pagar a X» → «Pago registrado»), y que una resta que deja el saldo en negativo no debía sorprender.
+
+## D86 · Archivar con «Deshacer» y confirmación propia (13/12)
+- **Qué:** archivar una tarea, recompensa, trabajo extra, anuncio o chapa propia ya no usa `confirm()` del navegador. Se archiva al momento y sale un aviso con «Deshacer» unos segundos (`useArchiveWithUndo`, rutas `POST …/restore`). Lo que no se puede deshacer (borrar datos) usa un diálogo propio (`ConfirmProvider`) con el mismo estilo de la app.
+- **Por qué:** P3. El cuadro del navegador rompe la estética y en el iPhone no deja claro qué pasa; deshacer es más rápido y perdona errores.
+
+## D87 · Movimientos en CSV (13/12)
+- **Qué:** en los movimientos de cada hijo, «Descargar CSV» baja todos sus movimientos de dinero (`GET /api/export/movements.csv?userId=`): fecha, tipo, concepto, importe, cuenta, forma de pago y quién lo hizo. Separador `;` y coma decimal para que Excel en español lo abra bien; las celdas que empiezan por `=`, `+`, `-` o `@` se escapan.
+- **Por qué:** P8, transparencia y archivo. Lo ve quien puede ver esos movimientos (los adultos y el propio hijo); no incluye datos de contacto.
+
+## D88 · Ideas de tareas para empezar (13/12)
+- **Qué:** 12 plantillas de tareas comunes (`web/src/lib/taskTemplates.ts`). Salen como botones al crear una tarea y como lista cuando la familia aún no tiene ninguna. Rellenan nombre, icono, puntos, repetición y categoría; quién la hace se elige después.
+- **Por qué:** P5, arrancar más rápido.
+
+## D89 · Turnos según quién la hizo la última vez (13/12)
+- **Qué:** en el reparto «por turnos», el interruptor «Según quién la hizo la última vez» (`tasks.rotation_fair`, migración 029) hace que cada día le toque a quien hace más tiempo que no la hace (o nunca). Solo se crea la ocurrencia de hoy, porque el turno de mañana depende de quién la haga hoy.
+- «Cada X días tras completarla» ya existía como «Tiempo de espera» (`cooldown_days`) en las tareas «cuando haga falta»: no se duplica.
+- **Por qué:** P4. El turno fijo se descuadra cuando alguien falta un día.
+
+## D90 · Mantenimiento diario: copias, familias inactivas y textos nuevos (13/12)
+- **Qué:** una vez al día (`maybeDailyMaintenance`):
+  - si pasan más de 26 horas sin copia (la del servidor o la externa cifrada), se avisa por correo a quien administra, como mucho una vez al día y sin datos de nadie;
+  - una familia sin entrar en `INACTIVE_FAMILY_MONTHS` (6) meses recibe un correo en sus adultos; si sigue sin entrar `INACTIVE_FAMILY_NOTICE_DAYS` (30) días más, se borra con el borrado completo de privacidad. Se apaga con `INACTIVE_FAMILY_AUTO_ERASE=off`. Entrar anula el aviso (migración 030). La familia de la administración nunca se borra.
+- Cuando cambia `LEGAL_VERSION`, `/api/me` devuelve `termsOutdated` y la app pide aceptar los textos nuevos antes de seguir (`POST /api/me/terms`).
+- **Por qué:** lo pedían la política de privacidad (conservación) y el plan de copias.
+
+## D91 · Pruebas en Firefox y Safari, y accesibilidad automática (13/12)
+- **Qué:** `e2e/tests/navegadores.spec.ts` recorre las pantallas principales de adulto e hijo y pasa axe (WCAG 2.1 A y AA; falla con problemas graves o críticos). El flujo de GitHub «Navegadores» lo corre en Chromium, Firefox y WebKit en cada cambio. En local solo hay Chromium (el proxy no deja bajar los otros), así que `E2E_BROWSERS=all` es solo para CI.
+- Arreglo que salió: las barras de progreso no tenían nombre (`aria-progressbar-name`); `Bar` ahora exige `label`.
+- **Por qué:** P13.
+
+## D92 · Avisos en el móvil (Web Push) (13/12)
+- **Qué:** cada persona puede activar «Avisos en este móvil» en Avisos. Se guarda la suscripción del navegador (`push_subscriptions`, migración 031) y los avisos de la app salen también por push (`push_outbox`, cada 30 s), respetando las horas de silencio. Si el servicio del navegador dice que la suscripción ya no existe (404/410), se borra.
+- Claves VAPID: el despliegue las crea solo la primera vez en `.env.production` y nunca las imprime. Sin claves, la tarjeta no aparece.
+- En iPhone solo funciona con la app añadida a la pantalla de inicio (iOS 16.4 o posterior); la tarjeta lo explica.
+- Privacidad: texto actualizado (versión 2026-12-13). Los servicios push de Apple, Google y Mozilla reciben el aviso cifrado de extremo a extremo. Al cambiar el texto, todos aceptan de nuevo (D90).
+- **Por qué:** P2. Avisos sin depender de WhatsApp ni del correo.
+
+## D93 · Lo que faltaba de la especificación v1.0, con un solo saldo (13/12)
+- **Categorías:** cada tarea puede llevar una categoría (casa, cocina, ropa, limpieza, mascotas, estudios, jardín, compras, otros). Se elige en el formulario y, si hay tareas con categoría, la lista se filtra por ella.
+- **Calendario por mes:** el calendario de Tareas tiene «Semana» y «Mes». Las tareas repetidas se preparan con dos semanas de antelación; más allá el mes sale vacío, y lo avisa.
+- **Pasar a otro hijo:** un adulto puede pasar una tarea sin hacer de hoy o de un día próximo a otro hijo («Pasar a…»). Se avisa al nuevo y la ocurrencia recuerda de quién era (`reassigned_from`) para no volver a crearla al regenerar. Si el otro ya tiene esa tarea ese día, se avisa en vez de duplicar.
+- **Mesada fija o mixta (modalidades B y C):** en la ficha del hijo, «Mesada fija cada semana». Entra sola cada lunes (tipo de movimiento `allowance`, una vez por semana) además de lo que gane por puntos; empieza la semana siguiente para no pagar una semana ya empezada. Con 0 o vacío, solo cobra por puntos (modalidad A).
+- **Lo que no se hace, y por qué:**
+  - «Cancelada»: ya existe como «No aplica» (D-skip), que no cuenta como fallo.
+  - Cierre quincenal: desde D84 no hay cierres; el dinero entra al momento.
+  - Tasa por hijo: el cambio puntos→dinero se usa en muchos sitios y, con un solo saldo, la diferencia entre hijos se expresa mejor con los puntos de cada tarea. Se deja para más adelante si la familia lo pide.
+- **Por qué:** P2b, con el modelo de un solo saldo de D84.
+
+## D94 · Lo que solo puede comprobar la familia (13/12)
+- Probar en el iPhone real: activar los avisos push con la app en la pantalla de inicio, aceptar los textos nuevos y ver que llega un aviso.
+- Decidir si la familia quiere mesada fija y cuánta, y si quiere usar categorías.
+- Revisar que la cuenta de administración tiene un correo, porque ahí llega el aviso de copias atrasadas.

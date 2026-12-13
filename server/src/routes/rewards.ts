@@ -52,6 +52,15 @@ export default async function rewardRoutes(app: FastifyInstance) {
     return { ok: true };
   });
 
+  app.post('/api/rewards/:id/restore', async (req) => {
+    const u = requireAdult(req);
+    const { id } = z.object({ id: z.string().uuid() }).parse(req.params);
+    const r = await getPool().query('UPDATE rewards SET active = true WHERE id = $1 AND family_id = $2 AND NOT active', [id, u.familyId]);
+    if (!r.rowCount) throw notFound('Recompensa no encontrada');
+    await audit(getPool(), u.familyId, u.id, 'reward.restore', 'reward', id);
+    return { ok: true };
+  });
+
   app.post('/api/rewards/:id/redeem', async (req) => {
     const u = requireUser(req);
     const { id } = z.object({ id: z.string().uuid() }).parse(req.params);

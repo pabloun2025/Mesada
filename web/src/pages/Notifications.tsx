@@ -5,6 +5,7 @@ import { api, post, put } from '../lib/api';
 import { fmtDateTime } from '../lib/format';
 import { useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
+import { PushCard } from '../components/PushCard';
 import { Avatar, Badge, Button, Field, Loading, PageHeader, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
 
 type Channel = 'email' | 'whatsapp';
@@ -252,6 +253,8 @@ export default function Notifications() {
           {!data.channels.whatsapp.real && !data.channels.email.real ? 'Correo y WhatsApp están en modo simulado' : !data.channels.whatsapp.real ? 'WhatsApp está en modo simulado' : 'El correo está en modo simulado'}: los avisos se registran pero no salen hasta que se activen en el servidor.
         </p>
       ) : null}
+
+      <PushCard />
 
       {user.role === 'adult' ? <WhatsAppLine /> : null}
 

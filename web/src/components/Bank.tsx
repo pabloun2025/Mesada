@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query';
 import {
   ArrowRightLeft, Banknote, CalendarClock, CalendarCheck2, Check, CheckCheck, FastForward, Gift, HandCoins, Handshake, History, Landmark, Lock, Nfc, Percent,
-  PiggyBank, Plus, ReceiptText, ShoppingBag, SlidersHorizontal, Sparkles, TrendingDown, TrendingUp, Undo2, type LucideIcon,
+  Download, PiggyBank, Plus, ReceiptText, ShoppingBag, SlidersHorizontal, Sparkles, TrendingDown, TrendingUp, Undo2, type LucideIcon,
 } from 'lucide-react';
 import { api, newKey, post } from '../lib/api';
 import { currencySymbol, dayKey, euros, fmtDate, fmtTime, fmtWeekdayShort, refCode } from '../lib/format';
@@ -489,6 +489,7 @@ function describe(e: StatementEntry): { icon: LucideIcon; tone: Tone; title: str
     case 'interest_forfeit': return { icon: TrendingDown, tone: 'berry', title: note || 'Interés perdido' };
     case 'goal_redeem': return { icon: ShoppingBag, tone: 'sun', title: note || 'Compra de meta' };
     case 'expense': return { icon: ReceiptText, tone: 'berry', title: note || 'Gasto compartido' };
+    case 'allowance': return { icon: CalendarCheck2, tone: 'leaf', title: note || 'Mesada fija de la semana' };
     case 'goal_auto': return { icon: CalendarClock, tone: 'leaf', title: note || 'Ahorro automático' };
     case 'goal_match': return { icon: Handshake, tone: 'leaf', title: note || 'Aporte de tus padres' };
     case 'goal_gift': return { icon: Gift, tone: 'leaf', title: note || 'Aporte a tu meta' };
@@ -509,6 +510,7 @@ function subtitle(e: StatementEntry, tz: string, viewer: string) {
     case 'interest': case 'interest_forfeit': case 'goal_match': case 'goal_gift': case 'goal_reversal': return `${t} · va a tu meta`;
     case 'loan': case 'loan_delivery': return `${e.disbursement ? `${disbursementLabel(e.disbursement)} · ` : ''}${t} · ${by ?? 'un adulto'}`;
     case 'expense': return `${t} · Registrado por ${by ?? 'un adulto'}`;
+    case 'allowance': return `${t} · automática`;
     default: return `${t}${by ? ` · ${mine ? 'tú' : by}` : ''}`;
   }
 }
@@ -612,6 +614,13 @@ export function Statement({ userId, loan }: { userId: string; loan?: Loan | null
           </>
         )}
       </div>
+      {entries.length ? (
+        // GET sin cabeceras: un enlace normal basta y el navegador guarda el archivo (Excel, Numbers, Hojas de cálculo).
+        <a href={`/api/export/movements.csv?userId=${encodeURIComponent(userId)}`} download
+          className="mt-2 inline-flex h-11 items-center gap-2 rounded-full px-3 text-sm font-bold text-[var(--fg-2)] transition-colors hover:bg-[var(--chip)]">
+          <Download size={17} aria-hidden /> Descargar movimientos (Excel)
+        </a>
+      ) : null}
     </div>
   );
 }

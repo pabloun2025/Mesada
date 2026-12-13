@@ -95,7 +95,7 @@ export default function ParentDashboard() {
                           <span className="muted">Hoy</span>
                           <span className="num font-bold">{doneToday}/{k.today.total}</span>
                         </div>
-                        <Bar value={doneToday} max={k.today.total} tone="leaf" />
+                        <Bar value={doneToday} max={k.today.total} tone="leaf" label={`Tareas de hoy de ${k.display_name}`} />
                       </div>
                     </div>
                   </div>

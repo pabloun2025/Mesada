@@ -12,6 +12,7 @@ import { isRelativeKind } from '../lib/kinship.js';
 import { relationshipLabelSchema, relationshipSchema } from '../lib/schemas.js';
 import { notify } from '../lib/notify/dispatch.js';
 import { invalidateThrottle } from '../lib/instances.js';
+import { addDays, isoWeekday, startOfWeek } from '../lib/dates.js';
 
 const memberFields = {
   displayName: z.string().trim().min(1).max(60),
@@ -27,7 +28,7 @@ export default async function familyRoutes(app: FastifyInstance) {
     const fam = await getFamily(getPool(), u.familyId);
     const members = await many(
       getPool(),
-      `SELECT id, role, display_name, username, avatar, color, birth_year, weekly_goal_points, active, phone, email, whatsapp_consent_at,
+      `SELECT id, role, display_name, username, avatar, color, birth_year, weekly_goal_points, fixed_weekly_cents, active, phone, email, whatsapp_consent_at,
               relationship, relationship_label, is_principal, is_relative
          FROM users WHERE family_id = $1 ${u.role === 'child' ? 'AND active' : ''} ORDER BY role, created_at`,
       [u.familyId],
@@ -139,10 +140,12 @@ export default async function familyRoutes(app: FastifyInstance) {
       .object({
         ...memberFields, displayName: memberFields.displayName.optional(), active: z.boolean().optional(), password: z.string().max(200).optional(),
         relationship: relationshipSchema.optional(), relationshipLabel: relationshipLabelSchema.nullable().optional(),
+        fixedWeeklyCents: z.number().int().min(0).max(100_000).optional(),
       })
       .parse(req.body);
-    const m = await one(getPool(), 'SELECT id, role, is_principal FROM users WHERE id = $1 AND family_id = $2', [id, u.familyId]);
+    const m = await one(getPool(), 'SELECT id, role, is_principal, fixed_weekly_cents FROM users WHERE id = $1 AND family_id = $2', [id, u.familyId]);
     if (!m) throw notFound('Miembro no encontrado');
+    if (b.fixedWeeklyCents !== undefined && m.role !== 'child') throw badRequest('La mesada fija es solo para los hijos');
     // Tocar a otro adulto (o quitarlo) es solo de la cuenta principal; cada uno edita su propio perfil en Mi perfil.
     if (m.role === 'adult' && id !== u.id) requirePrincipal(req);
     if (m.role === 'adult' && (b.relationship !== undefined || b.relationshipLabel !== undefined)) {
@@ -171,6 +174,12 @@ export default async function familyRoutes(app: FastifyInstance) {
       [id, b.displayName ?? null, b.avatar ?? null, b.color ?? null, b.birthYear !== undefined, b.birthYear ?? null, b.weeklyGoalPoints ?? null, b.active ?? null, hash,
         b.relationship ?? null, b.relationshipLabel || null, b.relationshipLabel !== undefined],
     );
+    if (b.fixedWeeklyCents !== undefined && b.fixedWeeklyCents !== m.fixed_weekly_cents) {
+      // Empieza a contar la semana siguiente (o esta misma si hoy es lunes), para no pagar una semana ya empezada.
+      const today = familyToday(await getFamily(getPool(), u.familyId));
+      const since = isoWeekday(today) === 1 ? today : addDays(startOfWeek(today), 7);
+      await getPool().query('UPDATE users SET fixed_weekly_cents = $2, fixed_weekly_since = $3 WHERE id = $1', [id, b.fixedWeeklyCents, since]);
+    }
     if (hash || b.active === false) await getPool().query('DELETE FROM sessions WHERE user_id = $1', [id]);
     if (hash) resetLoginFailures();
     invalidateThrottle(u.familyId);

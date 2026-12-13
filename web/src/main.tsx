@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
 import { registerSW } from 'virtual:pwa-register';
 import { App } from './App';
-import { ToastProvider } from './components/ui';
+import { ConfirmProvider, ToastProvider } from './components/ui';
 import { ReceiptProvider } from './components/Receipt';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
@@ -22,11 +22,13 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
         <ToastProvider>
+          <ConfirmProvider>
           <ReceiptProvider>
             <ErrorBoundary>
               <App />
             </ErrorBoundary>
           </ReceiptProvider>
+          </ConfirmProvider>
         </ToastProvider>
       </BrowserRouter>
     </QueryClientProvider>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Crown, Mail, Pencil, Trash2, UserPlus, X } from 'lucide-react';
 import { api, patch, post, put } from '../lib/api';
+import { currencySymbol, euros } from '../lib/format';
 import { useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import type { Relationship, User } from '../lib/types';
@@ -50,6 +51,7 @@ function MemberEditor({ member, onClose }: { member: User | null; onClose: () =>
     color: member?.color ?? 'tangerine',
     birthYear: member?.birth_year ?? null as number | null,
     weeklyGoalPoints: member?.weekly_goal_points ?? 150,
+    fixedWeekly: member?.fixed_weekly_cents ? String(member.fixed_weekly_cents / 100).replace('.', ',') : '',
     active: member?.active ?? true,
     email: member?.email ?? '',
     phone: member?.phone ?? '',
@@ -60,14 +62,18 @@ function MemberEditor({ member, onClose }: { member: User | null; onClose: () =>
   const toast = useToast();
   const invalidate = useInvalidateAll();
   const { user: me } = useSession();
+  const fixedCents = Math.round(Number((m.fixedWeekly || '0').replace(',', '.')) * 100);
   const save = useMutation({
     mutationFn: async () => {
       let id = member?.id;
+      if (m.role === 'child' && (!Number.isFinite(fixedCents) || fixedCents < 0 || fixedCents > 100_000)) throw new Error('La mesada fija va de 0 a 1000.');
       if (isNew) {
-        const { phone: _p, email: _e, whatsapp: _w, relationship: _r, relationshipLabel: _l, ...rest } = m;
+        const { phone: _p, email: _e, whatsapp: _w, relationship: _r, relationshipLabel: _l, fixedWeekly: _f, ...rest } = m;
         id = (await post<{ member: User }>('/members', rest)).member.id;
+        if (m.role === 'child' && fixedCents > 0) await patch(`/members/${id}`, { fixedWeeklyCents: fixedCents });
       } else {
         const body: any = { displayName: m.displayName, avatar: m.avatar, color: m.color, birthYear: m.birthYear, weeklyGoalPoints: m.weeklyGoalPoints, active: m.active };
+        if (m.role === 'child') body.fixedWeeklyCents = fixedCents;
         if (m.password) body.password = m.password;
         // El parentesco de un adulto lo cambia solo la cuenta principal.
         if (m.role === 'adult' && me.is_principal && m.relationship) { body.relationship = m.relationship; if (m.relationship === 'other') body.relationshipLabel = m.relationshipLabel; }
@@ -103,6 +109,12 @@ function MemberEditor({ member, onClose }: { member: User | null; onClose: () =>
             <Field label="Año de nacimiento">{(id) => <input id={id} className="field" type="number" value={m.birthYear ?? ''} onChange={(e) => setM({ ...m, birthYear: e.target.value ? Number(e.target.value) : null })} />}</Field>
             <Field label="Objetivo semanal (pts)">{(id) => <input id={id} className="field" type="number" min={0} value={m.weeklyGoalPoints} onChange={(e) => setM({ ...m, weeklyGoalPoints: Number(e.target.value) })} />}</Field>
           </div>
+        ) : null}
+        {child ? (
+          <Field label={`Mesada fija cada semana (${currencySymbol()}, opcional)`}
+            hint="Entra sola cada lunes en su cuenta, además de lo que gane con las tareas. Empieza la semana que viene. Déjalo vacío si solo cobra por puntos.">
+            {(id) => <input id={id} className="field num w-32" inputMode="decimal" placeholder="0" value={m.fixedWeekly} onChange={(e) => setM({ ...m, fixedWeekly: e.target.value.replace(/[^0-9.,]/g, '') })} />}
+          </Field>
         ) : null}
         {me.is_principal && !(member && member.id === me.id) ? (
           <div className="space-y-3 rounded-2xl border border-[var(--line)] p-3.5" role="group" aria-label="Correo y teléfono">
@@ -242,7 +254,7 @@ export default function Family() {
                   <Avatar name={m.display_name} avatar={m.avatar} colorKey={m.color} size={46} />
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-1.5 font-bold">{m.display_name} {m.id === user.id ? <Badge>Tú</Badge> : null} {kin ? <Badge tone="sky">{kin}</Badge> : null} {m.is_principal ? <Badge tone="sun"><Crown size={12} aria-hidden /> Cuenta principal</Badge> : null} {!m.active ? <Badge tone="berry">{m.role === 'adult' ? 'Sin acceso' : 'Desactivada'}</Badge> : null}</p>
-                    <p className="text-sm muted">@{m.username}{m.role === 'child' && m.birth_year ? ` · ${new Date().getFullYear() - m.birth_year} años` : ''}{m.role === 'child' ? ` · objetivo ${m.weekly_goal_points} pts/semana` : ''}{m.phone && m.whatsapp_consent_at ? ' · WhatsApp' : ''}</p>
+                    <p className="text-sm muted">@{m.username}{m.role === 'child' && m.birth_year ? ` · ${new Date().getFullYear() - m.birth_year} años` : ''}{m.role === 'child' ? ` · objetivo ${m.weekly_goal_points} pts/semana` : ''}{m.role === 'child' && m.fixed_weekly_cents ? ` · fija ${euros(m.fixed_weekly_cents)}/semana` : ''}{m.phone && m.whatsapp_consent_at ? ' · WhatsApp' : ''}</p>
                   </div>
                   {canEdit ? <IconButton label={`Editar a ${m.display_name}`} onClick={() => setEditing({ m })}><Pencil size={18} /></IconButton> : null}
                 </li>

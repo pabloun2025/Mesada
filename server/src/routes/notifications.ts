@@ -8,6 +8,7 @@ import { LEGAL_VERSION } from '../lib/legal.js';
 import { enforceLimit } from '../lib/limits.js';
 import { audit } from '../lib/audit.js';
 import { CHANNELS, EVENTS, isEventKey } from '../lib/notify/events.js';
+import { pushEnabled } from '../lib/notify/push.js';
 import { absoluteLink, channelBlockReason, notify, sendSystemEmail } from '../lib/notify/dispatch.js';
 import { channelStatus } from '../lib/notify/providers.js';
 import { usage } from '../lib/notify/worker.js';
@@ -357,5 +358,36 @@ export default async function notificationRoutes(app: FastifyInstance) {
     });
     setSessionCookie(reply, created.token, created.expires);
     return { user: await publicUser(created.userId) };
+  });
+
+  // E · Avisos push en el móvil. La clave pública VAPID no es secreta: la necesita el navegador para suscribirse.
+  app.get('/api/push/key', async (req) => {
+    requireUser(req);
+    return pushEnabled() ? { enabled: true, publicKey: config.push.publicKey } : { enabled: false, publicKey: null };
+  });
+
+  app.post('/api/push/subscribe', async (req) => {
+    const u = requireUser(req);
+    const b = z
+      .object({
+        endpoint: z.string().url().max(1000).refine((e) => e.startsWith('https://'), 'dirección no válida'),
+        keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }),
+      })
+      .parse(req.body);
+    if (!pushEnabled()) throw conflict('Los avisos en el móvil no están disponibles en esta instalación', 'push_off');
+    // Un móvil compartido avisa a quien lo activó por última vez.
+    await getPool().query(
+      `INSERT INTO push_subscriptions(user_id, endpoint, p256dh, auth) VALUES ($1,$2,$3,$4)
+       ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, created_at = now()`,
+      [u.id, b.endpoint, b.keys.p256dh, b.keys.auth],
+    );
+    return { ok: true };
+  });
+
+  app.post('/api/push/unsubscribe', async (req) => {
+    const u = requireUser(req);
+    const b = z.object({ endpoint: z.string().max(1000) }).parse(req.body);
+    await getPool().query('DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2', [u.id, b.endpoint]);
+    return { ok: true };
   });
 }

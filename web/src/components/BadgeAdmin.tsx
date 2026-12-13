@@ -4,7 +4,7 @@ import { Gift, Pencil, Plus, Trash2 } from 'lucide-react';
 import { api, del, patch, put, post } from '../lib/api';
 import { useInvalidateAll } from '../lib/hooks';
 import type { BadgeTier, ChallengeData, ChallengeKind, PrizeView, Reward, Task } from '../lib/types';
-import { Button, ChoiceList, Field, IconButton, Segmented, Sheet, Toggle, useToast } from './ui';
+import { Button, ChoiceList, Field, IconButton, Segmented, Sheet, Toggle, useArchiveWithUndo, useConfirm, useToast } from './ui';
 import { BadgePin } from './Badges';
 
 /** Administración de chapas y retos (D76): premios por chapa, chapas propias y el reto de la semana. */
@@ -153,7 +153,11 @@ export function CustomBadges() {
   const q = useQuery({ queryKey: ['custom-badges'], queryFn: () => api<{ badges: CustomBadge[] }>('/custom-badges') });
   const [editing, setEditing] = useState<Partial<CustomBadge> | null>(null);
   const invalidate = useInvalidateAll();
-  const archive = useMutation({ mutationFn: (id: string) => del(`/custom-badges/${id}`), onSuccess: invalidate });
+  const undoable = useArchiveWithUndo();
+  const archive = useMutation({
+    mutationFn: (b: { id: string; title: string }) => del(`/custom-badges/${b.id}`),
+    onSuccess: (_x, b) => { undoable(`Chapa «${b.title}» retirada. Quien ya la ganó la conserva`, () => post(`/custom-badges/${b.id}/restore`).then(invalidate)); invalidate(); },
+  });
   const list = q.data?.badges ?? [];
   return (
     <>
@@ -167,7 +171,7 @@ export function CustomBadges() {
                 <p className="text-sm muted">{b.goal} {b.rule === 'streak_ok' ? 'seguidas a tiempo' : 'veces'} en «{b.taskTitle}»{b.prize ? `. Premio: ${b.prize.label.replace(/^Premio: /, '')}` : ''}</p>
               </div>
               <IconButton label={`Editar «${b.title}»`} onClick={() => setEditing(b)}><Pencil size={17} /></IconButton>
-              <IconButton label={`Retirar «${b.title}»`} onClick={() => confirm(`¿Retirar la chapa «${b.title}»? Quien ya la ganó la conserva.`) && archive.mutate(b.id)}><Trash2 size={17} /></IconButton>
+              <IconButton label={`Retirar «${b.title}»`} onClick={() => archive.mutate(b)}><Trash2 size={17} /></IconButton>
             </li>
           ))}
         </ul>
@@ -226,6 +230,7 @@ export function ChallengeAdmin() {
   const q = useQuery({ queryKey: ['challenge'], queryFn: () => api<ChallengeData>('/challenge') });
   const [editing, setEditing] = useState<'current' | 'next' | null>(null);
   const invalidate = useInvalidateAll();
+  const ask = useConfirm();
   const remove = useMutation({ mutationFn: (w: 'current' | 'next') => del(`/challenge/${w}`), onSuccess: invalidate });
   if (!q.data) return null;
   const d = q.data;
@@ -240,7 +245,7 @@ export function ChallengeAdmin() {
             <p className="font-semibold">{c ? c.title : 'Sin reto'}</p>
             {c?.prize ? <p className="text-sm text-[var(--fg-2)]">Premio: {c.prize.label.replace(/^Premio: /, '')}{c.repeat ? '. Se repite cada semana' : ''}</p> : c?.repeat ? <p className="text-sm muted">Se repite cada semana</p> : null}
           </div>
-          {c ? <IconButton label={`Quitar el reto de ${label.toLowerCase()}`} onClick={() => confirm('¿Quitar el reto?') && remove.mutate(w)}><Trash2 size={17} /></IconButton> : null}
+          {c ? <IconButton label={`Quitar el reto de ${label.toLowerCase()}`} onClick={async () => { if (await ask({ title: 'Quitar el reto', body: 'Se quita el reto de esta semana. Lo que ya hayan avanzado no cuenta para otro.', confirm: 'Quitar el reto', danger: true })) remove.mutate(w); }}><Trash2 size={17} /></IconButton> : null}
           <Button size="sm" variant="secondary" onClick={() => setEditing(w)}>{c ? 'Cambiar' : 'Poner reto'}</Button>
         </div>
         {w === 'current' && c ? (

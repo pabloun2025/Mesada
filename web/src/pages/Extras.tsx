@@ -6,7 +6,7 @@ import { fmtDate } from '../lib/format';
 import { useInvalidateAll, useUndoToast, useUnmark } from '../lib/hooks';
 import { useSession } from '../lib/session';
 import type { ExtraBoardItem, ExtraCatalogItem } from '../lib/types';
-import { Avatar, Badge, Button, ChipChoice, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useToast } from '../components/ui';
+import { Avatar, Badge, Button, ChipChoice, Empty, Field, IconButton, Loading, PageHeader, PointsPill, SectionTitle, Sheet, Toggle, useArchiveWithUndo, useConfirm, useToast } from '../components/ui';
 import { BonusChip } from '../components/BonusChip';
 
 const ICONS = ['🧰', '🌿', '🧹', '🧺', '🪟', '🚗', '🧽', '🪴', '🛁', '📦', '🧴', '🐕', '🏡', '🔧', '🛒', '♻️'];
@@ -109,6 +109,7 @@ function BoardCard({ it, adult }: { it: ExtraBoardItem; adult: boolean }) {
   const onErr = (e: Error) => { toast(e.message, 'error'); invalidate(); };
   const claim = useMutation({ mutationFn: () => post(`/extra-instances/${it.id}/claim`), onSuccess: () => { toast('¡Es tuya!'); invalidate(); }, onError: onErr });
   const release = useMutation({ mutationFn: () => post(`/extra-instances/${it.id}/release`), onSuccess: () => { toast('Liberada'); invalidate(); }, onError: onErr });
+  const ask = useConfirm();
   const remove = useMutation({ mutationFn: () => del(`/extra-instances/${it.id}`), onSuccess: () => { toast('Quitada del tablón'); invalidate(); }, onError: onErr });
   const complete = useMutation({
     mutationFn: (photo?: File) => {
@@ -152,7 +153,7 @@ function BoardCard({ it, adult }: { it: ExtraBoardItem; adult: boolean }) {
         ) : null}
         {!adult && it.can_unmark ? <Button size="sm" variant="secondary" loading={unmark.isPending} onClick={() => unmark.mutate(it.id)}><Undo2 size={16} /> Desmarcar</Button> : null}
         {adult && it.assignee_id && working ? <Button size="sm" variant="secondary" loading={release.isPending} onClick={() => release.mutate()}><Undo2 size={16} /> Soltar</Button> : null}
-        {adult && working ? <Button size="sm" variant="ghost" loading={remove.isPending} onClick={() => confirm(`¿Quitar «${it.title}» del tablón?`) && remove.mutate()}>Quitar</Button> : null}
+        {adult && working ? <Button size="sm" variant="ghost" loading={remove.isPending} onClick={async () => { if (await ask({ title: `Quitar «${it.title}» del tablón`, body: 'Deja de estar a la vista de los hijos. Puedes volver a ponerlo desde el catálogo.', confirm: 'Quitar', danger: true })) remove.mutate(); }}>Quitar</Button> : null}
       </div>
     </li>
   );
@@ -163,10 +164,13 @@ export default function Extras() {
   const adult = user.role === 'adult';
   const q = useQuery({ queryKey: ['extras'], queryFn: () => api<{ board: ExtraBoardItem[]; catalog?: ExtraCatalogItem[] }>('/extras'), refetchInterval: 30_000 });
   const invalidate = useInvalidateAll();
-  const toast = useToast();
   const [editing, setEditing] = useState<Draft | null>(null);
   const [activating, setActivating] = useState<ExtraCatalogItem | null>(null);
-  const archive = useMutation({ mutationFn: (id: string) => del(`/extras/${id}`), onSuccess: () => { toast('Trabajo archivado'); invalidate(); } });
+  const undoable = useArchiveWithUndo();
+  const archive = useMutation({
+    mutationFn: (c: { id: string; title: string }) => del(`/extras/${c.id}`),
+    onSuccess: (_x, c) => { undoable(`«${c.title}» archivado`, () => post(`/extras/${c.id}/restore`).then(invalidate)); invalidate(); },
+  });
   if (q.isLoading) return <Loading />;
   const board = q.data?.board ?? [];
   return (
@@ -198,7 +202,7 @@ export default function Extras() {
                   </div>
                   <div className="mt-2 flex items-center justify-end gap-1">
                     <IconButton label={`Editar «${c.title}»`} onClick={() => setEditing(fromCatalog(c))}><Pencil size={17} /></IconButton>
-                    <IconButton label={`Archivar «${c.title}»`} onClick={() => confirm(`¿Archivar «${c.title}»?`) && archive.mutate(c.id)}><Trash2 size={17} /></IconButton>
+                    <IconButton label={`Archivar «${c.title}»`} onClick={() => archive.mutate(c)}><Trash2 size={17} /></IconButton>
                     <Button size="sm" variant="secondary" disabled={!!c.open_instance_id} onClick={() => setActivating(c)}>Activar</Button>
                   </div>
                 </li>

@@ -6,6 +6,9 @@ import type { Family, User } from './types';
 export interface Me {
   user: User;
   family: Family;
+  /** Textos legales nuevos que este adulto aún no ha aceptado. */
+  termsOutdated?: boolean;
+  legalVersion?: string;
 }
 
 export function useMe() {

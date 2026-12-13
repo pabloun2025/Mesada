@@ -4,7 +4,7 @@ import { Megaphone, Trash2 } from 'lucide-react';
 import { api, del, post } from '../lib/api';
 import { fmtDate } from '../lib/format';
 import type { User } from '../lib/types';
-import { Badge, Button, ChipChoice, Field, IconButton, Sheet, useToast } from './ui';
+import { Badge, Button, ChipChoice, Field, IconButton, Sheet, useArchiveWithUndo, useToast } from './ui';
 
 /* D78: anuncios especiales de premios de los padres a los hijos. */
 
@@ -72,7 +72,12 @@ export function AnnouncementAdmin() {
   const list = useList();
   const [open, setOpen] = useState(false);
   const qc = useQueryClient();
-  const remove = useMutation({ mutationFn: (id: string) => del(`/announcements/${id}`), onSuccess: () => qc.invalidateQueries({ queryKey: ['announcements'] }) });
+  const undoable = useArchiveWithUndo();
+  const refresh = () => qc.invalidateQueries({ queryKey: ['announcements'] });
+  const remove = useMutation({
+    mutationFn: (a: { id: string; title: string }) => del(`/announcements/${a.id}`),
+    onSuccess: (_x, a) => { undoable(`«${a.title}» retirado de Hoy`, () => post(`/announcements/${a.id}/restore`).then(refresh)); refresh(); },
+  });
   const items = list.data?.announcements ?? [];
   return (
     <div className="card p-4" data-testid="announcement-admin">
@@ -93,7 +98,7 @@ export function AnnouncementAdmin() {
                   {(a.recipients ?? []).map((r) => <Badge key={r.id} tone={r.seen ? 'leaf' : 'muted'}>{r.seen ? `Visto por ${r.name}` : `Sin ver: ${r.name}`}</Badge>)}
                 </div>
               </div>
-              <IconButton label={`Retirar «${a.title}»`} onClick={() => confirm(`¿Retirar «${a.title}»? Dejará de verse en Hoy.`) && remove.mutate(a.id)}><Trash2 size={17} /></IconButton>
+              <IconButton label={`Retirar «${a.title}»`} onClick={() => remove.mutate(a)}><Trash2 size={17} /></IconButton>
             </li>
           ))}
         </ul>

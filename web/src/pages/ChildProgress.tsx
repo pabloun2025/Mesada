@@ -29,7 +29,7 @@ export default function ChildProgress() {
         <section className="panel p-5">
           <p className="text-sm font-bold muted">Nivel</p>
           <p className="mt-1 flex items-baseline gap-2"><span className="num text-5xl font-extrabold">{p.level.level}</span><span className="font-display text-xl font-bold">{p.level.title}</span></p>
-          <div className="mt-4"><Bar value={p.level.current} max={p.level.needed} /></div>
+          <div className="mt-4"><Bar value={p.level.current} max={p.level.needed} label={`Progreso hacia el nivel ${p.level.level + 1}`} /></div>
           <p className="mt-2 text-sm muted">Te faltan {p.level.needed - p.level.current} puntos para el nivel {p.level.level + 1}.</p>
         </section>
         <section className="panel p-5">
@@ -45,7 +45,7 @@ export default function ChildProgress() {
             </div>
             {goalMet ? <span className="rounded-full bg-leaf-soft px-3 py-1 text-sm font-semibold text-leaf-deep dark:bg-leaf/20 dark:text-[#7fe0b2]">Conseguido</span> : null}
           </div>
-          <div className="mt-3"><Bar value={p.week.points} max={p.week.goal || 1} tone="leaf" /></div>
+          <div className="mt-3"><Bar value={p.week.points} max={p.week.goal || 1} tone="leaf" label="Objetivo de la semana" /></div>
           <p className="mt-2 text-sm muted">
             Este {p.period.type === 'week' ? 'periodo' : 'mes'}: {p.period.earnedPoints} puntos conseguidos, {p.period.waitingPoints} esperando validación{p.period.missedPoints ? `, ${p.period.missedPoints} perdidos` : ''}.
           </p>

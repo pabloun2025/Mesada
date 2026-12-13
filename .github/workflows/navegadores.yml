@@ -1,0 +1,44 @@
+name: Navegadores
+
+# Prueba corta (alta, entrada, pantallas principales y accesibilidad con axe) en Chromium, Firefox y WebKit (Safari).
+# Va aparte del CI porque descarga los tres navegadores.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  navegadores:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16.9-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Dependencias
+        run: |
+          (cd server && npm ci)
+          (cd web && npm ci && npm run build)
+          (cd e2e && npm ci && npx playwright install --with-deps chromium firefox webkit)
+      - name: Prueba en los tres navegadores
+        working-directory: e2e
+        env:
+          E2E_BROWSERS: all
+        run: npx playwright test tests/navegadores.spec.ts --trace off --reporter=line
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: navegadores-resultados
+          path: e2e/test-results
+          retention-days: 7

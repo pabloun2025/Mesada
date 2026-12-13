@@ -147,7 +147,19 @@ export default async function authRoutes(app: FastifyInstance) {
   app.get('/api/me', async (req) => {
     const u = requireUser(req);
     const fam = await getFamily(getPool(), u.familyId);
-    return { user: await publicUser(u.id), family: fam };
+    const user = await publicUser(u.id);
+    // Textos legales nuevos: un adulto que aceptó una versión anterior los vuelve a aceptar (los hijos no los aceptan).
+    const termsOutdated = user.role === 'adult' && user.terms_version != null && user.terms_version !== LEGAL_VERSION;
+    return { user, family: fam, termsOutdated, legalVersion: LEGAL_VERSION };
+  });
+
+  app.post('/api/me/terms', async (req) => {
+    const u = requireUser(req);
+    if (u.role !== 'adult') throw forbidden('Los textos los aceptan los adultos de la familia');
+    const { termsVersion } = z.object({ termsVersion: z.string().max(20) }).parse(req.body);
+    if (termsVersion !== LEGAL_VERSION) throw new HttpError(409, 'Los textos legales han cambiado. Recarga la página para leerlos y aceptarlos.', 'terms_outdated');
+    await getPool().query('UPDATE users SET terms_version = $2, terms_accepted_at = now() WHERE id = $1', [u.id, LEGAL_VERSION]);
+    return { ok: true };
   });
 
   app.patch('/api/me', async (req) => {
