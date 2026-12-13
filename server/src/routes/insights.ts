@@ -200,7 +200,7 @@ export default async function insightRoutes(app: FastifyInstance) {
       activity,
       totals: {
         weekCents: kids.reduce((s, k) => s + k.weekCents, 0),
-        pendingCents: kids.reduce((s, k) => s + k.wallet.cents_pending, 0),
+        pendingCents: kids.reduce((s, k) => s + Math.max(0, k.wallet.cents_pending), 0),
         owedCents: kids.reduce((s, k) => s + k.wallet.cents_pending + k.wallet.cents_savings, 0),
       },
     };

@@ -1,5 +1,6 @@
-import { one, type Db } from './db.js';
+import { getPool, many, one, tx, type Db } from './db.js';
 import { badRequest, conflict } from './errors.js';
+import { audit } from './audit.js';
 import { syncPointsToMoney } from './points-money.js';
 
 /** Movimientos de puntos que pasan al momento a dinero (D84). El canje, el adelanto y la propia conversión no. */
@@ -63,7 +64,64 @@ export async function addMoney(
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id`,
     [e.familyId, e.userId, e.account ?? 'available', e.deltaCents, e.kind, e.refId ?? null, e.note ?? '', e.createdBy ?? null, e.idempotencyKey ?? null, e.goalId ?? null],
   );
-  return { id: r.rows[0]?.id as string | undefined, duplicate: r.rowCount === 0 };
+  const inserted = r.rowCount !== 0;
+  if (inserted && e.deltaCents < 0 && (e.account ?? 'available') === 'available') await coverFromSavings(db, e.familyId, e.userId, e.createdBy ?? null);
+  return { id: r.rows[0]?.id as string | undefined, duplicate: !inserted };
+}
+
+/**
+ * Si el saldo queda en negativo y el hijo tiene ahorros, lo que falta se saca de sus metas (de la más antigua a la
+ * más nueva). Solo se usa lo que puso el propio hijo: el interés y los aportes de padres y parientes no se tocan.
+ * Solo en el modelo de un solo saldo (D84). Devuelve los céntimos cubiertos.
+ */
+export async function coverFromSavings(db: Db, familyId: string, userId: string, createdBy: string | null): Promise<number> {
+  const fam = await one<{ points_instant: boolean }>(db, 'SELECT points_instant FROM families WHERE id = $1', [familyId]);
+  if (!fam?.points_instant) return 0;
+  let debt = -(await moneyBalance(db, userId));
+  if (debt <= 0) return 0;
+  const goals = await many<{ id: string; title: string; own: number }>(
+    db,
+    `SELECT g.id, g.title,
+            COALESCE(SUM(l.delta_cents) FILTER (WHERE l.kind NOT IN ('interest','interest_forfeit','goal_match','goal_gift','goal_reversal')),0)::int AS own
+       FROM savings_goals g LEFT JOIN money_ledger l ON l.goal_id = g.id AND l.account = 'savings'
+      WHERE g.user_id = $1 AND g.status = 'active' AND NOT g.archived
+      GROUP BY g.id ORDER BY g.created_at, g.id`,
+    [userId],
+  );
+  let covered = 0;
+  for (const g of goals) {
+    if (debt <= 0) break;
+    const take = Math.min(debt, g.own);
+    if (take <= 0) continue;
+    const note = `Sacado de «${g.title}» para cubrir el saldo`;
+    await db.query(
+      `INSERT INTO money_ledger(family_id, user_id, account, delta_cents, kind, ref_id, note, created_by, goal_id)
+       VALUES ($1,$2,'savings',$3,'transfer',$4,$5,$6,$4), ($1,$2,'available',$7,'transfer',$4,$5,$6,NULL)`,
+      [familyId, userId, -take, g.id, note, createdBy, take],
+    );
+    debt -= take;
+    covered += take;
+  }
+  if (covered > 0) {
+    await audit(db, familyId, createdBy, 'savings.cover', 'user', userId, { cents: covered, for: userId });
+  }
+  return covered;
+}
+
+/** Barrido: cubre con ahorros las deudas que ya existían (o que entraron por otro camino). Devuelve cuántos hijos. */
+export async function coverAllDebts(): Promise<number> {
+  const rows = await many<{ user_id: string; family_id: string }>(
+    getPool(),
+    `SELECT l.user_id, l.family_id FROM money_ledger l JOIN families f ON f.id = l.family_id AND f.points_instant
+      GROUP BY l.user_id, l.family_id
+     HAVING SUM(l.delta_cents) FILTER (WHERE l.account = 'available') < 0 AND SUM(l.delta_cents) FILTER (WHERE l.account = 'savings') > 0`,
+  );
+  let n = 0;
+  for (const r of rows) {
+    const c = await tx(async (db) => { await lockUser(db, r.user_id); return coverFromSavings(db, r.family_id, r.user_id, null); });
+    if (c > 0) n++;
+  }
+  return n;
 }
 
 export function ensureNonNegative(balance: number, msg: string) {

@@ -432,3 +432,7 @@ Pedido: «simplificar la gestión de pagos, préstamos y dinero en toda la aplic
 - Probar en el iPhone real: activar los avisos push con la app en la pantalla de inicio, aceptar los textos nuevos y ver que llega un aviso.
 - Decidir si la familia quiere mesada fija y cuánta, y si quiere usar categorías.
 - Revisar que la cuenta de administración tiene un correo, porque ahí llega el aviso de copias atrasadas.
+
+## D95 · Con ahorros no se queda «debiendo» (13/12)
+- **Qué:** si un movimiento deja el saldo de un hijo en negativo (corrección, pago, puntos descontados, préstamo…) y tiene ahorros, lo que falta se saca al momento de sus metas, de la más antigua a la más nueva (`coverFromSavings` en `lib/ledger.ts`, desde `addMoney`). Solo se usa lo que puso el propio hijo: el interés y los aportes de padres y parientes no se tocan. Lo que no cubran los ahorros queda como «debe». Un barrido en la tarea periódica (`coverAllDebts`) arregla las deudas que ya existían. «Pendiente de dar» suma solo los saldos positivos. En «Dar dinero» desaparece la casilla «Usar también sus ahorros»: siempre se usan.
+- **Por qué:** lo pidió el responsable al ver a un hijo con −25,60 € de saldo y 25,50 € en ahorros: un saldo negativo con ahorros no tiene sentido para el hijo.
