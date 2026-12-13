@@ -10,9 +10,9 @@ import { DAY_LETTERS, DAY_NAMES } from '../lib/screen-state';
 import { Avatar, Button, Disclosure, Field, IconButton, Segmented, Sheet, Toggle, useToast } from './ui';
 import { reasonEffect } from './ScreenAdjustSheet';
 
-/** Plan de un hijo: minutos por semana, días de uso con tope opcional por día y si hace falta aprobación. */
+/** Plan de un hijo (D98): minutos por día, días de uso con minutos propios opcionales por día y si hace falta aprobación. */
 export function PlanRow({ row, compact = false }: { row: ScreenPlanRow; compact?: boolean }) {
-  const [minutes, setMinutes] = useState(String(row.minutes_per_week));
+  const [minutes, setMinutes] = useState(String(row.minutes_per_day));
   const [enabled, setEnabled] = useState(row.enabled);
   const [days, setDays] = useState<number[]>(row.allowed_days ?? [1, 2, 3, 4, 5, 6, 7]);
   const [caps, setCaps] = useState<Record<string, string>>(Object.fromEntries(Object.entries(row.day_max ?? {}).map(([k, v]) => [k, String(v)])));
@@ -20,14 +20,15 @@ export function PlanRow({ row, compact = false }: { row: ScreenPlanRow; compact?
   const toast = useToast();
   const invalidate = useInvalidateAll();
   const n = Number(minutes);
-  const valid = Number.isInteger(n) && n >= 0 && n <= 10080 && days.length > 0;
+  const valid = Number.isInteger(n) && n >= 0 && n <= 1440 && days.length > 0;
   const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort()));
   const save = useMutation({
     mutationFn: async () => {
       const dayMax: Record<string, number> = {};
-      for (const d of days) { const v = Number(caps[String(d)]); if (Number.isInteger(v) && v > 0) dayMax[String(d)] = v; }
-      await put(`/screen/plans/${row.user_id}`, { minutesPerWeek: n, enabled });
+      for (const d of days) { const raw = caps[String(d)]; const v = Number(raw); if (raw && Number.isInteger(v) && v > 0 && v <= 1440) dayMax[String(d)] = v; }
+      // Primero los días: al guardar el plan se cargan ya los minutos de hoy con estas reglas.
       await put(`/screen/rules/${row.user_id}`, { allowedDays: days, dayMax, requireApproval: approval });
+      await put(`/screen/plans/${row.user_id}`, { minutesPerDay: n, enabled });
     },
     onSuccess: () => { toast(`Plan de ${row.display_name} guardado`); invalidate(); },
     onError: (e: Error) => toast(e.message, 'error'),
@@ -40,9 +41,9 @@ export function PlanRow({ row, compact = false }: { row: ScreenPlanRow; compact?
           <h3 className="min-w-0 flex-1 truncate font-bold">{row.display_name}</h3>
         </div>
       )}
-      <Toggle checked={enabled} onChange={setEnabled} label="Plan semanal activo" description={enabled ? 'Se carga cada lunes a las 00:00.' : 'Apagado: no recibe minutos del plan.'} />
+      <Toggle checked={enabled} onChange={setEnabled} label="Plan diario activo" description={enabled ? 'Cada día de pantalla, a las 00:00, recibe sus minutos del día.' : 'Apagado: no recibe minutos del plan.'} />
       <div className="flex flex-wrap items-end gap-3">
-        <Field label="Minutos por semana" hint={valid ? `= ${minutesHM(n)} cada semana` : 'Entre 0 y 10 080'}>
+        <Field label="Minutos por día" hint={valid ? `= ${minutesHM(n)} cada día · lo que no use se pierde a medianoche` : 'Entre 0 y 1440'}>
           {(id) => <input id={id} className="field num w-32 font-bold" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))} />}
         </Field>
       </div>
@@ -55,11 +56,11 @@ export function PlanRow({ row, compact = false }: { row: ScreenPlanRow; compact?
           ))}
         </div>
         {days.length === 0 ? <p role="alert" className="mt-1 text-sm font-bold text-berry-deep">Deja al menos un día.</p> : null}
-        <Disclosure title="Máximo por día" summary="Opcional: p. ej. 30 min entre semana y 2 h el fin de semana">
+        <Disclosure title="Minutos distintos según el día" summary="Opcional: p. ej. 30 min entre semana y 2 h el fin de semana">
           <div className="grid grid-cols-2 gap-x-3">
             {days.map((d) => (
               <Field key={d} label={DAY_NAMES[d - 1]}>
-                {(id) => <input id={id} className="field num font-bold" inputMode="numeric" placeholder="Sin tope" value={caps[String(d)] ?? ''} onChange={(e) => setCaps((c) => ({ ...c, [String(d)]: e.target.value.replace(/\D/g, '') }))} />}
+                {(id) => <input id={id} className="field num font-bold" inputMode="numeric" placeholder={valid ? String(n) : ''} value={caps[String(d)] ?? ''} onChange={(e) => setCaps((c) => ({ ...c, [String(d)]: e.target.value.replace(/\D/g, '') }))} />}
               </Field>
             ))}
           </div>
@@ -71,16 +72,16 @@ export function PlanRow({ row, compact = false }: { row: ScreenPlanRow; compact?
   );
 }
 
-/** Minutos de pantalla que recibe cada hijo cada lunes. Lo que no use caduca el lunes siguiente. */
+/** Minutos de pantalla que recibe cada hijo cada día (D98). Lo que no use se pierde a medianoche. */
 export function PlanSettings() {
   const q = useQuery({ queryKey: ['screen-plans'], queryFn: () => api<{ plans: ScreenPlanRow[] }>('/screen/plans') });
   return (
     <section className="panel space-y-4 p-5" aria-labelledby="screen-plan">
       <div>
-        <h2 id="screen-plan" className="text-lg font-bold">Plan semanal de pantalla</h2>
-        <p className="text-sm muted">Cada lunes a las 00:00 cada hijo recibe sus minutos. Lo que no use caduca el lunes siguiente, así que vale todo el fin de semana. Los minutos que gana con tareas caducan entre 30 y 36 días después.</p>
+        <h2 id="screen-plan" className="text-lg font-bold">Plan diario de pantalla</h2>
+        <p className="text-sm muted">Cada día de pantalla, a las 00:00, cada hijo recibe sus minutos del día. No se acumulan: lo que no use se pierde a medianoche. Los minutos que gana con tareas son un extra para ese mismo día.</p>
       </div>
-      {q.data?.plans.length ? <ul className="space-y-3">{q.data.plans.map((r) => <PlanRow key={`${r.user_id}-${r.minutes_per_week}-${r.enabled}-${(r.allowed_days ?? []).join('')}-${JSON.stringify(r.day_max)}-${r.require_approval}`} row={r} />)}</ul> : <p className="muted">Todavía no hay hijos.</p>}
+      {q.data?.plans.length ? <ul className="space-y-3">{q.data.plans.map((r) => <PlanRow key={`${r.user_id}-${r.minutes_per_day}-${r.enabled}-${(r.allowed_days ?? []).join('')}-${JSON.stringify(r.day_max)}-${r.require_approval}`} row={r} />)}</ul> : <p className="muted">Todavía no hay hijos.</p>}
     </section>
   );
 }

@@ -1393,16 +1393,16 @@ test.describe.serial('Familia completa', () => {
     await expect(kid.getByRole('listitem').filter({ hasText: 'Fregar los cacharros' }).getByRole('button', { name: /Desmarcar/ })).toHaveCount(0);
   });
 
-  test('pantalla (I16): plan semanal, desglose del saldo, ajuste, pausa y recuperación', async ({ browser }) => {
+  test('pantalla (I16, D98): plan diario, desglose del saldo, ajuste, pausa y recuperación', async ({ browser }) => {
     const me = (await api(kid, 'get', '/me')).body.user;
-    // El plan se pone desde Ajustes (escritorio); activarlo carga ya esa semana.
+    // El plan se pone desde Ajustes (escritorio); activarlo carga ya los minutos de hoy.
     await adult.goto('/ajustes');
-    const plan = adult.getByRole('region', { name: 'Plan semanal de pantalla' });
+    const plan = adult.getByRole('region', { name: 'Plan diario de pantalla' });
     const lucia = plan.getByRole('listitem').filter({ hasText: KID.name });
-    await lucia.getByLabel('Minutos por semana').fill('130');
-    await expect(lucia.getByLabel('Minutos por semana')).toHaveAttribute('aria-describedby', /.+/); // la pista va enlazada al campo
-    await lucia.getByText('Plan semanal activo').click();
-    await expect(lucia.getByText('= 2 h 10 min cada semana')).toBeVisible();
+    await lucia.getByLabel('Minutos por día').fill('130');
+    await expect(lucia.getByLabel('Minutos por día')).toHaveAttribute('aria-describedby', /.+/); // la pista va enlazada al campo
+    await lucia.getByText('Plan diario activo').click();
+    await expect(lucia.getByText(/= 2 h 10 min cada día/)).toBeVisible();
     await lucia.getByRole('button', { name: `Guardar el plan de ${KID.name}` }).click();
     await expect(adult.getByText(`Plan de ${KID.name} guardado`)).toBeVisible();
     // Minutos ganados aparte (como los de un bono), para ver los dos grupos.
@@ -1419,8 +1419,8 @@ test.describe.serial('Familia completa', () => {
     const week = kid.getByTestId('battery-week');
     const earned = kid.getByTestId('battery-earned');
     await expect(week).toContainText('2 h 10 min');
-    await expect(week).toContainText(/caduca el lunes/);
-    await expect(earned).toContainText(/\d+ min caducan el lunes \d+ \w+/);
+    await expect(week).toContainText('se pierde a medianoche');
+    await expect(earned).toContainText('Ganado hoy · se pierde a medianoche');
     await kid.screenshot({ path: `${SHOTS}/78-hijo-pantalla-desglose-375.png` });
 
     // Un trabajo extra para recuperar, y el ajuste desde la banca familiar en el móvil del adulto.
@@ -1470,7 +1470,7 @@ test.describe.serial('Familia completa', () => {
     await kid.goto('/pantalla');
     await expect(kid.getByRole('button', { name: 'Usar pantalla' })).toBeDisabled();
     await expect(kid.getByTestId('start-reason')).toContainText('Pausa hasta');
-    await expect(kid.getByText(/Tus minutos no caducan mientras tanto/)).toBeVisible();
+    await expect(kid.getByText(/no se cargan los minutos del día/).first()).toBeVisible();
     expect((await api(kid, 'post', '/payout-requests', { kind: 'screen', minutes: 5, category: 'tele' })).body.error).toBe('paused');
     // Un adulto la termina antes.
     await panel.getByRole('button', { name: 'Terminar pausa' }).click();
@@ -1480,7 +1480,7 @@ test.describe.serial('Familia completa', () => {
     await phone.context().close();
   });
 
-  test('pantalla (I21): el temporizador vive en el servidor, avisa a los 5 min, suena y vibra al llegar a 0, y lo que te pasas va a la semana siguiente', async ({ browser }) => {
+  test('pantalla (I21): el temporizador vive en el servidor, avisa a los 5 min, suena y vibra al llegar a 0, y lo que te pasas se descuenta mañana', async ({ browser }) => {
     test.setTimeout(180_000);
     const sql = (q: string) => execFileSync('psql', [E2E_DB, '-Atc', q]).toString().trim();
     const me = (await api(kid, 'get', '/me')).body.user;
@@ -1554,15 +1554,15 @@ test.describe.serial('Familia completa', () => {
     expect((await ends(kid))[0].title).toContain('Se acabó el tiempo de pantalla');
     expect((await ends(adult))[0].title).toContain(`A ${KID.name} se le acabó el tiempo de pantalla`);
 
-    // «Me he pasado»: se anota de más y se descuenta de la semana siguiente (no ahora).
+    // «Me he pasado»: se anota de más y se descuenta mañana (no ahora).
     await alarm.getByRole('button', { name: '+10 min' }).click();
-    await expect(k.getByText('Anotado: 10 min de más. Se descuentan la semana siguiente')).toBeVisible();
+    await expect(k.getByText('Anotado: 10 min de más. Se descuentan mañana')).toBeVisible();
     await expect(alarm).toHaveCount(0);
     expect((await api(kid, 'get', `/screen/${me.id}`)).body.balance).toBe(before - 15);
     expect((await api(kid, 'get', `/screen/${me.id}/state`)).body.debt_minutes).toBe(10);
     await k.reload();
     await expect(k.getByRole('alertdialog')).toHaveCount(0); // ya la cerró: no vuelve a salir
-    await expect(k.getByText('se descuentan de la semana que viene')).toBeVisible();
+    await expect(k.getByText('min se descuentan mañana')).toBeVisible();
     await expect(k.getByRole('list', { name: 'Historial de sesiones de pantalla' })).toContainText('15 min de pantalla');
     // Lo ve el adulto en el historial y como aviso.
     await ap.reload();
@@ -1641,16 +1641,15 @@ test.describe.serial('Familia completa', () => {
     await ap.context().close();
   });
 
-  test('pantalla (I21): días permitidos y tope por día; fuera de ellos el botón no arranca y explica por qué', async ({ browser }) => {
+  test('pantalla (I21, D98): días permitidos y minutos según el día; fuera de ellos el botón no arranca y explica por qué', async ({ browser }) => {
     test.setTimeout(120_000);
     const me = (await api(kid, 'get', '/me')).body.user;
     const dow = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
     const today = new Intl.DateTimeFormat('es-ES', { weekday: 'long', timeZone: 'Europe/Madrid' }).format(new Date());
-    const idx = dow.indexOf(today);
     const dayName = today[0].toUpperCase() + today.slice(1);
     const ap = await newAdultPhone(browser);
     await ap.goto(`/pantalla?hijo=${me.id}`);
-    const plan = ap.getByRole('region', { name: 'Plan semanal' });
+    const plan = ap.getByRole('region', { name: 'Plan diario' });
     // Hoy no toca: el botón del hijo no arranca y lo explica.
     await plan.getByRole('button', { name: dayName, exact: true }).click();
     await plan.getByRole('button', { name: `Guardar el plan de ${KID.name}` }).click();
@@ -1660,29 +1659,21 @@ test.describe.serial('Familia completa', () => {
     await expect(kid.getByTestId('start-reason')).toContainText('Hoy no toca pantalla');
     expect((await api(kid, 'post', '/screen/sessions', { minutes: 5 })).body.error).toBe('day');
     await shot(kid, '117-hijo-dia-no-permitido-375', { fullPage: true });
-    // Se vuelve a permitir y se pone un tope de 10 min para hoy.
+    // Se vuelve a permitir y hoy le tocan 25 min (D98: son los minutos que recibe ese día, no un tope).
     await plan.getByRole('button', { name: dayName, exact: true }).click();
-    await plan.getByText('Máximo por día').click();
-    // Hoy ya se ha usado algo en otras pruebas: el tope se pone «lo usado + 10 min».
-    const used = (await api(kid, 'get', `/screen/${me.id}/state`)).body.today.used;
-    await plan.locator('input[placeholder="Sin tope"]').nth(idx).fill(String(used + 10));
+    await plan.getByText('Minutos distintos según el día').click();
+    await plan.getByRole('textbox', { name: dayName, exact: true }).fill('25');
     await expect(ap.getByText(`Plan de ${KID.name} guardado`)).toHaveCount(0, { timeout: 6000 }); // que no tape la captura
     await plan.scrollIntoViewIfNeeded();
     await shot(ap, '118-padre-dias-y-topes-375');
     await plan.getByRole('button', { name: `Guardar el plan de ${KID.name}` }).click();
     await expect(ap.getByText(`Plan de ${KID.name} guardado`).last()).toBeVisible();
     await kid.reload();
-    await expect(kid.getByText(/tope diario de .* quedan 10 min/)).toBeVisible();
-    await kid.getByRole('button', { name: 'Usar pantalla' }).click();
-    const d = kid.getByRole('dialog');
-    await keypad(d, '15');
-    await expect(d.getByText('Hoy solo te quedan 10 min según tu plan')).toBeVisible();
-    await expect(d.getByRole('button', { name: 'Empezar 15 min' })).toBeDisabled();
-    await kid.keyboard.press('Escape');
+    await expect(kid.getByText(/hoy le tocan 25 min/)).toBeVisible();
     // El padre puede exigir su aprobación en cada sesión.
     await plan.getByLabel('Un adulto aprueba cada vez').check({ force: true });
-    await plan.getByText('Máximo por día').click(); // al guardar se repinta el plan y el desplegable vuelve a cerrarse
-    await plan.locator('input[placeholder="Sin tope"]').nth(idx).fill('');
+    await plan.getByText('Minutos distintos según el día').click(); // al guardar se repinta el plan y el desplegable vuelve a cerrarse
+    await plan.getByRole('textbox', { name: dayName, exact: true }).fill('');
     await plan.getByRole('button', { name: `Guardar el plan de ${KID.name}` }).click();
     await expect(ap.getByText(`Plan de ${KID.name} guardado`).last()).toBeVisible();
     await kid.reload();
@@ -1860,7 +1851,7 @@ test.describe.serial('Familia completa', () => {
     expect((await api(k, 'post', `/instances/${inst.id}/complete`, {})).status).toBe(200);
     expect((await api(adult, 'post', `/instances/${inst.id}/review`, { action: 'approve' })).status).toBe(200);
     expect((await api(kid, 'get', `/screen/${kidId}`)).body.balance).toBe(before + 15);
-    // Al abrir la app, los minutos «vuelan» a la batería Ganado.
+    // Al abrir la app, los minutos «vuelan» a la batería Extra.
     await k.reload();
     const fly = k.getByTestId('minutes-flight');
     await expect(fly).toBeVisible();
@@ -1881,14 +1872,9 @@ test.describe.serial('Familia completa', () => {
     expect(await calm.getByTestId('minutes-flight').evaluate((el) => (el as HTMLElement).getAnimations().length)).toBe(0);
     await calm.context().close();
 
-    // Aviso 3 días antes de caducar: banner y notificación («El lunes caducan 20 min: úsalos»).
-    sql(`UPDATE screen_lots SET expires_at = now() + interval '2 days' WHERE user_id = '${kidId}' AND source <> 'plan' AND remaining > 0`);
-    const mins = sql(`SELECT COALESCE(SUM(remaining),0) FROM screen_lots WHERE user_id = '${kidId}' AND source <> 'plan' AND remaining > 0`);
     const k2 = await newKidPhone(browser);
     await k2.goto('/pantalla');
-    await expect(k2.getByTestId('expiring-warning')).toContainText(`caducan ${mins} min: úsalos`);
-    await shot(k2, '123-hijo-caducan-minutos-375', { fullPage: true });
-    await expect.poll(async () => (await api(kid, 'get', '/notifications')).body.notifications.some((n: any) => n.kind === 'screen_expiring' && n.title.includes(`caducan ${mins} min`)), { timeout: 60_000, intervals: [2000] }).toBe(true);
+    await expect(k2.getByTestId('battery-earned')).toContainText('se pierde a medianoche');
     // Modo oscuro de la pantalla del hijo.
     await k2.getByRole('button', { name: 'Modo oscuro' }).click();
     await expect(k2.locator('html')).toHaveClass(/dark/);

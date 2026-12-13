@@ -27,7 +27,7 @@ try {
   await api(setup, 'post', '/adjustments/points', { userId: nora.id, delta: 100, note: 'Puntos de ejemplo' });
   // D84: los 100 puntos pasan a 5 € al momento. Antes de validar, Nora tiene 100 puntos (5 €); después, 120 (6 €),
   // como la tarjeta «Mi mesada 120 → 6 €» de la imagen de cierre.
-  await api(setup, 'put', `/screen/plans/${nora.id}`, { minutesPerWeek: 300, enabled: true });
+  await api(setup, 'put', `/screen/plans/${nora.id}`, { minutesPerDay: 60, enabled: true });
   await api(setup, 'post', '/screen/adjust', { userId: nora.id, delta: 45, note: 'Gracias por ayudar' });
   const adultState = path.join(OUT_DIR, 'adulto.json'), kidState = path.join(OUT_DIR, 'hijo.json');
   await saveState(browser, adultState, (p) => login(p, ADULT.user, ADULT.pass));

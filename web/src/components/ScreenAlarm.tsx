@@ -80,7 +80,7 @@ export function ScreenAlarm() {
   };
   const over = useMutation({
     mutationFn: (minutes: number) => post(`/screen/sessions/${last!.id}/overrun`, { minutes }),
-    onSuccess: (_r, minutes) => { toast(`Anotado: ${minutes} min de más. Se descuentan la semana siguiente`); qc.invalidateQueries(); finish(); },
+    onSuccess: (_r, minutes) => { toast(`Anotado: ${minutes} min de más. Se descuentan mañana`); qc.invalidateQueries(); finish(); },
     onError: (e: Error) => toast(e.message, 'error'),
   });
 
@@ -93,7 +93,7 @@ export function ScreenAlarm() {
           <p className="mt-2 muted">Han pasado tus {last.requested_minutes + last.extended_minutes} min de pantalla. Es hora de parar.</p>
           <Button size="lg" className="mt-5 w-full" onClick={finish}>Vale, ya paro</Button>
           <div className="mt-4 border-t border-[var(--line)] pt-3">
-            <p className="text-sm muted">¿Te has pasado? Dilo con sinceridad: se descuenta de la semana siguiente.</p>
+            <p className="text-sm muted">¿Te has pasado? Dilo con sinceridad: se descuenta mañana.</p>
             <div className="mt-2 flex justify-center gap-2" role="group" aria-label="Minutos de más">
               {[5, 10, 15].map((m) => (
                 <button key={m} type="button" disabled={over.isPending} onClick={() => over.mutate(m)} className="num h-11 rounded-full bg-[var(--chip)] px-4 font-bold disabled:opacity-50">+{m} min</button>
@@ -110,7 +110,7 @@ export function ScreenAlarm() {
 const CREDIT_KINDS = new Set(['bonus', 'task', 'adjustment', 'refund']);
 
 /**
- * Cuando un adulto valida una tarea que da minutos, «vuelan» a la batería Ganado. Recuerda hasta qué momento ya los vio
+ * Cuando un adulto valida una tarea que da minutos, «vuelan» a la batería Extra. Recuerda hasta qué momento ya los vio
  * (por aparato) para animar solo lo nuevo. Con «reducir movimiento», solo aparece el aviso, sin volar.
  */
 export function MinutesFlight() {

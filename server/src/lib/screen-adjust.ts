@@ -1,10 +1,10 @@
 import { many, one, tx, type Db } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, notFound } from './errors.js';
-import { addDays, diffDays } from './dates.js';
+import { addDays } from './dates.js';
 import { familyToday, getFamily } from './family.js';
 import { lockUser } from './ledger.js';
-import { activePause, addScreen, endLapsedPauses, expireLots, phraseUntil, shiftLots } from './screen.js';
+import { activePause, addScreen, endLapsedPauses, expireLots, phraseUntil } from './screen.js';
 import { audit } from './audit.js';
 import { notify } from './notify/dispatch.js';
 
@@ -106,8 +106,8 @@ export async function applyAdjustment(adult: AuthUser, p: ApplyAdjustment, opts:
        VALUES ($1,$2,$3,$4,'pause',$5,$6,$7,$8,$9,$10) RETURNING id`,
       [adult.familyId, p.userId, reason.id, reason.title, days, today, endsOn, note, recoveryTask?.id ?? null, adult.id],
     );
-    await expireLots(db, adult.familyId, p.userId, opts.now); // lo que ya venció se pierde; lo demás se alarga
-    await shiftLots(db, adult.familyId, p.userId, days, adj!.id, 'extend');
+    // D98: durante la pausa no se cargan los minutos del día, y lo que ya tenía se pierde a medianoche como siempre.
+    await expireLots(db, adult.familyId, p.userId, opts.now);
     await audit(db, adult.familyId, adult.id, 'screen_adjust.pause', 'screen_adjustment', adj!.id, { userId: p.userId, for: p.userId, reason: reason.title, days, until: endsOn });
     await notify(db, {
       userId: p.userId, event: 'screen_changed', title: `Pausa de pantalla hasta ${phraseUntil(endsOn, today)}`,
@@ -117,15 +117,12 @@ export async function applyAdjustment(adult: AuthUser, p: ApplyAdjustment, opts:
   });
 }
 
-/** Termina una pausa antes de tiempo (la decide un adulto, o la recuperación). Devuelve a los lotes los días que no se usaron. */
+/** Termina una pausa antes de tiempo (la decide un adulto, o la recuperación). Los minutos del día se cargan en la siguiente vuelta de la tarea periódica. */
 export async function endPauseTx(db: Db, familyId: string, adj: { id: string; user_id: string; pause_ends_on: string }, today: string, status: 'ended' | 'recovered', actorId: string | null) {
   await db.query(
     `UPDATE screen_adjustments SET status = $2, ended_at = now(), ended_by = $3, recovered_minutes = 0 WHERE id = $1`,
     [adj.id, status, actorId],
   );
-  // Hoy ya cuenta como pausado: solo se devuelven los días completos que quedaban.
-  const unused = Math.max(0, diffDays(adj.pause_ends_on, today));
-  await shiftLots(db, familyId, adj.user_id, unused, adj.id, 'shrink');
 }
 
 export async function endPause(adult: AuthUser, id: string, opts: { now?: Date } = {}) {
@@ -187,9 +184,8 @@ export async function reverseRecovery(db: Db, inst: { id: string; family_id: str
   }
   const another = await activePause(db, userId, today);
   if (adj.pause_ends_on > today && !another) {
-    // La pausa vuelve con los días que le quedan, y los lotes se vuelven a alargar.
+    // La pausa vuelve con los días que le quedan.
     await db.query(`UPDATE screen_adjustments SET status = 'active', ended_at = NULL, ended_by = NULL, recovery_instance_id = NULL WHERE id = $1`, [adj.id]);
-    await shiftLots(db, inst.family_id, userId, Math.max(0, diffDays(adj.pause_ends_on, today)), adj.id, 'extend');
   } else {
     await db.query(`UPDATE screen_adjustments SET status = 'ended', recovery_instance_id = NULL WHERE id = $1`, [adj.id]);
   }

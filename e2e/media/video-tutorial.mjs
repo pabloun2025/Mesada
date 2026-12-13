@@ -157,15 +157,15 @@ try {
   // 7. Pantalla
   clips.push(await recordClip(browser, 't5', async ({ app, page, cap, type, pause, pulse, go }) => {
     await cap(step(7), 'Pon un plan de tiempo de pantalla');
-    await app.getByRole('region', { name: 'Plan semanal de pantalla' }).scrollIntoViewIfNeeded();
+    await app.getByRole('region', { name: 'Plan diario de pantalla' }).scrollIntoViewIfNeeded();
     await pause(2200);
-    const plan = app.getByRole('region', { name: 'Plan semanal de pantalla' }).getByRole('listitem').filter({ hasText: KID.name });
+    const plan = app.getByRole('region', { name: 'Plan diario de pantalla' }).getByRole('listitem').filter({ hasText: KID.name });
     await plan.scrollIntoViewIfNeeded();
-    await plan.getByLabel('Minutos por semana').fill('');
-    await type(plan.getByLabel('Minutos por semana'), '300', 220);
-    await plan.getByText('Plan semanal activo').click();
+    await plan.getByLabel('Minutos por día').fill('');
+    await type(plan.getByLabel('Minutos por día'), '60', 220);
+    await plan.getByText('Plan diario activo').click();
     await pause(1200);
-    await cap(step(7), '5 horas a la semana');
+    await cap(step(7), '1 hora al día');
     const g = plan.getByRole('button', { name: `Guardar el plan de ${KID.name}` });
     await pulse(g); await pause(700);
     await g.click();
@@ -187,7 +187,7 @@ try {
     await cap(step(7), 'Tu hijo ve cuánto le queda');
     await app.getByRole('heading', { name: 'Mi pantalla' }).first().waitFor();
     await pause(2200);
-    await cap(step(7), 'Se recarga cada lunes');
+    await cap(step(7), 'Se recarga cada día');
     await pause(3800);
   }, { state: kidState, start: '/pantalla' }));
 

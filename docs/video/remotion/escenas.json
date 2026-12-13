@@ -119,8 +119,8 @@
       "source": "tutorial",
       "start": 82.0,
       "clip": 7.8,
-      "voice": "Si queréis organizar también el tiempo de pantalla, abre Ajustes y busca el plan semanal. Activa el plan para Nora, escribe los minutos y guarda. En este ejemplo, trescientos minutos son cinco horas. El plan carga sus minutos cada lunes. Nora puede consultar lo que le queda desde su cuenta.",
-      "guide": "Ajustes → Plan semanal"
+      "voice": "Si queréis organizar también el tiempo de pantalla, abre Ajustes y busca el plan diario. Activa el plan para Nora, escribe los minutos de cada día y guarda. En este ejemplo, sesenta minutos son una hora al día. El plan carga sus minutos cada día, y lo que no usa se pierde a medianoche. Nora puede consultar lo que le queda desde su cuenta.",
+      "guide": "Ajustes → Plan diario"
     },
     {
       "title": "Pruébalo en familia",

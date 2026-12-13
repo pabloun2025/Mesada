@@ -93,11 +93,11 @@ export function ScreenAdjustSheet({ child, onClose }: { child: User; onClose: ()
               <Segmented label="Efecto" value={effect} onChange={setEffect} options={[{ value: 'minutes', label: 'Quitar minutos' }, { value: 'pause', label: 'Pausa' }]} />
             </div>
             {effect === 'minutes' ? (
-              <Field label="Minutos que se quitan" hint="Primero salen los que caducan antes. Nunca baja de 0.">
+              <Field label="Minutos que se quitan" hint="Primero salen los minutos de hoy y luego los extra. Nunca baja de 0.">
                 {(id) => <input id={id} className="field num w-28 text-xl font-bold" inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value.replace(/\D/g, ''))} />}
               </Field>
             ) : (
-              <Field label="Días de pausa" hint="No puede gastar ni pedir minutos; sus minutos no caducan y sigue ganando.">
+              <Field label="Días de pausa" hint="No puede gastar ni pedir minutos y no recibe los minutos del día; sigue ganando con tareas.">
                 {(id) => <input id={id} className="field num w-28 text-xl font-bold" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value.replace(/\D/g, ''))} />}
               </Field>
             )}

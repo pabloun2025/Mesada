@@ -44,7 +44,7 @@ export function UseScreenSheet({ state, userId, onClose }: { state: ScreenState;
       unit="min" max={state.max_minutes} chips={[15, 30, 60]} variant="success"
       info={state.plan.require_approval ? <span className="font-bold">Un adulto tiene que aprobarlo antes de empezar.</span> : undefined}
       after={(v) => <>Te quedarán {minutesHM(Math.max(0, state.balance - v))} si lo usas entero</>}
-      overReason={(m) => (state.today.cap_left != null && m === state.today.cap_left ? `Hoy solo te quedan ${minutesHM(m)} según tu plan` : `Ahora puedes usar como mucho ${minutesHM(m)}`)}
+      overReason={(m) => `Ahora puedes usar como mucho ${minutesHM(m)}`}
       extra={<CategoryPicker value={category} onChange={setCategory} label="¿En qué?" />}
       cta={(v) => (v ? `${state.plan.require_approval ? 'Pedir' : 'Empezar'} ${minutesHM(v)}` : 'Usar pantalla')}
       error={error} loading={send.isPending} onSubmit={(v) => { setError(''); unlockAudio(); send.mutate(v); }} onClose={onClose}
@@ -52,13 +52,13 @@ export function UseScreenSheet({ state, userId, onClose }: { state: ScreenState;
   );
 }
 
-/** Elige cómo se paga lo que no cubren los minutos: puntos o dinero (hijo) o también deuda de la semana siguiente (adulto). */
+/** Elige cómo se paga lo que no cubren los minutos: puntos o dinero (hijo) o también deuda para mañana (adulto). */
 function PayChoice({ value, onChange, short, rates, wallet, allowDebt }: { value: PayWith; onChange: (v: PayWith) => void; short: number; rates: ScreenState['rates']; wallet: ScreenState['wallet']; allowDebt: boolean }) {
   if (short <= 0) return null;
   const pts = cost(short, rates.pointsPer15);
   const cents = cost(short, rates.centsPer15);
   const opts: { value: PayWith; label: string }[] = [
-    ...(allowDebt ? [{ value: 'debt' as const, label: 'Semana siguiente' }] : []),
+    ...(allowDebt ? [{ value: 'debt' as const, label: 'Mañana' }] : []),
     { value: 'points', label: `${pts} puntos` },
     { value: 'money', label: euros(cents) },
   ];
@@ -68,7 +68,7 @@ function PayChoice({ value, onChange, short, rates, wallet, allowDebt }: { value
       <p className="mb-1 text-sm font-bold text-[var(--fg-2)]">No llegan los minutos: faltan {short} min. ¿Cómo se cobran?</p>
       <Segmented label="Cobrar con" value={value} onChange={onChange} options={opts} wrap />
       {!afford ? <p role="alert" className="mt-1.5 text-sm font-bold text-berry-deep">{value === 'points' ? `Solo hay ${wallet.points} puntos.` : `Solo hay ${euros(wallet.cents)}.`}</p> : null}
-      {value === 'debt' ? <p className="mt-1.5 text-sm muted">Se descuentan de la semana siguiente.</p> : null}
+      {value === 'debt' ? <p className="mt-1.5 text-sm muted">Se descuentan de los minutos de mañana.</p> : null}
     </div>
   );
 }
