@@ -1,6 +1,6 @@
 # Aviso legal
 
-_Versión 2026-11-24 · Última actualización: 24 de noviembre de 2026_
+_Versión 2026-12-13 · Última actualización: 13 de diciembre de 2026_
 
 ## Quién está detrás
 
