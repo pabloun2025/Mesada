@@ -2544,7 +2544,8 @@ test.describe.serial('Familia completa', () => {
     await dialog.getByLabel('Precio total (€)').fill('12,01');
     await dialog.getByRole('button', { name: 'Ver desglose' }).click();
     await expect(dialog.getByText('6,01 € (50 %)')).toBeVisible();
-    // Los puntos ya pasaron a dinero al ganarlos (60 con el tope de 3 €; 40 quedan guardados): se paga del saldo.
+    // Los puntos ya pasaron a dinero al ganarlos (60 con el tope de 3 €; 40 quedan guardados): se paga del saldo y
+    // el euro que falta lo pagan 20 de los puntos guardados (D97).
     await expect(dialog.getByText('Puntos convertidos')).toBeVisible();
     await expect(dialog.getByText('Ninguno')).toBeVisible();
     // El servidor guarda el gasto, pero se pierde la respuesta antes de que la reciba el navegador.
@@ -2561,7 +2562,7 @@ test.describe.serial('Familia completa', () => {
     await expect(dialog.getByText('Vuelve a confirmar para comprobar si el gasto quedó registrado.')).toBeVisible();
     await dialog.getByRole('button', { name: 'Confirmar gasto' }).click();
     await expect(dialog).toBeHidden();
-    expect((await api(adult, 'get', `/wallet/${userId}`)).body.wallet).toMatchObject({ cents_pending: -100, points_available: 40 });
+    expect((await api(adult, 'get', `/wallet/${userId}`)).body.wallet).toMatchObject({ cents_pending: 0, points_available: 20 });
     await ap.context().close();
 
     const childCtx = await browser.newContext({ viewport: { width: 320, height: 812 }, locale: 'es-ES' });
@@ -2578,7 +2579,7 @@ test.describe.serial('Familia completa', () => {
       await expect(expense).toContainText('6,01 € (50 %)');
       await expect(expense).toContainText('-1,00 €');
       // Una frase llana antes de las cifras: quién pagó qué, con qué y cuánto queda.
-      await expect(expense).toContainText('Tu familia puso 6,01 € y tú 6,00 €. Te quedan 1,00 € por pagar.');
+      await expect(expense).toContainText('Tu familia puso 6,01 € y tú 6,00 €. Quedaron 1,00 € por pagar.');
       await expense.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SHOTS}/127-gasto-compartido-hijo-320.png` });
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);

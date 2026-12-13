@@ -65,60 +65,90 @@ export async function addMoney(
     [e.familyId, e.userId, e.account ?? 'available', e.deltaCents, e.kind, e.refId ?? null, e.note ?? '', e.createdBy ?? null, e.idempotencyKey ?? null, e.goalId ?? null],
   );
   const inserted = r.rowCount !== 0;
-  if (inserted && e.deltaCents < 0 && (e.account ?? 'available') === 'available') await coverFromSavings(db, e.familyId, e.userId, e.createdBy ?? null);
+  if (inserted && e.deltaCents < 0 && (e.account ?? 'available') === 'available') await coverDebt(db, e.familyId, e.userId, e.createdBy ?? null);
   return { id: r.rows[0]?.id as string | undefined, duplicate: !inserted };
 }
 
 /**
- * Si el saldo queda en negativo y el hijo tiene ahorros, lo que falta se saca de sus metas (de la más antigua a la
- * más nueva). Solo se usa lo que puso el propio hijo: el interés y los aportes de padres y parientes no se tocan.
+ * Un hijo no queda «debiendo» si tiene con qué pagar (D95, D97). Si el saldo queda en negativo:
+ * 1. Primero sus puntos guardados (los que el tope de la semana no dejó pasar a dinero). Pagar una deuda no gasta tope.
+ * 2. Después sus metas, de la más antigua a la más nueva: primero lo que puso él, luego el interés y al final los aportes.
  * Solo en el modelo de un solo saldo (D84). Devuelve los céntimos cubiertos.
  */
-export async function coverFromSavings(db: Db, familyId: string, userId: string, createdBy: string | null): Promise<number> {
-  const fam = await one<{ points_instant: boolean }>(db, 'SELECT points_instant FROM families WHERE id = $1', [familyId]);
+export async function coverDebt(db: Db, familyId: string, userId: string, createdBy: string | null): Promise<number> {
+  const fam = await one<{ points_instant: boolean; rate_cents: number; rate_points: number }>(db, 'SELECT points_instant, rate_cents, rate_points FROM families WHERE id = $1', [familyId]);
   if (!fam?.points_instant) return 0;
   let debt = -(await moneyBalance(db, userId));
   if (debt <= 0) return 0;
-  const goals = await many<{ id: string; title: string; own: number }>(
-    db,
-    `SELECT g.id, g.title,
-            COALESCE(SUM(l.delta_cents) FILTER (WHERE l.kind NOT IN ('interest','interest_forfeit','goal_match','goal_gift','goal_reversal')),0)::int AS own
-       FROM savings_goals g LEFT JOIN money_ledger l ON l.goal_id = g.id AND l.account = 'savings'
-      WHERE g.user_id = $1 AND g.status = 'active' AND NOT g.archived
-      GROUP BY g.id ORDER BY g.created_at, g.id`,
-    [userId],
-  );
-  let covered = 0;
-  for (const g of goals) {
-    if (debt <= 0) break;
-    const take = Math.min(debt, g.own);
-    if (take <= 0) continue;
-    const note = `Sacado de «${g.title}» para cubrir el saldo`;
-    await db.query(
-      `INSERT INTO money_ledger(family_id, user_id, account, delta_cents, kind, ref_id, note, created_by, goal_id)
-       VALUES ($1,$2,'savings',$3,'transfer',$4,$5,$6,$4), ($1,$2,'available',$7,'transfer',$4,$5,$6,NULL)`,
-      [familyId, userId, -take, g.id, note, createdBy, take],
+  let fromPoints = 0;
+  const pts = await pointsBalance(db, userId);
+  if (pts > 0 && fam.rate_cents > 0 && fam.rate_points > 0) {
+    const cents = Math.min(debt, Math.floor((pts * fam.rate_cents) / fam.rate_points));
+    if (cents > 0) {
+      const points = Math.min(pts, Math.ceil((cents * fam.rate_points) / fam.rate_cents));
+      await addPoints(db, { familyId, userId, delta: -points, kind: 'conversion', note: 'Puntos guardados para cubrir el saldo', createdBy, noSync: true });
+      await db.query(
+        `INSERT INTO money_ledger(family_id, user_id, account, delta_cents, kind, note, created_by) VALUES ($1,$2,'available',$3,'conversion',$4,$5)`,
+        [familyId, userId, cents, `${points} puntos guardados para cubrir el saldo`, createdBy],
+      );
+      debt -= cents;
+      fromPoints = cents;
+    }
+  }
+  let fromSavings = 0;
+  if (debt > 0) {
+    const goals = await many<{ id: string; title: string; own: number; interest: number; gifts: number }>(
+      db,
+      `SELECT g.id, g.title,
+              COALESCE(SUM(l.delta_cents) FILTER (WHERE l.kind NOT IN ('interest','interest_forfeit','goal_match','goal_gift','goal_reversal')),0)::int AS own,
+              COALESCE(SUM(l.delta_cents) FILTER (WHERE l.kind IN ('interest','interest_forfeit')),0)::int AS interest,
+              COALESCE(SUM(l.delta_cents) FILTER (WHERE l.kind IN ('goal_match','goal_gift','goal_reversal')),0)::int AS gifts
+         FROM savings_goals g LEFT JOIN money_ledger l ON l.goal_id = g.id AND l.account = 'savings'
+        WHERE g.user_id = $1 AND g.status = 'active' AND NOT g.archived
+        GROUP BY g.id ORDER BY g.created_at, g.id`,
+      [userId],
     );
-    debt -= take;
-    covered += take;
+    for (const g of goals) {
+      if (debt <= 0) break;
+      // Cada parte sale con su tipo para que la meta siga sabiendo cuánto es suyo, cuánto interés y cuánto aporte.
+      const parts: Array<[number, MoneyKind]> = [[g.own, 'transfer'], [g.interest, 'interest_forfeit'], [g.gifts, 'goal_reversal']];
+      let taken = 0;
+      for (const [avail, kind] of parts) {
+        const take = Math.min(debt - taken, avail);
+        if (take <= 0) continue;
+        await db.query(
+          `INSERT INTO money_ledger(family_id, user_id, account, delta_cents, kind, ref_id, note, created_by, goal_id) VALUES ($1,$2,'savings',$3,$4,$5,$6,$7,$5)`,
+          [familyId, userId, -take, kind, g.id, `Sacado de «${g.title}» para cubrir el saldo`, createdBy],
+        );
+        taken += take;
+      }
+      if (taken <= 0) continue;
+      await db.query(
+        `INSERT INTO money_ledger(family_id, user_id, account, delta_cents, kind, ref_id, note, created_by) VALUES ($1,$2,'available',$3,'transfer',$4,$5,$6)`,
+        [familyId, userId, taken, g.id, `Sacado de «${g.title}» para cubrir el saldo`, createdBy],
+      );
+      debt -= taken;
+      fromSavings += taken;
+    }
   }
-  if (covered > 0) {
-    await audit(db, familyId, createdBy, 'savings.cover', 'user', userId, { cents: covered, for: userId });
-  }
-  return covered;
+  if (fromPoints > 0) await audit(db, familyId, createdBy, 'points.cover', 'user', userId, { cents: fromPoints, for: userId });
+  if (fromSavings > 0) await audit(db, familyId, createdBy, 'savings.cover', 'user', userId, { cents: fromSavings, for: userId });
+  return fromPoints + fromSavings;
 }
 
-/** Barrido: cubre con ahorros las deudas que ya existían (o que entraron por otro camino). Devuelve cuántos hijos. */
+/** Barrido: cubre las deudas que ya existían (o que entraron por otro camino). Devuelve cuántos hijos. */
 export async function coverAllDebts(): Promise<number> {
   const rows = await many<{ user_id: string; family_id: string }>(
     getPool(),
     `SELECT l.user_id, l.family_id FROM money_ledger l JOIN families f ON f.id = l.family_id AND f.points_instant
       GROUP BY l.user_id, l.family_id
-     HAVING SUM(l.delta_cents) FILTER (WHERE l.account = 'available') < 0 AND SUM(l.delta_cents) FILTER (WHERE l.account = 'savings') > 0`,
+     HAVING SUM(l.delta_cents) FILTER (WHERE l.account = 'available') < 0
+        AND (COALESCE(SUM(l.delta_cents) FILTER (WHERE l.account = 'savings'),0) > 0
+             OR (SELECT COALESCE(SUM(p.delta),0) FROM points_ledger p WHERE p.user_id = l.user_id) > 0)`,
   );
   let n = 0;
   for (const r of rows) {
-    const c = await tx(async (db) => { await lockUser(db, r.user_id); return coverFromSavings(db, r.family_id, r.user_id, null); });
+    const c = await tx(async (db) => { await lockUser(db, r.user_id); return coverDebt(db, r.family_id, r.user_id, null); });
     if (c > 0) n++;
   }
   return n;

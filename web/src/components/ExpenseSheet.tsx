@@ -73,14 +73,14 @@ export function ExpenseDetails({ expense: e, mine = false, currency }: { expense
     ...(e.rule?.override_reason ? [['Excepción a la aportación de ' + money(e.rule.proposed_cents), e.rule.override_reason]] : []),
     [mine ? 'De tus puntos' : 'Puntos convertidos', e.used_points ? `${num(e.used_points)} pts → ${money(e.points_cents)}` : 'Ninguno'],
     ...(excess ? [[mine ? 'Lo que sobró de tus puntos, a tu saldo' : 'Sobrante abonado al saldo', money(excess)]] : []),
-    [mine ? 'Te queda por pagar' : 'Pendiente de este gasto', money(e.debt_cents)],
+    [mine ? 'Quedó por pagar' : 'Pendiente de este gasto', money(e.debt_cents)],
     [mine ? 'Tu saldo ahora' : 'Saldo tras el gasto', money(e.balance_after)],
   ];
   // Para el hijo, una frase llana antes de las cifras: quién pagó qué y si queda algo pendiente.
   const summary = mine && !loan ? [
     `Tu familia puso ${money(e.parent_cents)} y tú ${money(e.child_cents)}`,
     e.cash_cents && e.used_points ? ` (${money(e.cash_cents)} de tu dinero y ${money(e.points_cents)} de tus puntos)` : e.used_points ? ` con ${num(e.used_points)} puntos` : '',
-    e.debt_cents ? `. Te quedan ${money(e.debt_cents)} por pagar.` : '. No te queda nada por pagar.',
+    e.debt_cents ? `. Quedaron ${money(e.debt_cents)} por pagar.` : '. No quedó nada por pagar.',
   ].join('') : null;
   return (
     <>

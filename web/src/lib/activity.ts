@@ -22,6 +22,7 @@ export function describeAction(a: { action: string; data: any }): string {
     case 'reward.update': return 'editó una recompensa';
     case 'reward.archive': return 'retiró una recompensa';
     case 'allowance.settle': return `cerró el periodo: ${d.points} pts → ${eur(d.cents)}${d.capped ? ' (con límite)' : ''}`;
+    case 'points.cover': return `usó ${eur(d.cents)} de puntos guardados para cubrir el saldo`;
     case 'savings.cover': return `sacó ${eur(d.cents)} de los ahorros para cubrir el saldo`;
     case 'allowance.fixed': return `ingresó la mesada fija de la semana (${eur(d.cents)})`;
     case 'instance.reassign': return 'pasó una tarea a otro hijo';
