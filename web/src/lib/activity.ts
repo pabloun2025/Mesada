@@ -88,7 +88,7 @@ export function describeAction(a: { action: string; data: any }): string {
     case 'task.return': return 'devolvió una tarea para que la arregle';
     case 'task.reject': return 'rechazó una tarea';
     case 'task.reject_penalty': return `rechazó una tarea${d.penaltyPoints ? ` (−${d.penaltyPoints} puntos` : ''}${d.penaltyMinutes ? `${d.penaltyPoints ? ' y ' : ' (−'}${d.penaltyMinutes} min de pantalla` : ''}${d.penaltyPoints || d.penaltyMinutes ? ')' : ''}`;
-    case 'screen_plan.update': return d.enabled ? `puso un plan de pantalla de ${d.minutes} min por semana` : 'apagó el plan de pantalla';
+    case 'screen_plan.update': return d.enabled ? (d.minutes_per_day != null ? `puso un plan de pantalla de ${d.minutes_per_day} min al día` : `puso un plan de pantalla de ${d.minutes} min por semana`) : 'apagó el plan de pantalla';
     case 'screen_adjust.minutes': return `hizo un ajuste de pantalla «${d.reason}»: −${d.minutes} min`;
     case 'screen_adjust.pause': return `puso una pausa de pantalla «${d.reason}» de ${d.days} ${d.days === 1 ? 'día' : 'días'}`;
     case 'screen_adjust.end_pause': return 'terminó una pausa de pantalla';

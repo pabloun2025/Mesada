@@ -30,10 +30,10 @@ async function tick() {
       await runWeeklyBank(getPool(), f.id);
       // Cierre del reto de la semana pasada: resultados, premios y avisos (idempotente).
       await closeChallenges(getPool(), f.id);
-      // Pantalla: primero caduca lo vencido y luego se carga el plan de la semana (idempotente por hijo y semana).
+      // Pantalla: primero caduca lo de ayer y luego se cargan los minutos de hoy (idempotente por hijo y día, D98).
       await runScreenExpiry(getPool(), f.id);
       await runScreenPlans(getPool(), f.id);
-      // Y lo que se pasó de tiempo la semana anterior se descuenta de la semana nueva.
+      // Y lo que se pasó de tiempo otro día se descuenta de los minutos de hoy.
       await runScreenDebts(getPool(), f.id);
     }
     // Mesada fija semanal (idempotente por hijo y semana).

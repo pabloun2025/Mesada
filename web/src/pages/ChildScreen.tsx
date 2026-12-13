@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { AlarmClock, Hourglass, Lock, MonitorPlay, Plus, ShieldAlert } from 'lucide-react';
+import { AlarmClock, Lock, MonitorPlay, Plus, ShieldAlert } from 'lucide-react';
 import { post } from '../lib/api';
 import { useInvalidateAll } from '../lib/hooks';
 import { useSession } from '../lib/session';
@@ -10,7 +10,6 @@ import { Badge, Button, Disclosure, Loading, PageHeader, SectionTitle, useToast 
 import { BlockTaskList, Countdown, ScreenBatteries, SessionsHistory, StopButton, TodayLine } from '../components/ScreenParts';
 import { ChallengeDoneSheet, ExtraSheet, UseScreenSheet } from '../components/ScreenSheets';
 import { ScreenList } from '../components/Ledger';
-import { expiryPhrase } from '../components/ScreenPanel';
 import type { ScreenBlock } from '../lib/types';
 
 /** Un castigo visible para el hijo: qué, por qué, hasta cuándo y, si lo hay, su reto. */
@@ -66,16 +65,11 @@ export default function ChildScreen() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <PageHeader title="Mi pantalla" subtitle="Tu tiempo libre de la semana y el que ganas con tareas" />
+      <PageHeader title="Mi pantalla" subtitle="Tus minutos de hoy y los que ganas con tareas" />
 
-      {s.expiring ? (
-        <p role="status" data-testid="expiring-warning" className="flex items-start gap-2 rounded-2xl bg-sun-soft p-3 text-sm font-bold text-sun-ink dark:bg-sun/15 dark:text-[#ffd979]">
-          <Hourglass size={18} className="mt-0.5 shrink-0" aria-hidden /> {expiryPhrase(s.expiring.expires_at, s.timezone, true).replace(/^el /, 'El ')} caducan {s.expiring.minutes} min: úsalos.
-        </p>
-      ) : null}
       {s.debt_minutes > 0 ? (
         <p role="status" className="flex items-start gap-2 rounded-2xl bg-berry-soft p-3 text-sm font-bold text-berry-deep dark:bg-berry/20 dark:text-[#ff9dbf]">
-          <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden /> Te pasaste de tiempo: {s.debt_minutes} min se descuentan de la semana que viene.
+          <ShieldAlert size={18} className="mt-0.5 shrink-0" aria-hidden /> Te pasaste de tiempo: {s.debt_minutes} min se descuentan mañana.
         </p>
       ) : null}
 
@@ -101,7 +95,7 @@ export default function ChildScreen() {
 
       <ScreenBatteries state={s} />
       <TodayLine state={s} />
-      {s.pause ? <p className="text-sm font-bold text-sun-ink dark:text-[#ffd979]">{s.pause.label}. Tus minutos no caducan mientras tanto.</p> : null}
+      {s.pause ? <p className="text-sm font-bold text-sun-ink dark:text-[#ffd979]">{s.pause.label}. Mientras dure no se cargan los minutos del día.</p> : null}
 
       {s.pending_extra ? (
         <section className="card flex flex-wrap items-center gap-3 p-4" aria-label="Tiempo extra pedido">

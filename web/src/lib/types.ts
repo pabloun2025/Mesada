@@ -517,7 +517,7 @@ export interface ExtraCatalogItem {
   bonus: Bonus | null;
 }
 
-/** Desglose del saldo de pantalla (plan de la semana y ganados) y pausa vigente. */
+/** Desglose del saldo de pantalla (minutos de hoy y extra de hoy, D98) y pausa vigente. */
 export interface ScreenBuckets {
   plan: { minutes: number; expires_at: string | null };
   earned: { minutes: number; first_expires_at: string | null };
@@ -544,12 +544,12 @@ export interface ScreenView {
   balance: number;
   buckets: ScreenBuckets;
   pause: ScreenPause | null;
-  plan: { minutes_per_week: number; enabled: boolean };
+  plan: { minutes_per_day: number; enabled: boolean };
   entries: ScreenEntry[];
   pauses: ScreenPauseRow[];
 }
 export interface ScreenReason { id: string; title: string; effect: 'minutes' | 'pause'; minutes: number | null; pause_days: number | null; archived: boolean }
-export interface ScreenPlanRow { user_id: string; display_name: string; avatar: string | null; color: string | null; minutes_per_week: number; enabled: boolean; allowed_days?: number[]; day_max?: Record<string, number>; require_approval?: boolean }
+export interface ScreenPlanRow { user_id: string; display_name: string; avatar: string | null; color: string | null; minutes_per_day: number; enabled: boolean; allowed_days?: number[]; day_max?: Record<string, number>; require_approval?: boolean }
 
 /* ---------- I21: sesiones de pantalla, castigos y retos ---------- */
 export interface ScreenSession {
@@ -572,11 +572,11 @@ export interface ScreenBlockTask { id: string; title: string; state: 'done' | 'w
 export interface ScreenState {
   now: string; timezone: string; balance: number;
   buckets: { plan: { minutes: number; amount: number; expires_at: string | null }; earned: { minutes: number; amount: number; first_expires_at: string | null; lots: { minutes: number; expires_at: string }[] } };
-  plan: { enabled: boolean; minutes_per_week: number; allowed_days: number[]; day_max: Record<string, number>; require_approval: boolean };
+  plan: { enabled: boolean; minutes_per_day: number; allowed_days: number[]; day_max: Record<string, number>; require_approval: boolean };
   today: { date: string; allowed: boolean; cap: number | null; used: number; cap_left: number | null; total_used_minutes: number; pending_legacy_minutes: number };
   can_start: boolean; reason: string; reason_code: string | null; max_minutes: number;
   session: ScreenSession | null; pending_extra: ScreenSession | null; last_session: ScreenSession | null;
-  blocks: ScreenBlock[]; pause: { label: string } | null; debt_minutes: number; expiring: { minutes: number; expires_at: string } | null;
+  blocks: ScreenBlock[]; pause: { label: string } | null; debt_minutes: number;
   rates: { pointsPer15: number; centsPer15: number }; wallet: { points: number; cents: number };
   /** Hora local en el momento de recibirlo (para la cuenta atrás sin depender del reloj del móvil). */
   _recv?: number;

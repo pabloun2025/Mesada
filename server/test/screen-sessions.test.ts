@@ -2,11 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { closePool, getPool, many, one, tx } from '../src/lib/db.js';
-import { addDays, isoWeekday, startOfWeek, todayIn } from '../src/lib/dates.js';
-import { addScreen, screenBalance } from '../src/lib/screen.js';
+import { addDays, isoWeekday, todayIn } from '../src/lib/dates.js';
+import { addScreen, runScreenExpiry, screenBalance } from '../src/lib/screen.js';
 import { addMoney, addPoints, moneyBalance, pointsBalance } from '../src/lib/ledger.js';
 import { zonedToUtc } from '../src/lib/notify/time.js';
-import { approveSession, closeDueSessions, createBlock, runScreenDebts, runScreenSessions, screenState, startSession, stopSession, warnExpiringLots } from '../src/lib/screen-sessions.js';
+import { approveSession, closeDueSessions, createBlock, runScreenDebts, runScreenSessions, screenState, startSession, stopSession } from '../src/lib/screen-sessions.js';
 import { resetLoginFailures } from '../src/routes/auth.js';
 import { setSetting } from '../src/lib/settings.js';
 import { createFamily, resetDb } from './helpers.js';
@@ -61,8 +61,8 @@ describe('Sesiones de pantalla (I21)', () => {
     expect((await notes(F.ids.mama, 'screen_stopped'))[0].title).toContain('Lucía ha parado');
   });
 
-  it('se gasta primero lo que caduca antes (el plan de la semana antes que lo ganado)', async () => {
-    await F.mama.put(`/api/screen/plans/${L()}`, { minutesPerWeek: 20, enabled: true });
+  it('se gastan primero los minutos del día y después los extra', async () => {
+    await F.mama.put(`/api/screen/plans/${L()}`, { minutesPerDay: 20, enabled: true });
     await give(30);
     const s = (await start(F.luciaC, { minutes: 25 })).body.session;
     await age(s.id, 25);
@@ -138,28 +138,17 @@ describe('Días de uso y topes (I21)', () => {
     expect((await F.mama.post('/api/screen/sessions', { userId: L(), minutes: 10 })).status).toBe(200);
   });
 
-  it('el tope por día limita cada sesión y, agotado, ya no deja empezar; el tiempo extra no cuenta', async () => {
+  it('D98: el máximo del día ya no corta las sesiones: se puede usar todo lo de hoy, también lo extra', async () => {
     await give(120);
     const dow = isoWeekday(today());
     await rules([1, 2, 3, 4, 5, 6, 7], { [dow]: 30 });
-    expect((await state()).max_minutes).toBe(30);
-    const tooLong = await start(F.luciaC, { minutes: 45 });
-    expect(tooLong.body.error).toBe('too_long');
-    expect(tooLong.body.message).toMatch(/solo te quedan 30 min/);
-    const s = (await start(F.luciaC, { minutes: 30 })).body.session;
-    await age(s.id, 20);
-    await F.luciaC.post(`/api/screen/sessions/${s.id}/stop`);
     const st = await state();
-    expect(st.today).toMatchObject({ cap: 30, used: 20, cap_left: 10 });
-    expect(st.max_minutes).toBe(10);
-    const s2 = (await start(F.luciaC, { minutes: 10 })).body.session;
-    await age(s2.id, 10);
-    await F.luciaC.post(`/api/screen/sessions/${s2.id}/stop`);
-    const done = await start(F.luciaC, { minutes: 5 });
-    expect(done.body.error).toBe('cap');
-    expect(done.body.message).toMatch(/ya has usado tus 30 min/);
-    // Un adulto sí puede dar tiempo aparte.
-    expect((await F.mama.post('/api/screen/sessions', { userId: L(), minutes: 10 })).status).toBe(200);
+    expect(st.today).toMatchObject({ cap: 30, cap_left: null });
+    expect(st.max_minutes).toBe(120);
+    const s = (await start(F.luciaC, { minutes: 45 })).body.session;
+    await age(s.id, 45);
+    await F.luciaC.post(`/api/screen/sessions/${s.id}/stop`);
+    expect((await state()).max_minutes).toBe(75);
   });
 
   it('distingue el uso total registrado del uso del plan sin contar dos veces el exceso', async () => {
@@ -184,12 +173,11 @@ describe('Días de uso y topes (I21)', () => {
     expect((await F.mama.post('/api/screen/spend', { userId: L(), minutes: 9, category: 'videojuegos' })).status).toBe(200);
     const pendingExtra = await start(F.luciaC, { minutes: 7, extra: true });
     expect(pendingExtra.body.session.status).toBe('pending');
-    const expected = { cap: 20, used: 22, cap_left: 0, total_used_minutes: 45, pending_legacy_minutes: 6 };
+    const expected = { cap: 20, used: 22, cap_left: null, total_used_minutes: 45, pending_legacy_minutes: 6 };
     expect((await state()).today).toMatchObject(expected);
     expect((await state(F.mama)).today).toMatchObject(expected);
     expect((await state(F.mama, F.ids.hugo)).today).toMatchObject({ used: 0, total_used_minutes: 0 });
     expect((await start(F.luciaC, { ...charge, minutes: 5, extra: false })).status).toBe(403);
-    expect((await start(F.luciaC, { minutes: 5 })).body.error).toBe('cap');
   });
 
   it('cuenta el temporizador aprobado después de medianoche en el día en que empezó', async () => {
@@ -204,18 +192,15 @@ describe('Días de uso y topes (I21)', () => {
     expect((await screenState(kidUser(), L(), { now: at('00:08') })).today).toMatchObject({ used: 5, total_used_minutes: 5 });
   });
 
-  it('volver a comprobar el tope al aprobar evita un temporizador fuera del plan', async () => {
+  it('aprobar un temporizador ya no choca con el máximo del día (D98)', async () => {
     await give(90);
     const dow = isoWeekday(today());
     await rules([1, 2, 3, 4, 5, 6, 7], { [dow]: 20 }, true);
     const pending = (await start(F.luciaC, { minutes: 10 })).body.session;
     expect(pending.status).toBe('pending');
     expect((await start(F.mama, { userId: L(), mode: 'charge', minutes: 20, extra: false })).status).toBe(200);
-    const denied = await F.mama.post(`/api/screen/sessions/${pending.id}/approve`);
-    expect(denied).toMatchObject({ status: 409, body: { error: 'cap' } });
-    expect((await state()).session).toMatchObject({ id: pending.id, status: 'pending' });
-    const extra = (await start(F.luciaC, { minutes: 10, extra: true })).body.session;
-    expect((await F.mama.post(`/api/screen/sessions/${extra.id}/approve`)).status).toBe(200);
+    expect((await F.mama.post(`/api/screen/sessions/${pending.id}/approve`)).status).toBe(200);
+    expect((await state()).session).toMatchObject({ id: pending.id, status: 'running' });
   });
 
   it('valida los días y los topes, y un hijo no cambia sus reglas', async () => {
@@ -277,7 +262,7 @@ describe('Fin del tiempo y cierre automático (I21)', () => {
     await F.luciaC.post(`/api/screen/sessions/${short.id}/stop`);
   });
 
-  it('el exceso (me pasé) va a deuda y se descuenta de la semana siguiente, no antes', async () => {
+  it('el exceso (me pasé) va a deuda y se descuenta al día siguiente, no antes', async () => {
     await give(40);
     const s = (await start(F.luciaC, { minutes: 10 })).body.session;
     await age(s.id, 11);
@@ -285,14 +270,16 @@ describe('Fin del tiempo y cierre automático (I21)', () => {
     expect((await F.luciaC.post(`/api/screen/sessions/${s.id}/overrun`, { minutes: 0 })).status).toBe(400);
     const o = await F.luciaC.post(`/api/screen/sessions/${s.id}/overrun`, { minutes: 8 });
     expect(o.body.session.overrun_minutes).toBe(8);
-    expect(await screenBalance(pool(), L())).toBe(30); // esta semana no se toca
+    expect(await screenBalance(pool(), L())).toBe(30); // hoy no se toca
     expect((await notes(F.ids.mama, 'screen_overrun'))[0].title).toContain('se pasó 8 min');
-    expect(await runScreenDebts(pool(), F.ids.family)).toBe(0); // aún es la misma semana
-    // El lunes siguiente se descuenta, una sola vez.
-    const nextMonday = zonedToUtc(addDays(startOfWeek(today()), 7), '00:05', TZ);
-    expect(await runScreenDebts(pool(), F.ids.family, nextMonday)).toBe(8);
-    expect(await screenBalance(pool(), L())).toBe(22);
-    expect(await runScreenDebts(pool(), F.ids.family, nextMonday)).toBe(0);
+    expect(await runScreenDebts(pool(), F.ids.family)).toBe(0); // aún es el mismo día
+    // Al día siguiente se descuenta de los minutos de ese día, una sola vez.
+    const tomorrow = zonedToUtc(addDays(today(), 1), '00:05', TZ);
+    await runScreenExpiry(pool(), F.ids.family, tomorrow);
+    await tx((db) => addScreen(db, { familyId: F.ids.family, userId: L(), delta: 40, kind: 'bonus', note: 'test', now: tomorrow }));
+    expect(await runScreenDebts(pool(), F.ids.family, tomorrow)).toBe(8);
+    expect(await screenBalance(pool(), L())).toBe(32);
+    expect(await runScreenDebts(pool(), F.ids.family, tomorrow)).toBe(0);
     expect((await notes(L(), 'screen_overrun'))[0].title).toContain('Se descuentan 8 min');
     // Un padre también puede anotarlo; otro hijo no; y hay tope.
     expect((await F.hugoC.post(`/api/screen/sessions/${s.id}/overrun`, { minutes: 5 })).status).toBe(403);
@@ -300,7 +287,7 @@ describe('Fin del tiempo y cierre automático (I21)', () => {
     expect((await F.mama.post(`/api/screen/sessions/${s.id}/overrun`, { minutes: 240 })).body.error).toBe('too_many');
   });
 
-  it('si al cerrar no llegan los minutos, la diferencia queda como deuda de la semana siguiente', async () => {
+  it('si al cerrar no llegan los minutos, la diferencia queda como deuda para el día siguiente', async () => {
     await give(10);
     const s = (await F.mama.post('/api/screen/sessions', { userId: L(), minutes: 25 })).body.session;
     await age(s.id, 26);
@@ -308,19 +295,6 @@ describe('Fin del tiempo y cierre automático (I21)', () => {
     expect(await one(pool(), 'SELECT used_minutes, charged_minutes, shortfall_minutes FROM screen_sessions WHERE id = $1', [s.id])).toEqual({ used_minutes: 25, charged_minutes: 10, shortfall_minutes: 15 });
     expect(await one(pool(), 'SELECT minutes, remaining FROM screen_debts WHERE user_id = $1', [L()])).toEqual({ minutes: 15, remaining: 15 });
     expect((await state()).debt_minutes).toBe(15);
-  });
-
-  it('avisa 3 días antes de que caduquen minutos ganados, una vez', async () => {
-    await give(20);
-    const lot = (await one(pool(), `SELECT expires_at FROM screen_lots WHERE user_id = $1`, [L()]))!;
-    const now = new Date(lot.expires_at.getTime() - 2 * 86400000);
-    expect(await warnExpiringLots(pool(), new Date(lot.expires_at.getTime() - 5 * 86400000))).toBe(0);
-    expect(await warnExpiringLots(pool(), now)).toBe(1);
-    await warnExpiringLots(pool(), now);
-    const n = await notes(L(), 'screen_expiring');
-    expect(n).toHaveLength(1);
-    expect(n[0].title).toMatch(/caducan 20 min: úsalos/);
-    expect((await state()).expiring).toBeNull(); // hoy aún faltan más de 3 días
   });
 });
 

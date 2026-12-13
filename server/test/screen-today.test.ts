@@ -7,7 +7,7 @@ import { addScreen } from '../src/lib/screen.js';
 import { resetLoginFailures } from '../src/routes/auth.js';
 import { createFamily, resetDb } from './helpers.js';
 
-// La ficha del hijo enseña la pantalla que puede usar hoy, no la suma de todos los días.
+// La ficha del hijo enseña la pantalla que puede usar hoy (D98: los minutos ya no se acumulan).
 let app: FastifyInstance;
 let F: Awaited<ReturnType<typeof createFamily>>;
 beforeAll(async () => { app = await buildApp({ logger: false }); });
@@ -21,12 +21,12 @@ const wallet = async () => (await F.mama.get(`/api/wallet/${L()}`)).body.wallet;
 const rules = (allowedDays: number[], dayMax: Record<string, number> = {}) => F.mama.put(`/api/screen/rules/${L()}`, { allowedDays, dayMax, requireApproval: false });
 
 describe('Pantalla de hoy', () => {
-  it('con máximo diario, enseña el máximo de hoy y aparte el total', async () => {
-    await give(675);
+  it('D98: lo que tiene ya es solo de hoy, así que hoy es todo lo que tiene (también lo extra)', async () => {
+    await give(90);
     expect((await rules([1, 2, 3, 4, 5, 6, 7], { [String(dow())]: 60 })).status).toBe(200);
     const w = await wallet();
-    expect(w.screen_minutes).toBe(675);
-    expect(w.screen_today).toBe(60);
+    expect(w.screen_minutes).toBe(90);
+    expect(w.screen_today).toBe(90);
   });
 
   it('si hoy no es día de pantalla, hoy son 0', async () => {

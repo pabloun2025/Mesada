@@ -87,14 +87,14 @@ Tres magnitudes separadas, cada una con su libro de movimientos de solo inserci�
 
 ### Tiempo de pantalla (I21)
 
-- **Dos baterías.** «Semana» (azul): el plan semanal gratuito, que se recarga el lunes; «Ganado» (dorado): minutos ganados con tareas, cada lote con su caducidad. Se gasta primero lo que caduca antes.
+- **Dos baterías (D98).** «Hoy» (azul): los minutos gratis del día, que se cargan a las 00:00 de cada día de pantalla; «Extra» (dorado): minutos ganados hoy con tareas. Nada se acumula: todo se pierde a medianoche. Se gastan primero los minutos de hoy.
 - **Temporizador.** Un solo botón, «Usar pantalla» (15/30/60 min o a medida), enciende una cuenta atrás grande guardada en el servidor (inicio, fin previsto, quién la encendió y quién la paró). Al parar se descuenta lo usado de verdad; al acabarse, lo previsto. Si la familia lo exige, antes lo aprueba un adulto. Un adulto puede encender, parar y ampliar el temporizador de un hijo. Los padres reciben aviso (solo en la app) cuando el hijo empieza o para.
-- **Días de uso.** El plan indica los días permitidos (L–D) y un máximo opcional por día. Fuera de ellos el botón no arranca y explica por qué.
-- **Fin del tiempo.** Aviso a los 5 min y, al llegar a 0, alarma en la app del hijo (sonido, vibración y pantalla «Se acabó el tiempo») y aviso al hijo y a los padres (app y WhatsApp por defecto). Un proceso del servidor cierra las sesiones vencidas aunque nadie tenga la app abierta. Lo que se pasa del tiempo se descuenta de la semana siguiente.
+- **Días de uso.** El plan indica los minutos por día, los días permitidos (L–D) y, si se quiere, minutos distintos según el día. Fuera de ellos el botón no arranca y explica por qué.
+- **Fin del tiempo.** Aviso a los 5 min y, al llegar a 0, alarma en la app del hijo (sonido, vibración y pantalla «Se acabó el tiempo») y aviso al hijo y a los padres (app y WhatsApp por defecto). Un proceso del servidor cierra las sesiones vencidas aunque nadie tenga la app abierta. Lo que se pasa del tiempo se descuenta de los minutos de mañana.
 - **Descansos de pantalla** (no se llaman «castigos»). Reservar días o una franja horaria sin pantalla con motivo y fin, visible en las dos apps, con un reto opcional (texto y foto si se pide): el hijo lo cumple, un adulto lo valida y el bloqueo se levanta o se acorta.
 - **Primero las tareas** (D77). Un descanso sin fecha de fin que dura hasta que el hijo hace entre 1 y 8 tareas, elegidas o escritas al momento (0 puntos por defecto). El hijo ve la lista con lo hecho, lo que espera a un adulto y lo que falta; al cumplirlas se abre solo con el aviso «¡Pantallas libres!». Uno abierto por hijo, con «Repetir el anterior».
-- **Descontar minutos y pedir tiempo extra.** Un adulto puede usar «Descontar minutos» para registrar tiempo de pantalla y descontarlo al instante, sin temporizador. El hijo puede usar «Pedir tiempo extra» y el descuento se aplica tras la aprobación. Lo que no cubra el saldo se cobra con puntos, dinero o como deuda de la semana siguiente (por defecto 15 min = 10 puntos o 0,25, configurable en Ajustes de pantalla).
-- **Historial** de sesiones (quién, cuándo, cuánto y cómo se pagó) para padres e hijo; «+N min» en cada tarea que da minutos y aviso 3 días antes de que caduquen los ganados.
+- **Descontar minutos y pedir tiempo extra.** Un adulto puede usar «Descontar minutos» para registrar tiempo de pantalla y descontarlo al instante, sin temporizador. El hijo puede usar «Pedir tiempo extra» y el descuento se aplica tras la aprobación. Lo que no cubra el saldo se cobra con puntos, dinero o como deuda para mañana (por defecto 15 min = 10 puntos o 0,25, configurable en Ajustes de pantalla).
+- **Historial** de sesiones (quién, cuándo, cuánto y cómo se pagó) para padres e hijo; «+N min» en cada tarea que da minutos.
 
 ## 6. Gamificación
 

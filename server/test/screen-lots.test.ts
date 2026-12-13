@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { buildApp } from '../src/app.js';
 import { closePool, getPool, many, one, tx } from '../src/lib/db.js';
-import { addDays, diffDays, isoWeekday, startOfWeek, todayIn } from '../src/lib/dates.js';
+import { addDays, todayIn } from '../src/lib/dates.js';
 import { addScreen, earnedExpiryDay, planExpiryDay, runScreenExpiry, runScreenPlans, screenBalance } from '../src/lib/screen.js';
 import { applyAdjustment } from '../src/lib/screen-adjust.js';
 import { resetLoginFailures } from '../src/routes/auth.js';
@@ -34,52 +34,42 @@ const lotSum = async (u: string) => (await one(pool(), 'SELECT COALESCE(SUM(rema
 const give = (u: string, delta: number, now?: Date, kind: 'bonus' | 'adjustment' = 'bonus') =>
   tx((db) => addScreen(db, { familyId: F.ids.family, userId: u, delta, kind, note: 'test', now }));
 const spend = (u: string, minutes: number, now?: Date) => tx((db) => addScreen(db, { familyId: F.ids.family, userId: u, delta: -minutes, kind: 'spend', note: 'test', now }));
-const setPlan = (u: string, minutesPerWeek: number, enabled = true) => F.mama.put(`/api/screen/plans/${u}`, { minutesPerWeek, enabled });
+const setPlan = (u: string, minutesPerDay: number, enabled = true) => F.mama.put(`/api/screen/plans/${u}`, { minutesPerDay, enabled });
 const midnightMadrid = (d: Date) => d.toLocaleString('sv-SE', { timeZone: TZ });
 /** Comprueba la invariante: la suma de los lotes es el saldo del libro. */
 const expectConsistent = async (u: string) => expect(await lotSum(u)).toBe(await screenBalance(pool(), u));
 
 describe('Caducidad (I16)', () => {
-  it('lo ganado caduca el primer lunes a partir de 30 días, a las 00:00 (entre 30 y 36 días)', () => {
-    for (let i = 0; i < 14; i++) {
-      const day = addDays('2025-12-01', i); // dos semanas completas, todos los días de la semana
-      const exp = earnedExpiryDay(day);
-      expect(isoWeekday(exp), day).toBe(1);
-      const n = diffDays(exp, day);
-      expect(n).toBeGreaterThanOrEqual(30);
-      expect(n).toBeLessThanOrEqual(36);
-    }
-    expect(earnedExpiryDay('2025-12-01')).toBe('2026-01-05'); // lunes + 30 = miércoles → el lunes siguiente
-    expect(earnedExpiryDay('2025-12-05')).toBe('2026-01-05'); // viernes + 30 = domingo 4 → lunes 5
-    expect(earnedExpiryDay('2025-12-06')).toBe('2026-01-05'); // sábado + 30 = lunes 5: «a partir de» incluye ese lunes (30 días justos)
-    expect(earnedExpiryDay('2025-12-07')).toBe('2026-01-12'); // domingo + 30 = martes 6 → lunes 12 (36 días)
+  it('lo ganado y el plan caducan a la medianoche siguiente (D98)', () => {
+    expect(earnedExpiryDay('2025-12-01')).toBe('2025-12-02');
+    expect(earnedExpiryDay('2025-12-31')).toBe('2026-01-01');
+    expect(planExpiryDay('2025-12-07')).toBe('2025-12-08');
   });
 
-  it('el plan caduca el lunes siguiente; un lote ganado se crea con su caducidad a las 00:00 locales', async () => {
-    expect(planExpiryDay('2025-12-01')).toBe('2025-12-08');
-    await give(F.ids.lucia, 30, daysFromNow(0));
+  it('un lote ganado se crea con su caducidad a las 00:00 locales del día siguiente', async () => {
+    await give(F.ids.lucia, 30);
     const [l] = await lots(F.ids.lucia);
     expect(l).toMatchObject({ source: 'earned', amount: 30, remaining: 30 });
-    expect(midnightMadrid(l.expires_at).endsWith('00:00:00')).toBe(true);
-    expect(isoWeekday(midnightMadrid(l.expires_at).slice(0, 10))).toBe(1);
+    expect(midnightMadrid(l.expires_at)).toBe(`${addDays(today(), 1)} 00:00:00`);
   });
 
   it('al vencer escribe «Caducado» en el libro y el saldo sigue cuadrando; no caduca antes', async () => {
-    await give(F.ids.lucia, 30, daysFromNow(0));
-    expect(await runScreenExpiry(pool(), F.ids.family, daysFromNow(29))).toBe(0);
+    const now = new Date();
+    await give(F.ids.lucia, 30, now);
+    expect(await runScreenExpiry(pool(), F.ids.family, now)).toBe(0);
     expect(await screenBalance(pool(), F.ids.lucia)).toBe(30);
-    expect(await runScreenExpiry(pool(), F.ids.family, daysFromNow(40))).toBe(30);
+    expect(await runScreenExpiry(pool(), F.ids.family, daysFromNow(2))).toBe(30);
     expect(await screenBalance(pool(), F.ids.lucia)).toBe(0);
     const led = await many(pool(), `SELECT delta, kind, note FROM screen_ledger WHERE user_id = $1 AND kind = 'expiry'`, [F.ids.lucia]);
-    expect(led).toEqual([{ delta: -30, kind: 'expiry', note: 'Caducado · minutos ganados' }]);
+    expect(led).toEqual([{ delta: -30, kind: 'expiry', note: 'Caducado · minutos extra' }]);
     await expectConsistent(F.ids.lucia);
     // Repetir no duplica.
-    expect(await runScreenExpiry(pool(), F.ids.family, daysFromNow(41))).toBe(0);
+    expect(await runScreenExpiry(pool(), F.ids.family, daysFromNow(3))).toBe(0);
   });
 
   it('gastar no puede usar minutos vencidos aunque la tarea periódica aún no haya pasado', async () => {
     await give(F.ids.lucia, 20, daysFromNow(0));
-    const r = await spend(F.ids.lucia, 10, daysFromNow(60));
+    const r = await spend(F.ids.lucia, 10, daysFromNow(2));
     expect(r.applied).toBe(0);
     expect(await screenBalance(pool(), F.ids.lucia)).toBe(0);
   });
@@ -93,31 +83,27 @@ describe('Caducidad (I16)', () => {
   });
 });
 
-describe('Plan semanal (I16)', () => {
-  it('se carga una vez por hijo y semana (idempotente), con caducidad el lunes siguiente', async () => {
-    expect((await setPlan(F.ids.lucia, 300)).status).toBe(200); // activarlo a mitad de semana carga ya esa semana
-    expect(await screenBalance(pool(), F.ids.lucia)).toBe(300);
+describe('Plan diario (D98)', () => {
+  it('se carga una vez por hijo y día (idempotente), con caducidad a medianoche', async () => {
+    expect((await setPlan(F.ids.lucia, 90)).status).toBe(200); // activarlo carga ya los minutos de hoy
+    expect(await screenBalance(pool(), F.ids.lucia)).toBe(90);
     expect(await runScreenPlans(pool(), F.ids.family)).toBe(0);
-    expect(await runScreenPlans(pool(), F.ids.family)).toBe(0);
-    expect((await setPlan(F.ids.lucia, 500)).status).toBe(200); // cambiar la cantidad no vuelve a cargar esa semana
-    expect(await screenBalance(pool(), F.ids.lucia)).toBe(300);
-    await setPlan(F.ids.lucia, 300);
-    expect(await screenBalance(pool(), F.ids.lucia)).toBe(300);
+    expect((await setPlan(F.ids.lucia, 120)).status).toBe(200); // cambiar la cantidad no vuelve a cargar hoy
+    expect(await screenBalance(pool(), F.ids.lucia)).toBe(90);
     const [l] = await lots(F.ids.lucia);
     expect(l.source).toBe('plan');
-    const nextMonday = addDays(startOfWeek(today()), 7);
-    expect(midnightMadrid(l.expires_at)).toBe(`${nextMonday} 00:00:00`);
+    expect(midnightMadrid(l.expires_at)).toBe(`${addDays(today(), 1)} 00:00:00`);
     // Hugo no tiene plan.
     expect(await screenBalance(pool(), F.ids.hugo)).toBe(0);
   });
 
-  it('el lunes siguiente caduca lo que sobra y entra el plan nuevo', async () => {
+  it('al día siguiente caduca lo que sobra y entran los minutos nuevos', async () => {
     await setPlan(F.ids.lucia, 120);
     await spend(F.ids.lucia, 20);
-    const monday = new Date(`${addDays(startOfWeek(today()), 7)}T12:00:00Z`); // ya pasada la 00:00 del lunes
-    await runScreenExpiry(pool(), F.ids.family, monday);
+    const tomorrow = new Date(`${addDays(today(), 1)}T12:00:00Z`); // ya pasada la medianoche
+    await runScreenExpiry(pool(), F.ids.family, tomorrow);
     expect(await screenBalance(pool(), F.ids.lucia)).toBe(0); // los 100 min que sobraban se pierden
-    expect(await runScreenPlans(pool(), F.ids.family, monday)).toBe(1);
+    expect(await runScreenPlans(pool(), F.ids.family, tomorrow)).toBe(1);
     expect(await screenBalance(pool(), F.ids.lucia)).toBe(120);
     const kinds = (await many(pool(), `SELECT kind FROM screen_ledger WHERE user_id = $1`, [F.ids.lucia])).map((r) => r.kind).sort();
     expect(kinds).toEqual(['expiry', 'plan', 'plan', 'spend']);
@@ -125,19 +111,20 @@ describe('Plan semanal (I16)', () => {
   });
 
   it('se puede apagar por hijo y solo lo editan los adultos', async () => {
-    await setPlan(F.ids.lucia, 300, false);
+    await setPlan(F.ids.lucia, 60, false);
     expect(await runScreenPlans(pool(), F.ids.family)).toBe(0);
-    expect((await F.luciaC.put(`/api/screen/plans/${F.ids.lucia}`, { minutesPerWeek: 999, enabled: true })).status).toBe(403);
+    expect((await F.luciaC.put(`/api/screen/plans/${F.ids.lucia}`, { minutesPerDay: 999, enabled: true })).status).toBe(403);
     expect((await F.luciaC.get('/api/screen/plans')).status).toBe(403);
+    expect((await F.mama.put(`/api/screen/plans/${F.ids.lucia}`, { minutesPerDay: 1441, enabled: true })).status).toBe(400);
     const list = (await F.mama.get('/api/screen/plans')).body.plans;
-    expect(list.find((p: any) => p.user_id === F.ids.lucia)).toMatchObject({ minutes_per_week: 300, enabled: false });
+    expect(list.find((p: any) => p.user_id === F.ids.lucia)).toMatchObject({ minutes_per_day: 60, enabled: false });
   });
 });
 
 describe('Gastar primero lo que caduca antes (I16)', () => {
-  it('el plan de la semana se gasta antes que los ganados, y los ganados antiguos antes que los nuevos', async () => {
-    await give(F.ids.lucia, 40, daysFromNow(-20)); // ganado hace 20 días: caduca antes que uno de hoy
-    await give(F.ids.lucia, 60, daysFromNow(0));
+  it('los minutos del día se gastan antes que los extra, y los extra antiguos antes que los nuevos', async () => {
+    await give(F.ids.lucia, 40);
+    await give(F.ids.lucia, 60);
     await setPlan(F.ids.lucia, 100);
     await runScreenPlans(pool(), F.ids.family);
     await spend(F.ids.lucia, 120); // 100 del plan + 20 del ganado más antiguo
@@ -154,6 +141,7 @@ describe('Gastar primero lo que caduca antes (I16)', () => {
     await setPlan(F.ids.lucia, 130);
     await runScreenPlans(pool(), F.ids.family);
     const r = (await F.luciaC.get(`/api/screen/${F.ids.lucia}`)).body;
+    expect(r.plan).toMatchObject({ minutes_per_day: 130, enabled: true });
     expect(r.balance).toBe(175);
     expect(r.buckets.plan.minutes).toBe(130);
     expect(r.buckets.earned.minutes).toBe(45);
@@ -177,8 +165,8 @@ describe('Ajustes de pantalla (I16)', () => {
   });
 
   it('minutos: se descuentan de los lotes que caducan antes y nunca bajan de 0', async () => {
-    await give(F.ids.lucia, 40, daysFromNow(-20));
-    await give(F.ids.lucia, 10, daysFromNow(0));
+    await give(F.ids.lucia, 40);
+    await give(F.ids.lucia, 10);
     const [cole] = await reasons();
     const r = await F.mama.post('/api/screen/adjustments', { userId: F.ids.lucia, reasonId: cole.id, effect: 'minutes', minutes: 45, note: 'Mañana lo conseguimos' });
     expect(r.body).toMatchObject({ effect: 'minutes', applied: 45, balance: 5 });
@@ -210,8 +198,8 @@ describe('Ajustes de pantalla (I16)', () => {
     expect(e).toMatchObject({ is_adjustment: true, delta: -15, reason: 'Estar en el coche a la hora de salida' });
   });
 
-  it('pausa: bloquea gastar y pedir, alarga la caducidad, se sigue ganando y un adulto puede terminarla antes', async () => {
-    await give(F.ids.lucia, 60, daysFromNow(0));
+  it('pausa: bloquea gastar y pedir, no alarga la caducidad ni carga el día; un adulto puede terminarla antes', async () => {
+    await give(F.ids.lucia, 60);
     await setPlan(F.ids.lucia, 100);
     await runScreenPlans(pool(), F.ids.family);
     const before = await lots(F.ids.lucia);
@@ -224,26 +212,19 @@ describe('Ajustes de pantalla (I16)', () => {
     const view = (await F.luciaC.get(`/api/screen/${F.ids.lucia}`)).body;
     expect(view.pause.label).toMatch(/^Pausa hasta /);
     expect(view.balance).toBe(160);
-    // La caducidad se alarga 3 días de calendario (a la misma hora local).
+    // D98: la caducidad no cambia: lo de hoy se pierde a medianoche como siempre.
     const after = await lots(F.ids.lucia);
-    for (let i = 0; i < before.length; i++) {
-      const b = midnightMadrid(before[i].expires_at).slice(0, 10);
-      const a = midnightMadrid(after[i].expires_at);
-      expect(a).toBe(`${addDays(b, 3)} 00:00:00`);
-    }
-    // El plan de la semana habría caducado el lunes; con la pausa no caduca en ese momento.
-    const mondayNoon = new Date(`${addDays(startOfWeek(today()), 7)}T12:00:00Z`);
-    expect(await runScreenExpiry(pool(), F.ids.family, mondayNoon)).toBe(0);
-    expect(await screenBalance(pool(), F.ids.lucia)).toBe(160);
-    // Sigue ganando minutos durante la pausa.
-    await give(F.ids.lucia, 15);
-    expect(await screenBalance(pool(), F.ids.lucia)).toBe(175);
+    expect(after.map((l) => l.expires_at.getTime())).toEqual(before.map((l) => l.expires_at.getTime()));
+    // Mañana, aún en pausa, no se cargan los minutos del día.
+    const tomorrow = new Date(`${addDays(today(), 1)}T12:00:00Z`);
+    await runScreenExpiry(pool(), F.ids.family, tomorrow);
+    expect(await runScreenPlans(pool(), F.ids.family, tomorrow)).toBe(0);
+    expect(await screenBalance(pool(), F.ids.lucia)).toBe(0);
     // Otra pausa a la vez, no.
     expect((await F.mama.post('/api/screen/adjustments', { userId: F.ids.lucia, reasonId: respeto.id, effect: 'pause', pauseDays: 1 })).status).toBe(409);
-    // Un adulto la termina antes: se devuelve a los lotes lo que no se usó y se puede gastar.
+    // Un adulto la termina antes y se puede volver a usar.
+    await give(F.ids.lucia, 15);
     expect((await F.mama.post(`/api/screen/adjustments/${r.body.id}/end`)).body.ended).toBe(true);
-    const back = await lots(F.ids.lucia);
-    for (let i = 0; i < before.length; i++) expect(midnightMadrid(back[i].expires_at).slice(0, 10)).toBe(midnightMadrid(before[i].expires_at).slice(0, 10));
     expect((await F.luciaC.get(`/api/screen/${F.ids.lucia}`)).body.pause).toBeNull();
     expect((await F.mama.post('/api/screen/spend', { userId: F.ids.lucia, minutes: 10, category: 'tele' })).status).toBe(200);
     await expectConsistent(F.ids.lucia);
@@ -258,8 +239,8 @@ describe('Forma de recuperar (I16)', () => {
   }
   const firstReason = async () => ((await F.mama.get('/api/screen/reasons')).body.reasons as any[])[0];
 
-  it('minutos: al aprobarse el trabajo vuelven como minutos ganados con caducidad nueva', async () => {
-    await give(F.ids.lucia, 50, daysFromNow(-20));
+  it('minutos: al aprobarse el trabajo vuelven como minutos extra de ese día', async () => {
+    await give(F.ids.lucia, 50);
     const extraId = await extra();
     const adj = await F.mama.post('/api/screen/adjustments', { userId: F.ids.lucia, reasonId: (await firstReason()).id, effect: 'minutes', minutes: 30, recoveryTaskId: extraId });
     expect(adj.body.applied).toBe(30);
@@ -276,7 +257,7 @@ describe('Forma de recuperar (I16)', () => {
     const l = await lots(F.ids.lucia);
     const refund = l.find((x) => x.source === 'refund')!;
     expect(refund).toMatchObject({ amount: 30, remaining: 30 });
-    expect(new Date(refund.expires_at).getTime()).toBeGreaterThan(Date.now() + 29 * 86400000);
+    expect(midnightMadrid(refund.expires_at)).toBe(`${addDays(today(), 1)} 00:00:00`);
     const h = (await F.luciaC.get(`/api/screen/${F.ids.lucia}`)).body.entries.find((e: any) => e.kind === 'refund');
     expect(h.note).toMatch(/Recuperado/);
     await expectConsistent(F.ids.lucia);

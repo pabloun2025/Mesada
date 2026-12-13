@@ -1,7 +1,7 @@
 import { getPool, many, one, tx, type Db } from './db.js';
 import type { AuthUser } from './auth.js';
 import { badRequest, conflict, forbidden, notFound } from './errors.js';
-import { addDays, isoWeekday, startOfWeek, todayIn } from './dates.js';
+import { addDays, isoWeekday, todayIn } from './dates.js';
 import { getFamily, type Family } from './family.js';
 import { addMoney, addPoints, lockUser, moneyBalance, pointsBalance } from './ledger.js';
 import { spendablePoints } from './points-money.js';
@@ -18,7 +18,6 @@ export const MAX_SESSION_MINUTES = 720;
 /** Aviso previo al final de la sesión. */
 export const WARN_MINUTES = 5;
 /** Días de antelación del aviso de minutos ganados que caducan. */
-export const EXPIRY_WARN_DAYS = 3;
 /** Tiempo máximo para anotar «me pasé» tras acabar una sesión, y minutos máximos por sesión. */
 const OVERRUN_WINDOW_MS = 12 * 3600_000;
 const OVERRUN_MAX = 240;
@@ -137,7 +136,7 @@ async function sessionMinutesToday(db: Db, userId: string, today: string) {
 
 /**
  * Minutos de pantalla que el hijo puede usar hoy (para enseñarlo en su ficha): 0 si hoy no toca o está en pausa;
- * con máximo diario, lo que le queda de ese máximo; si no, todo su saldo. Solo lee, no cambia nada.
+ * si no, su saldo, que ya es solo de hoy (D98: los minutos caducan a medianoche). Solo lee, no cambia nada.
  */
 export async function screenTodayMinutes(db: Db, familyId: string, userId: string, now = new Date()): Promise<number> {
   const today = todayIn((await getFamily(db, familyId)).timezone, now);
@@ -145,10 +144,7 @@ export async function screenTodayMinutes(db: Db, familyId: string, userId: strin
   if (balance <= 0 || (await activePause(db, userId, today))) return 0;
   const rules = await getRules(db, userId);
   const dow = isoWeekday(today);
-  if (!rules.allowedDays.includes(dow)) return 0;
-  const cap = rules.dayMax[String(dow)];
-  if (cap == null) return balance;
-  return Math.min(balance, Math.max(0, cap - (await sessionMinutesToday(db, userId, today)).plan));
+  return rules.allowedDays.includes(dow) ? balance : 0;
 }
 
 async function openSession(db: Db, userId: string) {
@@ -174,7 +170,8 @@ export async function accessFor(db: Db, fam: Pick<Family, 'timezone' | 'id'>, us
   const minutes = await sessionMinutesToday(db, userId, today);
   return {
     today, rules, allowedDay: rules.allowedDays.includes(dow), cap, usedToday: minutes.plan, totalSessionMinutes: minutes.total,
-    capLeft: cap == null ? null : Math.max(0, cap - minutes.plan),
+    // D98: el máximo del día ya está en lo que se carga cada día; lo ganado es extra y puede pasarlo.
+    capLeft: null,
     blockNow: blocking ? { label: blocking.label, reason: blocking.reason, missing: blocking.missing } : null,
     untilBlockMin: upcoming.length ? Math.min(...upcoming) : null,
     pause: pause ? { label: `Pausa hasta ${dayWord(pause.pause_ends_on, today)}` } : null,
@@ -192,10 +189,8 @@ export function canStart(a: Access, own: boolean): { ok: boolean; code: string |
   let max: number = MAX_SESSION_MINUTES;
   if (own) {
     if (!a.allowedDay) return fail('day', `Hoy no toca pantalla. Tus días: ${daysPhrase(a.rules.allowedDays)}.`);
-    if (a.capLeft === 0) return fail('cap', `Hoy ya has usado tus ${a.cap} min de pantalla.`);
     if (a.balance <= 0) return fail('no_balance', 'No te quedan minutos de pantalla.');
     max = Math.min(max, a.balance);
-    if (a.capLeft != null) max = Math.min(max, a.capLeft);
   }
   if (a.untilBlockMin != null) max = Math.min(max, a.untilBlockMin);
   if (max < 1) return fail('window', 'Enseguida empieza un descanso de pantalla.');
@@ -299,7 +294,7 @@ export async function closeDueSessions(db: Db, now = new Date(), userId?: string
     const kid = await one<{ display_name: string }>(db, 'SELECT display_name FROM users WHERE id = $1', [s.user_id]);
     await db.query('UPDATE screen_sessions SET end_notified_at = now() WHERE id = $1', [s.id]);
     await notify(db, { userId: s.user_id, event: 'screen_ended', title: 'Se acabó el tiempo de pantalla', body: `Han pasado tus ${totalMinutes(s)} min${what(s)}. Es hora de parar.`, link: '/pantalla', dedupeKey: `screen-end:${s.id}` });
-    await notifyAdults(db, s.family_id, { event: 'screen_ended', title: `A ${kid?.display_name} se le acabó el tiempo de pantalla`, body: `${totalMinutes(s)} min${what(s)}.${r.debtMin ? ` No llegaban los minutos: ${r.debtMin} min a la semana siguiente.` : ''}`, link: `/pantalla?hijo=${s.user_id}`, dedupeKey: `screen-end:${s.id}` });
+    await notifyAdults(db, s.family_id, { event: 'screen_ended', title: `A ${kid?.display_name} se le acabó el tiempo de pantalla`, body: `${totalMinutes(s)} min${what(s)}.${r.debtMin ? ` No llegaban los minutos: ${r.debtMin} min para mañana.` : ''}`, link: `/pantalla?hijo=${s.user_id}`, dedupeKey: `screen-end:${s.id}` });
   }
   return due.length;
 }
@@ -318,32 +313,11 @@ export async function warnSessions(db: Db, now = new Date()) {
   return rows.length;
 }
 
-/** «El lunes caducan 20 min: úsalos», 3 días antes (solo minutos ganados, no el plan semanal). */
-export async function warnExpiringLots(db: Db, now = new Date()) {
-  const rows = await many<{ user_id: string; family_id: string; expires_at: Date; m: number; tz: string }>(
-    db,
-    `SELECT l.user_id, l.family_id, l.expires_at, SUM(l.remaining)::int AS m, f.timezone AS tz
-       FROM screen_lots l JOIN families f ON f.id = l.family_id JOIN users u ON u.id = l.user_id AND u.active
-      WHERE l.source <> 'plan' AND l.remaining > 0 AND l.expires_at > $1 AND l.expires_at <= $1::timestamptz + make_interval(days => $2)
-      GROUP BY l.user_id, l.family_id, l.expires_at, f.timezone`,
-    [now, EXPIRY_WARN_DAYS],
-  );
-  for (const r of rows) {
-    const when = dayWord(todayIn(r.tz, r.expires_at), todayIn(r.tz, now));
-    await notify(db, {
-      userId: r.user_id, event: 'screen_expiring', title: `${when === 'hoy' ? 'Hoy' : when === 'mañana' ? 'Mañana' : `${when[0].toUpperCase()}${when.slice(1)}`} caducan ${r.m} min: úsalos`,
-      body: 'Son minutos que ganaste con tus tareas. Si no los usas, se pierden.', link: '/pantalla', dedupeKey: `lotexp:${r.user_id}:${r.expires_at.toISOString()}`,
-    });
-  }
-  return rows.length;
-}
-
-/** Todo lo periódico de pantalla, para el proceso del servidor (cada 30 s): cierra vencidas, avisa y avisa de caducidades. */
+/** Todo lo periódico de pantalla, para el proceso del servidor (cada 30 s): cierra vencidas y avisa. */
 export async function runScreenSessions(db: Db, now = new Date()) {
   const closed = await tx((t) => closeDueSessions(t, now));
   const warned = await tx((t) => warnSessions(t, now));
-  const expiring = await tx((t) => warnExpiringLots(t, now));
-  return { closed, warned, expiring };
+  return { closed, warned };
 }
 
 /* ---------- Empezar, parar, ampliar ---------- */
@@ -352,7 +326,7 @@ export interface StartInput {
   userId?: string; minutes: number; category?: ScreenCategory | null; note?: string; extra?: boolean;
   /** Solo un adulto: «solo descontar» (sin temporizador). */
   mode?: 'start' | 'charge';
-  /** Qué hacer si las baterías no llegan: deuda (semana siguiente), puntos o dinero. */
+  /** Qué hacer si las baterías no llegan: deuda (día siguiente), puntos o dinero. */
   payWith?: 'debt' | 'points' | 'money';
   idempotencyKey?: string;
 }
@@ -432,7 +406,7 @@ export async function startSession(actor: AuthUser, p: StartInput, opts: { now?:
       const r = await settle(db, s, p.minutes, now, { endReason: 'charge', actorId: actor.id });
       await notify(db, {
         userId, event: 'screen_parent_started', title: `${actor.displayName} te ha dado ${p.minutes} min de pantalla${what({ note })}`,
-        body: r.paidPoints ? `Pagados con ${r.paidPoints} puntos.` : r.paidCents ? `Pagados con ${fmtMoney(r.paidCents, fam.currency)}.` : r.debtMin ? `Faltaban ${r.debtMin} min: se descuentan de la semana siguiente.` : '', link: '/pantalla', dedupeKey: `screen-charge:${id}`,
+        body: r.paidPoints ? `Pagados con ${r.paidPoints} puntos.` : r.paidCents ? `Pagados con ${fmtMoney(r.paidCents, fam.currency)}.` : r.debtMin ? `Faltaban ${r.debtMin} min: se descuentan mañana.` : '', link: '/pantalla', dedupeKey: `screen-charge:${id}`,
       });
     } else if (isChild) {
       await notifyAdults(db, actor.familyId, { event: 'screen_started', title: `${kid.display_name} ha empezado su pantalla`, body: `${p.minutes} min${what({ note })} · termina a las ${clockAt(end!, fam.timezone)}.`, link: `/pantalla?hijo=${userId}`, dedupeKey: `screen-start:${id}` });
@@ -511,7 +485,7 @@ export async function approveSession(adult: AuthUser, id: string, opts: { now?: 
       await audit(db, adult.familyId, adult.id, 'screen_session.approve', 'screen_session', id, { for: s.user_id, minutes: s.requested_minutes, extra: true });
       await notify(db, {
         userId: s.user_id, event: 'screen_decided', title: `${adult.displayName} te ha dado ${s.requested_minutes} min de pantalla${what(s)}`,
-        body: r.paidPoints ? `Los has pagado con ${r.paidPoints} puntos.` : r.paidCents ? `Los has pagado con ${fmtMoney(r.paidCents, fam.currency)}.` : r.debtMin ? `Faltaban ${r.debtMin} min: se descuentan de la semana siguiente.` : `Te quedan ${await screenBalance(db, s.user_id)} min.`,
+        body: r.paidPoints ? `Los has pagado con ${r.paidPoints} puntos.` : r.paidCents ? `Los has pagado con ${fmtMoney(r.paidCents, fam.currency)}.` : r.debtMin ? `Faltaban ${r.debtMin} min: se descuentan mañana.` : `Te quedan ${await screenBalance(db, s.user_id)} min.`,
         link: '/pantalla', dedupeKey: `screen-approved:${id}`,
       });
       return { session: await viewSession(db, id), duplicate: false };
@@ -547,7 +521,7 @@ export async function cancelSession(child: AuthUser, id: string) {
   });
 }
 
-/** «Me pasé»: minutos usados de más tras acabar la sesión. No se cobran ya: se descuentan de la semana siguiente. */
+/** «Me pasé»: minutos usados de más tras acabar la sesión. No se cobran ya: se descuentan al día siguiente. */
 export async function addOverrun(actor: AuthUser, id: string, minutes: number, opts: { now?: Date } = {}) {
   if (!Number.isInteger(minutes) || minutes < 1 || minutes > OVERRUN_MAX) throw badRequest(`Indica entre 1 y ${OVERRUN_MAX} minutos`);
   if (actor.role === 'adult' && actor.isRelative) throw forbidden();
@@ -562,19 +536,19 @@ export async function addOverrun(actor: AuthUser, id: string, minutes: number, o
     await db.query(`INSERT INTO screen_debts(family_id, user_id, session_id, minutes, remaining, reason) VALUES ($1,$2,$3,$4,$4,$5)`, [s.family_id, s.user_id, id, minutes, `Te pasaste ${minutes} min${what(s)}`]);
     await db.query('UPDATE screen_sessions SET overrun_minutes = overrun_minutes + $2 WHERE id = $1', [id, minutes]);
     await audit(db, actor.familyId, actor.id, 'screen_session.overrun', 'screen_session', id, { for: s.user_id, minutes });
-    const body = 'Se descuenta de la semana siguiente.';
+    const body = 'Se descuenta mañana.';
     if (actor.role === 'child') await notifyAdults(db, actor.familyId, { event: 'screen_overrun', title: `${kid.display_name} se pasó ${minutes} min de pantalla`, body, link: `/pantalla?hijo=${s.user_id}`, dedupeKey: `screen-over:${id}:${s.overrun_minutes}` });
     else await notify(db, { userId: s.user_id, event: 'screen_overrun', title: `${actor.displayName} ha anotado ${minutes} min de más`, body, link: '/pantalla', dedupeKey: `screen-over:${id}:${s.overrun_minutes}` });
     return { session: await viewSession(db, id) };
   });
 }
 
-/** Descuenta el exceso de semanas anteriores: lo que se anotó antes del lunes de esta semana sale de lo que haya ahora (plan nuevo incluido). */
+/** Descuenta el exceso de días anteriores: lo que se anotó antes de hoy sale de los minutos de hoy (D98). */
 export async function runScreenDebts(db: Db, familyId: string, now = new Date()) {
   const fam = await getFamily(db, familyId);
-  const monday = midnightAt(startOfWeek(todayIn(fam.timezone, now)), fam.timezone);
+  const startToday = midnightAt(todayIn(fam.timezone, now), fam.timezone);
   const debts = await many<{ id: string; user_id: string; remaining: number; reason: string }>(
-    db, `SELECT id, user_id, remaining, reason FROM screen_debts WHERE family_id = $1 AND remaining > 0 AND created_at < $2 ORDER BY created_at`, [familyId, monday],
+    db, `SELECT id, user_id, remaining, reason FROM screen_debts WHERE family_id = $1 AND remaining > 0 AND created_at < $2 ORDER BY created_at`, [familyId, startToday],
   );
   let taken = 0;
   for (const d of debts) {
@@ -585,10 +559,10 @@ export async function runScreenDebts(db: Db, familyId: string, now = new Date())
       const bal = await screenBalance(t, d.user_id);
       const take = Math.min(cur.remaining, bal);
       if (take <= 0) return 0;
-      const r = await addScreen(t, { familyId, userId: d.user_id, delta: -take, kind: 'adjustment', note: `Pantalla de la semana pasada: ${take} min`, idempotencyKey: `debt:${d.id}:${cur.remaining}`, now });
+      const r = await addScreen(t, { familyId, userId: d.user_id, delta: -take, kind: 'adjustment', note: `Pantalla de días anteriores: ${take} min`, idempotencyKey: `debt:${d.id}:${cur.remaining}`, now });
       const got = -r.applied;
       await t.query('UPDATE screen_debts SET remaining = remaining - $2, settled_at = CASE WHEN remaining - $2 <= 0 THEN now() ELSE settled_at END WHERE id = $1', [d.id, got]);
-      await notify(t, { userId: d.user_id, event: 'screen_overrun', title: `Se descuentan ${got} min de pantalla`, body: `${d.reason}. Es de la semana pasada.`, link: '/pantalla', dedupeKey: `debt:${d.id}:${cur.remaining}` });
+      await notify(t, { userId: d.user_id, event: 'screen_overrun', title: `Se descuentan ${got} min de pantalla`, body: `${d.reason}. Es de otro día.`, link: '/pantalla', dedupeKey: `debt:${d.id}:${cur.remaining}` });
       return got;
     });
   }
@@ -858,23 +832,18 @@ export async function screenState(viewer: AuthUser, userId: string, opts: { now?
     const pendingExtra = await one(db, `${SESSION_SELECT} WHERE s.user_id = $1 AND s.kind = 'charge' AND s.status = 'pending'`, [userId]);
     // Si la sesión terminó hace poco, el hijo aún ve «Se acabó el tiempo» (hasta que la cierre en pantalla).
     const last = await one(db, `${SESSION_SELECT} WHERE s.user_id = $1 AND s.kind = 'timer' AND s.status = 'finished' ORDER BY s.ended_at DESC LIMIT 1`, [userId]);
-    const plan = await one(db, 'SELECT minutes_per_week, enabled FROM screen_plans WHERE user_id = $1', [userId]);
+    const plan = await one(db, 'SELECT minutes_per_day, enabled FROM screen_plans WHERE user_id = $1', [userId]);
     const can = canStart(access, true);
     const adultCan = canStart(access, false);
     const blocks = await listBlocks(db, userId, fam.timezone, now);
     const debt = await one<{ n: number }>(db, 'SELECT COALESCE(SUM(remaining),0)::int AS n FROM screen_debts WHERE user_id = $1 AND remaining > 0', [userId]);
-    const expiring = await one<{ m: number; first: Date | null }>(
-      db,
-      `SELECT COALESCE(SUM(remaining),0)::int AS m, MIN(expires_at) AS first FROM screen_lots WHERE user_id = $1 AND source <> 'plan' AND remaining > 0 AND expires_at > $2 AND expires_at <= $2::timestamptz + make_interval(days => $3)`,
-      [userId, now, EXPIRY_WARN_DAYS],
-    );
     const rates = await getRates(db, viewer.familyId);
     return {
       now: now.toISOString(),
       timezone: fam.timezone,
       balance: access.balance,
       buckets: await screenBuckets(db, userId),
-      plan: { enabled: plan?.enabled ?? false, minutes_per_week: plan?.minutes_per_week ?? 0, allowed_days: access.rules.allowedDays, day_max: access.rules.dayMax, require_approval: access.rules.requireApproval },
+      plan: { enabled: plan?.enabled ?? false, minutes_per_day: plan?.minutes_per_day ?? 0, allowed_days: access.rules.allowedDays, day_max: access.rules.dayMax, require_approval: access.rules.requireApproval },
       today: {
         date: access.today, allowed: access.allowedDay, cap: access.cap, used: access.usedToday, cap_left: access.capLeft,
         total_used_minutes: access.totalSessionMinutes + legacyUsage!.confirmed + legacyUsage!.direct, pending_legacy_minutes: legacyUsage!.pending,
@@ -889,7 +858,6 @@ export async function screenState(viewer: AuthUser, userId: string, opts: { now?
       blocks,
       pause: access.pause,
       debt_minutes: debt!.n,
-      expiring: expiring && expiring.m > 0 ? { minutes: expiring.m, expires_at: expiring.first } : null,
       rates,
       wallet: { points: await spendablePoints(db, await getFamily(db, viewer.familyId), userId), cents: await moneyBalance(db, userId) },
     };

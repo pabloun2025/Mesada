@@ -49,23 +49,23 @@ export default async function screenRoutes(app: FastifyInstance) {
         WHERE a.user_id = $1 AND a.effect = 'pause' ORDER BY a.created_at DESC LIMIT 20`,
       [userId],
     );
-    const plan = await one(getPool(), 'SELECT minutes_per_week, enabled FROM screen_plans WHERE user_id = $1', [userId]);
+    const plan = await one(getPool(), 'SELECT minutes_per_day, enabled FROM screen_plans WHERE user_id = $1', [userId]);
     return {
       balance: await screenBalance(getPool(), userId),
       buckets: await screenBuckets(getPool(), userId),
       pause: await pauseInfo(getPool(), userId, today),
-      plan: plan ?? { minutes_per_week: 0, enabled: false },
+      plan: plan ?? { minutes_per_day: 0, enabled: false },
       entries,
       pauses,
     };
   });
 
-  // ---------- Plan semanal (adultos) ----------
+  // ---------- Plan diario (adultos, D98) ----------
   app.get('/api/screen/plans', async (req) => {
     const u = requireAdult(req);
     const plans = await many(
       getPool(),
-      `SELECT c.id AS user_id, c.display_name, c.avatar, c.color, COALESCE(p.minutes_per_week, 0) AS minutes_per_week, COALESCE(p.enabled, false) AS enabled,
+      `SELECT c.id AS user_id, c.display_name, c.avatar, c.color, COALESCE(p.minutes_per_day, 0) AS minutes_per_day, COALESCE(p.enabled, false) AS enabled,
               COALESCE(p.allowed_days, '{1,2,3,4,5,6,7}') AS allowed_days, COALESCE(p.day_max, '{}'::jsonb) AS day_max, COALESCE(p.require_approval, false) AS require_approval
          FROM users c LEFT JOIN screen_plans p ON p.user_id = c.id
         WHERE c.family_id = $1 AND c.role = 'child' AND c.active ORDER BY c.display_name`,
@@ -77,17 +77,17 @@ export default async function screenRoutes(app: FastifyInstance) {
   app.put('/api/screen/plans/:userId', async (req) => {
     const u = requireAdult(req);
     const { userId } = z.object({ userId: uuid }).parse(req.params);
-    const b = z.object({ minutesPerWeek: z.number().int().min(0).max(10080), enabled: z.boolean() }).parse(req.body);
+    const b = z.object({ minutesPerDay: z.number().int().min(0).max(1440), enabled: z.boolean() }).parse(req.body);
     await assertChild(userId, u.familyId);
     await tx(async (db) => {
       await db.query(
-        `INSERT INTO screen_plans(user_id, family_id, minutes_per_week, enabled, updated_by, updated_at) VALUES ($1,$2,$3,$4,$5,now())
-         ON CONFLICT (user_id) DO UPDATE SET minutes_per_week = EXCLUDED.minutes_per_week, enabled = EXCLUDED.enabled, updated_by = EXCLUDED.updated_by, updated_at = now()`,
-        [userId, u.familyId, b.minutesPerWeek, b.enabled, u.id],
+        `INSERT INTO screen_plans(user_id, family_id, minutes_per_day, enabled, updated_by, updated_at) VALUES ($1,$2,$3,$4,$5,now())
+         ON CONFLICT (user_id) DO UPDATE SET minutes_per_day = EXCLUDED.minutes_per_day, enabled = EXCLUDED.enabled, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+        [userId, u.familyId, b.minutesPerDay, b.enabled, u.id],
       );
-      await audit(db, u.familyId, u.id, 'screen_plan.update', 'user', userId, { minutes: b.minutesPerWeek, enabled: b.enabled });
+      await audit(db, u.familyId, u.id, 'screen_plan.update', 'user', userId, { minutes_per_day: b.minutesPerDay, enabled: b.enabled });
     });
-    // Al activar el plan a mitad de semana, esa semana se carga ya (idempotente: no se repite si ya estaba).
+    // Al activar el plan, los minutos de hoy se cargan ya (idempotente: no se repite si ya estaban).
     await runScreenPlans(getPool(), u.familyId, new Date(), userId);
     return { ok: true };
   });

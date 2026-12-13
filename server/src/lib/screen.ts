@@ -1,7 +1,7 @@
 import { many, one, tx, type Db } from './db.js';
 import { lockUser } from './ledger.js';
 import { badRequest } from './errors.js';
-import { addDays, diffDays, isoWeekday, startOfWeek, todayIn } from './dates.js';
+import { addDays, diffDays, isoWeekday, todayIn } from './dates.js';
 import { zonedToUtc } from './notify/time.js';
 
 export type ScreenKind = 'bonus' | 'penalty' | 'spend' | 'adjustment' | 'refund' | 'task' | 'usage' | 'plan' | 'expiry' | 'session';
@@ -15,18 +15,14 @@ export const CATEGORY_PHRASE: Record<ScreenCategory, string> = {
   videojuegos: 'de videojuegos', tele: 'de tele', tablet: 'de tablet', movil: 'de móvil', ordenador: 'de ordenador', otro: 'de pantalla',
 };
 
-/** Los minutos ganados caducan a los 30 días: el primer lunes a partir de ese día (entre 30 y 36 días; siempre pasa un fin de semana). */
-export const EARNED_DAYS = 30;
-
-/** Primer lunes que cae en `earnDay + 30 días` o después (fechas civiles de la familia). */
+/** D98 · Nada se acumula: lo ganado caduca a la medianoche del día en que se gana. */
 export function earnedExpiryDay(earnDay: string): string {
-  const t = addDays(earnDay, EARNED_DAYS);
-  return addDays(t, (8 - isoWeekday(t)) % 7);
+  return addDays(earnDay, 1);
 }
 
-/** El plan semanal caduca el lunes siguiente al de su semana. */
-export function planExpiryDay(planWeek: string): string {
-  return addDays(planWeek, 7);
+/** Los minutos del plan de un día caducan a la medianoche de ese día. */
+export function planExpiryDay(planDay: string): string {
+  return addDays(planDay, 1);
 }
 
 /** Las 00:00 de ese día en la zona de la familia. */
@@ -88,7 +84,7 @@ export async function expireLots(db: Db, familyId: string, userId: string, now =
   for (const l of due) {
     await insertLedger(db, {
       familyId, userId, delta: -l.remaining, kind: 'expiry', refId: l.id,
-      note: l.source === 'plan' ? 'Caducado · plan de la semana' : 'Caducado · minutos ganados', idempotencyKey: `expiry:${l.id}`,
+      note: l.source === 'plan' ? 'Caducado · minutos del día' : 'Caducado · minutos extra', idempotencyKey: `expiry:${l.id}`,
     });
     await db.query('UPDATE screen_lots SET remaining = 0 WHERE id = $1', [l.id]);
     expired += l.remaining;
@@ -109,14 +105,14 @@ async function reconcileLots(db: Db, familyId: string, userId: string, bal: numb
 
 /**
  * Movimiento de minutos de pantalla. Debe llamarse dentro de una transacción.
- * - Positivo: crea un lote (plan semanal o ganado) con su caducidad.
+ * - Positivo: crea un lote (plan del día o extra) que caduca a medianoche.
  * - Negativo: se recorta al saldo (nunca queda por debajo de 0) y se descuenta de los lotes que caducan antes.
  * `applied` es lo que se movió de verdad. Bloquea la fila del hijo para serializar movimientos concurrentes
  * (el trigger de la base lo vuelve a garantizar).
  */
 export async function addScreen(
   db: Db,
-  e: LedgerInsert & { planWeek?: string; now?: Date },
+  e: LedgerInsert & { planDay?: string; now?: Date },
 ): Promise<{ id?: string; applied: number; requested: number; duplicate: boolean; balance: number }> {
   if (!Number.isInteger(e.delta)) throw badRequest('Los minutos deben ser un número entero');
   if (e.kind === 'expiry') throw badRequest('Los minutos caducados se registran con expireLots');
@@ -135,21 +131,18 @@ export async function addScreen(
 
   if (applied > 0) {
     const isPlan = e.kind === 'plan';
-    if (isPlan && !e.planWeek) throw badRequest('Falta la semana del plan');
-    // Los lotes no caducan durante una pausa: se les suman los días de pausa que quedan.
-    const pause = await activePause(db, e.userId, today);
-    const ext = pause ? Math.max(0, diffDays(pause.pause_ends_on, today)) : 0;
-    const day = addDays(isPlan ? planExpiryDay(e.planWeek!) : earnedExpiryDay(today), ext);
+    if (isPlan && !e.planDay) throw badRequest('Falta el día del plan');
+    const day = isPlan ? planExpiryDay(e.planDay!) : earnedExpiryDay(today);
     await db.query(
-      `INSERT INTO screen_lots(family_id, user_id, source, amount, remaining, expires_at, plan_week, ledger_id, ext_pause_id, ext_days)
-       VALUES ($1,$2,$3,$4,$4,$5,$6,$7,$8,$9)`,
-      [e.familyId, e.userId, isPlan ? 'plan' : e.kind === 'refund' ? 'refund' : 'earned', applied, midnightAt(day, tz), isPlan ? e.planWeek : null, id, pause?.id ?? null, ext],
+      `INSERT INTO screen_lots(family_id, user_id, source, amount, remaining, expires_at, plan_week, ledger_id)
+       VALUES ($1,$2,$3,$4,$4,$5,$6,$7)`,
+      [e.familyId, e.userId, isPlan ? 'plan' : e.kind === 'refund' ? 'refund' : 'earned', applied, midnightAt(day, tz), isPlan ? e.planDay : null, id],
     );
   } else if (applied < 0) {
     await reconcileLots(db, e.familyId, e.userId, bal, today, tz);
     let left = -applied;
     const lots = await many<{ id: string; remaining: number }>(
-      db, `SELECT id, remaining FROM screen_lots WHERE user_id = $1 AND remaining > 0 ORDER BY expires_at, created_at, id FOR UPDATE`, [e.userId],
+      db, `SELECT id, remaining FROM screen_lots WHERE user_id = $1 AND remaining > 0 ORDER BY expires_at, (source = 'plan') DESC, created_at, id FOR UPDATE`, [e.userId],
     );
     for (const l of lots) {
       if (left <= 0) break;
@@ -161,23 +154,32 @@ export async function addScreen(
   return { id, applied, requested: e.delta, duplicate: false, balance: bal + applied };
 }
 
-/** Crédito del plan semanal de una familia (idempotente por hijo y semana; se repite sin riesgo y se pone al día tras una parada). */
+/**
+ * Minutos del día (D98): cada día permitido, cada hijo con plan recibe los minutos de ese día (los propios del día
+ * si los tiene, si no los de cada día). Idempotente por hijo y día; en pausa no se cargan.
+ */
 export async function runScreenPlans(db: Db, familyId: string, now = new Date(), onlyUserId?: string) {
   const tz = await familyTz(db, familyId);
-  const week = startOfWeek(todayIn(tz, now));
-  const plans = await many<{ user_id: string; minutes_per_week: number }>(
+  const today = todayIn(tz, now);
+  const dow = isoWeekday(today);
+  const plans = await many<{ user_id: string; minutes: number }>(
     db,
-    `SELECT p.user_id, p.minutes_per_week FROM screen_plans p JOIN users u ON u.id = p.user_id
-      WHERE p.family_id = $1 AND p.enabled AND p.minutes_per_week > 0 AND u.active AND u.role = 'child' AND ($2::uuid IS NULL OR p.user_id = $2)`,
-    [familyId, onlyUserId ?? null],
+    `SELECT p.user_id, COALESCE((p.day_max ->> $3::int::text)::int, p.minutes_per_day) AS minutes
+       FROM screen_plans p JOIN users u ON u.id = p.user_id
+      WHERE p.family_id = $1 AND p.enabled AND $3::smallint = ANY(p.allowed_days) AND u.active AND u.role = 'child' AND ($2::uuid IS NULL OR p.user_id = $2)`,
+    [familyId, onlyUserId ?? null, dow],
   );
   let credited = 0;
   for (const p of plans) {
-    // Una transacción por hijo: si uno falla, los demás reciben su plan igualmente.
-    const r = await tx((t) => addScreen(t, {
-      familyId, userId: p.user_id, delta: p.minutes_per_week, kind: 'plan', planWeek: week, note: 'Plan de la semana', now,
-      idempotencyKey: `plan:${p.user_id}:${week}`,
-    }));
+    if (p.minutes <= 0) continue;
+    // Una transacción por hijo: si uno falla, los demás reciben sus minutos igualmente.
+    const r = await tx(async (t) => {
+      if (await activePause(t, p.user_id, today)) return { duplicate: true };
+      return addScreen(t, {
+        familyId, userId: p.user_id, delta: p.minutes, kind: 'plan', planDay: today, note: 'Minutos de hoy', now,
+        idempotencyKey: `planday:${p.user_id}:${today}`,
+      });
+    });
     if (!r.duplicate) credited++;
   }
   return credited;
@@ -196,27 +198,7 @@ export async function runScreenExpiry(db: Db, familyId: string, now = new Date()
   return n;
 }
 
-/** Desplaza la caducidad de los lotes con minutos `days` días de calendario de la familia (positivo o negativo). */
-export async function shiftLots(db: Db, familyId: string, userId: string, days: number, pauseId: string, mode: 'extend' | 'shrink') {
-  if (days === 0) return;
-  const tz = await familyTz(db, familyId);
-  if (mode === 'extend') {
-    await db.query(
-      `UPDATE screen_lots SET expires_at = ((expires_at AT TIME ZONE $3) + make_interval(days => $2::int)) AT TIME ZONE $3, ext_pause_id = $4, ext_days = $2::int
-        WHERE user_id = $1 AND remaining > 0`,
-      [userId, days, tz, pauseId],
-    );
-  } else {
-    // Solo se devuelve lo que esa pausa había alargado.
-    await db.query(
-      `UPDATE screen_lots SET expires_at = ((expires_at AT TIME ZONE $3) - make_interval(days => LEAST($2::int, ext_days))) AT TIME ZONE $3, ext_days = ext_days - LEAST($2::int, ext_days)
-        WHERE user_id = $1 AND remaining > 0 AND ext_pause_id = $4`,
-      [userId, days, tz, pauseId],
-    );
-  }
-}
-
-/** Desglose del saldo para el hijo: plan de la semana y ganados (con su primera caducidad, lo que se recibió y cada lote). */
+/** Desglose del saldo para el hijo: minutos del día y extra (con su primera caducidad, lo que se recibió y cada lote). */
 export async function screenBuckets(db: Db, userId: string) {
   const rows = await many<{ source: string; remaining: number; amount: number; expires_at: Date }>(
     db, `SELECT source, remaining, amount, expires_at FROM screen_lots WHERE user_id = $1 AND remaining > 0 ORDER BY expires_at`, [userId],

@@ -9,7 +9,6 @@ import { categoryInfo } from '../lib/screen';
 import { clock, useRemainingMs } from '../lib/screen-state';
 import type { ScreenBlockTask, ScreenSession, ScreenState } from '../lib/types';
 import { Avatar, Badge, Button, Empty, Field, useToast } from './ui';
-import { expiryPhrase } from './ScreenPanel';
 
 /** Una batería: cuánto queda de lo que entró. Baja a medida que se gasta. */
 function Battery({ label, tone, minutes, amount, caption, testId, target }: { label: string; tone: 'sky' | 'sun'; minutes: number; amount: number; caption: string; testId: string; target?: boolean }) {
@@ -33,29 +32,22 @@ function Battery({ label, tone, minutes, amount, caption, testId, target }: { la
   );
 }
 
-/** Las dos baterías: «Semana» (plan gratis, azul, se recarga el lunes) y «Ganado» (dorado, lotes con caducidad). */
+/** Las dos baterías (D98): «Hoy» (minutos del día, azul) y «Extra» (ganados hoy, dorado). Las dos se vacían a medianoche. */
 export function ScreenBatteries({ state }: { state: ScreenState }) {
   const { plan, earned } = state.buckets;
-  const tz = state.timezone;
-  const first = earned.lots[0];
   return (
     <section aria-label="Tus baterías de pantalla">
       <div className="grid grid-cols-2 gap-3">
         <Battery
-          label="Semana" tone="sky" minutes={plan.minutes} amount={plan.amount || state.plan.minutes_per_week} testId="battery-week"
-          caption={plan.minutes > 0 && plan.expires_at ? `Gratis · caduca ${expiryPhrase(plan.expires_at, tz)}` : state.plan.enabled ? 'Gratis · se recarga el lunes' : 'Sin plan semanal'}
+          label="Hoy" tone="sky" minutes={plan.minutes} amount={plan.amount || state.plan.minutes_per_day} testId="battery-week"
+          caption={!state.plan.enabled ? 'Sin plan diario' : !state.today.allowed ? 'Hoy no toca pantalla' : plan.minutes > 0 ? 'Gratis · se pierde a medianoche' : 'Gratis · mañana se recarga'}
         />
         <Battery
-          label="Ganado" tone="sun" minutes={earned.minutes} amount={earned.amount} testId="battery-earned" target
-          caption={first ? `${first.minutes} min caducan ${expiryPhrase(first.expires_at, tz, true)}` : 'Los ganas con tareas'}
+          label="Extra" tone="sun" minutes={earned.minutes} amount={earned.amount} testId="battery-earned" target
+          caption={earned.minutes > 0 ? 'Ganado hoy · se pierde a medianoche' : 'Los ganas con tareas'}
         />
       </div>
-      {earned.lots.length > 1 ? (
-        <ul aria-label="Lotes de minutos ganados" className="mt-2 flex flex-wrap gap-1.5 text-xs">
-          {earned.lots.map((l, i) => <li key={i} className="num rounded-full bg-[var(--chip)] px-2.5 py-1">{l.minutes} min · {expiryPhrase(l.expires_at, tz)}</li>)}
-        </ul>
-      ) : null}
-      <p className="mt-2 px-1 text-xs muted">Se gasta primero lo que caduca antes.</p>
+      <p className="mt-2 px-1 text-xs muted">Primero se gastan los minutos de hoy y luego los extra. No se guardan para otro día.</p>
     </section>
   );
 }
@@ -101,7 +93,7 @@ function sessionDetail(s: ScreenSession, tz: string) {
   }
   if (s.paid_points) parts.push(`pagado con ${s.paid_points} puntos`);
   if (s.paid_cents) parts.push(`pagado con ${euros(s.paid_cents)}`);
-  if (s.shortfall_minutes > 0 && !s.paid_points && !s.paid_cents) parts.push(`${s.shortfall_minutes} min a la semana siguiente`);
+  if (s.shortfall_minutes > 0 && !s.paid_points && !s.paid_cents) parts.push(`${s.shortfall_minutes} min para mañana`);
   if (s.overrun_minutes) parts.push(`se pasó ${s.overrun_minutes} min`);
   return parts.join(' · ');
 }
@@ -135,7 +127,7 @@ export function TodayLine({ state }: { state: ScreenState }) {
     <div className="space-y-1.5 text-sm" aria-label="Uso de pantalla de hoy">
       <p className="flex items-start gap-2 font-bold"><Clock size={16} className="mt-0.5 shrink-0" aria-hidden /> Uso registrado hoy · {minutesHM(t.total_used_minutes)}</p>
       {t.pending_legacy_minutes > 0 ? <p className="ml-6 muted">{minutesHM(t.pending_legacy_minutes)} pendientes de confirmar</p> : null}
-      <p className="ml-6 muted">{minutesHM(t.used)} de uso del plan{t.cap !== null && t.cap_left !== null ? ` · tope diario de ${minutesHM(t.cap)} · quedan ${minutesHM(t.cap_left)}` : t.allowed ? ' · sin tope diario' : ''}</p>
+      <p className="ml-6 muted">{minutesHM(t.used)} de uso del plan{t.cap !== null ? ` · hoy le tocan ${minutesHM(t.cap)}` : ''}</p>
       {!t.allowed ? <p className="flex items-start gap-2 font-bold text-berry-deep dark:text-[#ff9dbf]"><Lock size={16} className="mt-0.5 shrink-0" aria-hidden /> Hoy no toca pantalla según el plan.</p> : null}
     </div>
   );
@@ -156,7 +148,7 @@ export function PendingSessionCard({ s, balance, rates, showName = true }: { s: 
   });
   const name = s.display_name ?? 'El hijo';
   const short = s.kind === 'charge' ? Math.max(0, s.requested_minutes - balance) : 0;
-  const pay = short > 0 ? (s.shortfall_mode === 'points' ? `${Math.ceil((short * rates.pointsPer15) / 15)} puntos` : s.shortfall_mode === 'money' ? euros(Math.ceil((short * rates.centsPer15) / 15)) : 'la semana siguiente') : '';
+  const pay = short > 0 ? (s.shortfall_mode === 'points' ? `${Math.ceil((short * rates.pointsPer15) / 15)} puntos` : s.shortfall_mode === 'money' ? euros(Math.ceil((short * rates.centsPer15) / 15)) : 'mañana') : '';
   return (
     <li className="card space-y-3 p-4" data-testid="pending-screen">
       <div className="flex items-start gap-3">

@@ -297,17 +297,17 @@ try {
   // 8. Pantalla
   await step('pantalla-plan', async () => {
     await A.goto(BASE + '/ajustes');
-    const plan = A.getByRole('region', { name: 'Plan semanal de pantalla' });
+    const plan = A.getByRole('region', { name: 'Plan diario de pantalla' });
     const row = plan.getByRole('listitem').filter({ hasText: KID.name });
-    await row.getByLabel('Minutos por semana').fill('300');
-    await row.getByText('Plan semanal activo').click();
+    await row.getByLabel('Minutos por día').fill('60');
+    await row.getByText('Plan diario activo').click();
     await row.getByRole('button', { name: `Guardar el plan de ${KID.name}` }).click();
     await sleep(700);
     await sleep(4000); await plan.scrollIntoViewIfNeeded(); await shot(A, '41-plan-pantalla');
   });
   await api(A, 'post', '/screen/adjust', { userId: nora.id, delta: 45, note: 'Gracias por ayudar' });
   await step('pantalla-hijo', async () => {
-    // I21: «Mi pantalla» con las dos baterías (Semana y Ganado).
+    // I21: «Mi pantalla» con las dos baterías (Hoy y Extra).
     await K.goto(BASE + '/pantalla');
     await K.getByTestId('battery-earned').waitFor();
     await sleep(600); await shot(K, '42-hijo-pantalla');

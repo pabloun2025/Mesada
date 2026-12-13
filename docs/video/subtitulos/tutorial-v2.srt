@@ -170,39 +170,40 @@ Si queréis organizar también el tiempo
 de pantalla, abre Ajustes y busca el
 
 38
-00:02:11,837 --> 00:02:15,976
-plan semanal. Activa el plan para
-Nora, escribe los minutos y guarda.
+00:02:11,837 --> 00:02:16,040
+plan diario. Activa el plan para Nora,
+escribe los minutos de cada día y
 
 39
-00:02:16,196 --> 00:02:19,268
-En este ejemplo, trescientos
-minutos son cinco horas.
+00:02:16,260 --> 00:02:19,865
+guarda. En este ejemplo, sesenta
+minutos son una hora al día.
 
 40
-00:02:19,488 --> 00:02:21,835
-El plan carga sus minutos cada lunes.
+00:02:20,085 --> 00:02:24,672
+El plan carga sus minutos cada día, y
+lo que no usa se pierde a medianoche.
 
 41
-00:02:22,055 --> 00:02:25,148
+00:02:24,892 --> 00:02:27,985
 Nora puede consultar lo que
 le queda desde su cuenta.
 
 42
-00:02:26,353 --> 00:02:30,620
+00:02:29,187 --> 00:02:33,453
 Para empezar, basta con una tarea y un
 acuerdo claro sobre cuándo se da por
 
 43
-00:02:30,840 --> 00:02:33,229
+00:02:33,673 --> 00:02:36,063
 hecha. Probad un ciclo completo juntos.
 
 44
-00:02:33,449 --> 00:02:37,588
+00:02:36,283 --> 00:02:40,421
 Después podréis ajustar los puntos
 y la frecuencia a vuestra rutina.
 
 45
-00:02:37,808 --> 00:02:40,432
+00:02:40,641 --> 00:02:43,265
 Entra en Junior Inc. para crear tu familia.
 
